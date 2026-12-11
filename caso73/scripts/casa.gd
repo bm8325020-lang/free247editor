@@ -180,6 +180,19 @@ func modelo(nome: String, caminho: String, altura: float, pos: Vector3, rot_y_gr
 	return m
 
 
+## Objeto gerado pela nossa IA 3D (caso73/modelos/<nome>.glb), se existir.
+## Devolve false se o arquivo nao existe (ai quem chamou monta a versao de caixas).
+func objeto_ia(nome: String, altura: float, pos: Vector3, rot_y: float = 0.0, pai: Node3D = self) -> bool:
+	var cam := "res://modelos/%s.glb" % nome
+	if not ResourceLoader.exists(cam):
+		return false
+	var m := PS1.modelo(cam, altura)
+	m.position = pos
+	m.rotation_degrees.y = rot_y
+	pai.add_child(m)
+	return true
+
+
 func colisor(centro: Vector3, tam: Vector3) -> void:
 	var sb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -867,30 +880,34 @@ func _vizinhanca() -> void:
 	caixa(Vector3(7.8, 2.9, 19.44), Vector3(9.0, 3.8, 19.5), PS1.liso(Color(0.35, 0.45, 0.8), 1.2), false)
 	_omni(Vector3(8.4, 3.3, 19.0), Color(0.4, 0.5, 1.0), 0.6, 4.0, false)
 	# segundo poste, mais para a casa da vizinha (este pisca)
-	var poste := PS1.liso(Color(0.3, 0.3, 0.3))
-	caixa(Vector3(14.9, 0, 11.0), Vector3(15.1, 5.2, 11.2), poste)
-	caixa(Vector3(14.2, 5.0, 11.05), Vector3(15.1, 5.1, 11.15), poste, false)
-	caixa(Vector3(14.15, 4.85, 11.0), Vector3(14.45, 5.0, 11.2), PS1.liso(Color(1.0, 0.75, 0.45), 2.0), false)
+	if objeto_ia("poste", 5.2, Vector3(15.0, 0, 11.1), 180):
+		colisor(Vector3(15.0, 2.6, 11.1), Vector3(0.25, 5.2, 0.25))
+	else:
+		var poste := PS1.liso(Color(0.3, 0.3, 0.3))
+		caixa(Vector3(14.9, 0, 11.0), Vector3(15.1, 5.2, 11.2), poste)
+		caixa(Vector3(14.2, 5.0, 11.05), Vector3(15.1, 5.1, 11.15), poste, false)
+		caixa(Vector3(14.15, 4.85, 11.0), Vector3(14.45, 5.0, 11.2), PS1.liso(Color(1.0, 0.75, 0.45), 2.0), false)
 	luz_poste2 = _omni(Vector3(14.3, 4.6, 11.1), Color(1.0, 0.6, 0.25), 2.6, 11.0, false)
-	# Fusca velho parado (caixas), do outro lado da rua
-	var lata := PS1.liso(Color(0.55, 0.22, 0.16))
-	caixa(Vector3(-4.6, 0.25, 16.6), Vector3(-0.9, 0.95, 17.9), lata)
-	caixa(Vector3(-3.7, 0.95, 16.75), Vector3(-1.8, 1.45, 17.75), lata, false)
-	caixa(Vector3(-3.6, 1.0, 16.72), Vector3(-1.9, 1.4, 16.74), PS1.liso(Color(0.05, 0.06, 0.08)), false)
-	for rx in [-4.1, -1.4]:
-		for rz in [16.55, 17.95]:
-			caixa(Vector3(rx - 0.3, 0.0, rz - 0.08), Vector3(rx + 0.3, 0.55, rz + 0.08), PS1.liso(Color(0.05, 0.05, 0.05)), false)
+	# Fusca velho parado, do outro lado da rua
+	if objeto_ia("fusca", 1.5, Vector3(-2.75, 0, 17.25), 0):
+		colisor(Vector3(-2.75, 0.75, 17.25), Vector3(3.8, 1.5, 1.6))
+	else:
+		var lata := PS1.liso(Color(0.55, 0.22, 0.16))
+		caixa(Vector3(-4.6, 0.25, 16.6), Vector3(-0.9, 0.95, 17.9), lata)
+		caixa(Vector3(-3.7, 0.95, 16.75), Vector3(-1.8, 1.45, 17.75), lata, false)
+		caixa(Vector3(-3.6, 1.0, 16.72), Vector3(-1.9, 1.4, 16.74), PS1.liso(Color(0.05, 0.06, 0.08)), false)
 	# a moto do entregador, largada na rua com o farol aceso
 	moto = Node3D.new()
 	moto.position = Vector3(10.5, 0, 14.6)
 	moto.rotation_degrees = Vector3(0, 30, 82)
 	add_child(moto)
-	var preto := PS1.liso(Color(0.08, 0.08, 0.09))
-	caixa(Vector3(-0.9, 0.2, -0.06), Vector3(0.9, 0.45, 0.06), PS1.liso(Color(0.7, 0.1, 0.08)), false, moto)
-	caixa(Vector3(-0.95, 0.0, -0.05), Vector3(-0.45, 0.5, 0.05), preto, false, moto)
-	caixa(Vector3(0.45, 0.0, -0.05), Vector3(0.95, 0.5, 0.05), preto, false, moto)
-	caixa(Vector3(-0.3, 0.45, -0.25), Vector3(0.3, 0.85, 0.25), PS1.liso(Color(0.75, 0.12, 0.08)), false, moto)
-	caixa(Vector3(0.85, 0.55, -0.08), Vector3(0.95, 0.7, 0.08), PS1.liso(Color(1, 0.95, 0.7), 3.0), false, moto)
+	if not objeto_ia("moto", 1.1, Vector3.ZERO, 90, moto):
+		var preto := PS1.liso(Color(0.08, 0.08, 0.09))
+		caixa(Vector3(-0.9, 0.2, -0.06), Vector3(0.9, 0.45, 0.06), PS1.liso(Color(0.7, 0.1, 0.08)), false, moto)
+		caixa(Vector3(-0.95, 0.0, -0.05), Vector3(-0.45, 0.5, 0.05), preto, false, moto)
+		caixa(Vector3(0.45, 0.0, -0.05), Vector3(0.95, 0.5, 0.05), preto, false, moto)
+		caixa(Vector3(-0.3, 0.45, -0.25), Vector3(0.3, 0.85, 0.25), PS1.liso(Color(0.75, 0.12, 0.08)), false, moto)
+		caixa(Vector3(0.85, 0.55, -0.08), Vector3(0.95, 0.7, 0.08), PS1.liso(Color(1, 0.95, 0.7), 3.0), false, moto)
 	var farol := SpotLight3D.new()
 	farol.position = Vector3(1.0, 0.62, 0)
 	farol.rotation_degrees = Vector3(0, -90, 0)
@@ -969,9 +986,15 @@ func _casa_vizinha() -> void:
 	# --- sala: sofa velho, cadeira de balanco, mesinha com velas e a parede de fotos
 	var mad := PS1.mat("madeira", 0.5, Color(0.45, 0.32, 0.22))
 	modelo("sofa_viz", "res://modelos/sofa.glb", 0.85, Vector3(10.0, 0, 2.2), 90)
-	caixa(Vector3(12.5, 0, 2.2), Vector3(13.25, 0.45, 2.9), mad)                    # mesinha de centro
-	caixa(Vector3(12.7, 0, 3.5), Vector3(13.2, 1.0, 4.1), mad)                      # cadeira de balanco (corpo)
-	caixa(Vector3(12.7, 1.0, 4.0), Vector3(13.2, 1.5, 4.1), mad, false)
+	if objeto_ia("mesinha", 0.45, Vector3(12.875, 0, 2.55), 90):
+		colisor(Vector3(12.875, 0.225, 2.55), Vector3(0.75, 0.45, 0.7))
+	else:
+		caixa(Vector3(12.5, 0, 2.2), Vector3(13.25, 0.45, 2.9), mad)                    # mesinha de centro
+	if objeto_ia("cadeira_balanco", 1.0, Vector3(12.85, 0, 3.75), -135):
+		colisor(Vector3(12.85, 0.5, 3.75), Vector3(0.6, 1.0, 0.6))
+	else:
+		caixa(Vector3(12.7, 0, 3.5), Vector3(13.2, 1.0, 4.1), mad)                      # cadeira de balanco (corpo)
+		caixa(Vector3(12.7, 1.0, 4.0), Vector3(13.2, 1.5, 4.1), mad, false)
 	# velas acesas na mesinha (a unica luz da casa)
 	for v in [Vector3(12.7, 0.45, 2.4), Vector3(13.05, 0.45, 2.6), Vector3(12.8, 0.45, 2.75)]:
 		caixa(v + Vector3(-0.025, 0, -0.025), v + Vector3(0.025, 0.14, 0.025), PS1.liso(Color(0.95, 0.92, 0.85)), false)
@@ -1010,7 +1033,9 @@ func _casa_vizinha() -> void:
 	# --- cozinha: fogao, mesa, filtro de barro, janela (onde ela aparece)
 	modelo("fogao_viz", "res://modelos/fogao.glb", 0.85, Vector3(16.35, 0, 1.0), -90)
 	caixa(Vector3(14.2, 0, 2.6), Vector3(15.4, 0.75, 3.4), PS1.mat("madeira", 0.4, Color(0.7, 0.6, 0.5)))
-	caixa(Vector3(16.3, 0.9, 3.5), Vector3(16.7, 1.4, 3.9), PS1.liso(Color(0.62, 0.35, 0.22)), false)
+	caixa(Vector3(16.2, 0, 3.4), Vector3(16.75, 0.9, 4.0), mad)
+	if not objeto_ia("filtro_barro", 0.45, Vector3(16.5, 0.9, 3.7), -90):
+		caixa(Vector3(16.3, 0.9, 3.5), Vector3(16.7, 1.4, 3.9), PS1.liso(Color(0.62, 0.35, 0.22)), false)
 	vulto_viz = modelo("coisa_viz", COISA, 2.2, Vector3(15.2, 0, 5.3), 180)
 	PS1.tingir(vulto_viz, Color(0.35, 0.33, 0.33))
 	vulto_viz.visible = false
@@ -1018,7 +1043,9 @@ func _casa_vizinha() -> void:
 	caixa(Vector3(9.6, 0, -2.6), Vector3(11.2, 0.5, -0.4), PS1.liso(Color(0.78, 0.74, 0.66)))
 	caixa(Vector3(9.5, 0, -2.7), Vector3(9.6, 1.0, -0.3), mad)
 	caixa(Vector3(12.6, 0, -5.9), Vector3(13.3, 1.9, -5.3), mad)                    # guarda-roupa
-	caixa(Vector3(9.5, 0.9, -4.2), Vector3(9.9, 1.0, -3.4), mad, false)             # oratorio
+	if not objeto_ia("oratorio", 0.6, Vector3(9.75, 0.9, -3.8), 90):
+		caixa(Vector3(9.5, 0.9, -4.2), Vector3(9.9, 1.0, -3.4), mad, false)             # oratorio
+	caixa(Vector3(9.45, 0, -4.15), Vector3(9.95, 0.9, -3.45), mad)                   # comodinha embaixo
 	caixa(Vector3(9.68, 1.0, -3.82), Vector3(9.72, 1.12, -3.78), PS1.liso(Color(1, 0.7, 0.3), 3.0), false)
 	var lq := _omni(Vector3(9.95, 1.4, -3.8), Color(1.0, 0.55, 0.3), 0.6, 4.0, false)
 	velas.append(lq)
@@ -1027,8 +1054,11 @@ func _casa_vizinha() -> void:
 	PS1.tingir(zuleica, Color(0.95, 0.92, 0.88), 0.22)
 	interagivel("zuleica", "CHAMAR", Vector3(10.2, 1.0, -5.1), Vector3(1.0, 1.8, 1.0)).set_meta("auto_pos", Vector3(11.0, 0, -4.2))
 	# --- quartinho de costura: maquina, manequim (um falso susto), caixas
-	caixa(Vector3(15.6, 0, -5.8), Vector3(16.6, 0.75, -5.1), mad)
-	caixa(Vector3(15.9, 0.75, -5.6), Vector3(16.3, 1.0, -5.3), PS1.liso(Color(0.1, 0.1, 0.1)), false)
+	if objeto_ia("maquina_costura", 0.85, Vector3(16.1, 0, -5.45), -90):
+		colisor(Vector3(16.1, 0.42, -5.45), Vector3(1.0, 0.85, 0.7))
+	else:
+		caixa(Vector3(15.6, 0, -5.8), Vector3(16.6, 0.75, -5.1), mad)
+		caixa(Vector3(15.9, 0.75, -5.6), Vector3(16.3, 1.0, -5.3), PS1.liso(Color(0.1, 0.1, 0.1)), false)
 	var manequim := modelo("manequim", "res://modelos/rafa.glb", 1.6, Vector3(14.2, 0, -4.9), 30)
 	PS1.tingir(manequim, Color(0.85, 0.8, 0.72))
 	interagivel("costura_viz", "OLHAR", Vector3(16.1, 0.9, -5.4), Vector3(1.0, 0.6, 0.8)).set_meta("auto_pos", Vector3(15.6, 0, -4.4))
@@ -1153,11 +1183,14 @@ func _rua() -> void:
 	caixa(Vector3(17.6, 0, 0), Vector3(22, 4.5, 4.0), reboco)
 	caixa(Vector3(-12, 0, 18), Vector3(22, 2.4, 18.3), muro)
 	caixa(Vector3(-12, 0, 21), Vector3(22, 5.0, 21.5), reboco)
-	# poste
-	var poste := PS1.liso(Color(0.3, 0.3, 0.3))
-	caixa(Vector3(4.9, 0, 11.0), Vector3(5.1, 5.2, 11.2), poste)
-	caixa(Vector3(4.2, 5.0, 11.05), Vector3(5.1, 5.1, 11.15), poste, false)
-	caixa(Vector3(4.15, 4.85, 11.0), Vector3(4.45, 5.0, 11.2), PS1.liso(Color(1.0, 0.7, 0.35), 2.0), false)
+	# poste (gerado pela ia3d; se faltar, caixas)
+	if objeto_ia("poste", 5.2, Vector3(5.0, 0, 11.1), 180):
+		colisor(Vector3(5.0, 2.6, 11.1), Vector3(0.25, 5.2, 0.25))
+	else:
+		var poste := PS1.liso(Color(0.3, 0.3, 0.3))
+		caixa(Vector3(4.9, 0, 11.0), Vector3(5.1, 5.2, 11.2), poste)
+		caixa(Vector3(4.2, 5.0, 11.05), Vector3(5.1, 5.1, 11.15), poste, false)
+		caixa(Vector3(4.15, 4.85, 11.0), Vector3(4.45, 5.0, 11.2), PS1.liso(Color(1.0, 0.7, 0.35), 2.0), false)
 	# limites invisiveis
 	colisor(Vector3(5, 1, 17.9), Vector3(40, 2, 0.4))
 	colisor(Vector3(-9.5, 1, 14), Vector3(0.4, 2, 8))

@@ -160,7 +160,14 @@ def _nota_isolamento(img) -> float:
     no_meio = bordas[~m].mean()
     limpo = np.clip(1 - na_moldura / 0.02, 0, 1)
     tem_objeto = np.clip(no_meio / 0.04, 0, 1)
-    return float(limpo * 0.75 + tem_objeto * 0.25)
+    # objeto cortado pela borda (cabeca ou braco para fora do quadro) estraga o 3D:
+    # conta quantos lados da imagem o objeto encosta (fundo = quase branco)
+    rgb = np.asarray(img.convert("RGB")).astype(np.int16)
+    objeto = (255 - rgb.min(2)) > 40
+    t = max(3, g.shape[0] // 50)
+    lados = [objeto[:t].mean(), objeto[-t:].mean(), objeto[:, :t].mean(), objeto[:, -t:].mean()]
+    cortes = sum(1.0 for f in lados if f > 0.04) + sum(f for f in lados)
+    return float(limpo * 0.75 + tem_objeto * 0.25 - 0.3 * cortes)
 
 
 def _preparar_imagem(img):

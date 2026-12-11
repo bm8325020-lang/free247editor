@@ -193,6 +193,8 @@ func _iniciar() -> void:
 				[Vector3(10.4, 0, 3.6), Vector3(12.8, 0.6, 2.5)],      # sala: velas e jornais
 				[Vector3(14.4, 0, 1.6), Vector3(15.2, 1.6, 4.4)],      # cozinha: janela
 				[Vector3(11.0, 0, -4.0), Vector3(9.85, 1.1, -5.55)],   # quarto: ela no canto
+				[Vector3(1.0, 0, 13.0), Vector3(-2.75, 0.8, 17.25)],   # rua: o Fusca
+				[Vector3(14.0, 0, -2.6), Vector3(16.1, 0.6, -5.45)],   # quartinho: maquina de costura
 			]
 			for i in vistas.size():
 				casa.vulto_viz.visible = i == 4
