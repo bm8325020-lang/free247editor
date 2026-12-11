@@ -25,6 +25,7 @@ var _passos_molhados: Array[AudioStream] = []
 var _som_passo: AudioStreamPlayer3D
 var _fov_base := 70.0
 var _andando_sozinho := false
+var lanterna: SpotLight3D
 
 
 func _ready() -> void:
@@ -46,6 +47,17 @@ func _ready() -> void:
 	camera.far = 40.0
 	camera.current = true
 	cabeca.add_child(camera)
+	lanterna = SpotLight3D.new()
+	lanterna.light_color = Color(1.0, 0.95, 0.82)
+	lanterna.light_energy = 3.0
+	lanterna.spot_range = 10.0
+	lanterna.spot_angle = 26.0
+	lanterna.spot_attenuation = 1.1
+	lanterna.light_specular = 0.0
+	lanterna.shadow_enabled = true
+	lanterna.position = Vector3(0.15, -0.12, 0.0)
+	lanterna.visible = false
+	camera.add_child(lanterna)
 	raio = RayCast3D.new()
 	raio.target_position = Vector3(0, 0, -1.7)
 	raio.collision_mask = 1 | 2
@@ -206,11 +218,22 @@ func _physics_process(dt: float) -> void:
 		camera.rotation.z = 0.0
 
 	# o que esta na mira
+	# (interagiveis desligados nao bloqueiam a mira dos que estao atras deles)
 	foco = null
-	if controle and raio.is_colliding():
-		var c := raio.get_collider()
-		if c is StaticBody3D and c.has_meta("acao") and c.get_meta("ativo", false):
-			foco = c
+	if controle:
+		raio.clear_exceptions()
+		for i in 4:
+			raio.force_raycast_update()
+			if not raio.is_colliding():
+				break
+			var c := raio.get_collider()
+			if c is StaticBody3D and c.has_meta("acao"):
+				if c.get_meta("ativo", false):
+					foco = c
+					break
+				raio.add_exception(c)
+				continue
+			break
 
 
 func _passo() -> void:

@@ -255,6 +255,61 @@ func tela_texto(linhas: Array, tamanhos: Array, cores: Array, rodape: String = "
 	_aviso.queue_free()
 
 
+## Menu com botoes grandes (toque). Devolve o indice escolhido.
+## "auto" escolhe o primeiro sozinho (testes).
+func escolher(titulo: String, opcoes: Array, rodape: String = "", auto := false) -> int:
+	var caixa := VBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
+	caixa.add_theme_constant_override("separation", 10)
+	add_child(caixa)
+	var t := _label(44, Color(0.85, 0.82, 0.75))
+	t.text = titulo
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(t)
+	var escolha := [-1]
+	for i in opcoes.size():
+		var b := Button.new()
+		b.text = opcoes[i]
+		b.custom_minimum_size = Vector2(260, 34)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_color_override("font_color", Color(1, 0.9, 0.6) if i == 0 else Color(0.85, 0.82, 0.75))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.05, 0.05, 0.85)
+		sb.border_color = Color(0.5, 0.15, 0.1)
+		sb.set_border_width_all(1)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("focus", sb)
+		var sp := sb.duplicate()
+		sp.bg_color = Color(0.3, 0.06, 0.05, 0.9)
+		b.add_theme_stylebox_override("pressed", sp)
+		var fonte: Font = t.get_theme_font("font")
+		if fonte != null:
+			b.add_theme_font_override("font", fonte)
+		b.pressed.connect(func() -> void: escolha[0] = i)
+		caixa.add_child(b)
+	if rodape != "":
+		var r := _label(13, Color(0.45, 0.45, 0.45))
+		r.text = rodape
+		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caixa.add_child(r)
+	caixa.modulate.a = 0
+	var tw := create_tween()
+	tw.tween_property(caixa, "modulate:a", 1.0, 1.0)
+	await tw.finished
+	if auto:
+		escolha[0] = 0
+	while escolha[0] < 0:
+		await get_tree().process_frame
+	var tw2 := create_tween()
+	tw2.tween_property(caixa, "modulate:a", 0.0, 0.6)
+	await tw2.finished
+	caixa.queue_free()
+	return escolha[0]
+
+
 # ---------------------------------------------------------------- toque
 
 func _input(e: InputEvent) -> void:

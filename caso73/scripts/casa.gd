@@ -38,6 +38,18 @@ var luz_corredor: OmniLight3D
 var luz_banheiro: OmniLight3D
 var luz_fresta: OmniLight3D   # luz fraca atras da porta dos pais (so no relance)
 var ventilador_ligado := true
+# Ato 2
+var balde: Node3D
+var fita2: Node3D
+var fita3: Node3D
+var quadro_luz: Node3D
+var tampa_quadro: Node3D
+var mao: Node3D
+var cortina_sala: Node3D
+var fogo: Node3D
+var luz_fogo: OmniLight3D
+var lanterna_obj: Node3D
+var pratos: Array[Node3D] = []
 var modelos: Dictionary = {}        # nome -> Node3D
 
 var _t := 0.0
@@ -243,7 +255,7 @@ func _ala_quartos() -> void:
 	porta_pais = porta_giratoria(Vector3(3.85, 0, -6.0), 0.0, 0.8, Color(0.7, 0.62, 0.55))
 	interagivel("porta_corredor", "ABRIR", Vector3(4.0, 1.0, 0.0), Vector3(0.8, 2.0, 0.3))
 	interagivel("porta_banheiro", "BATER", Vector3(3.55, 1.0, -4.6), Vector3(0.3, 2.0, 0.8)).set_meta("auto_pos", Vector3(4.05, 0, -4.6))
-	interagivel("porta_pais", "TRANCADA", Vector3(4.25, 1.0, -5.95), Vector3(0.8, 2.0, 0.3))
+	interagivel("porta_pais", "TRANCADA", Vector3(4.25, 1.0, -5.95), Vector3(0.8, 2.0, 0.3)).set_meta("auto_pos", Vector3(4.25, 0, -5.2))
 	# a Coisa na fresta da porta dos pais (escondida)
 	vulto_corredor = modelo("coisa_corredor", COISA, 2.2, Vector3(4.55, 0, -6.4), 0)
 	PS1.tingir(vulto_corredor, Color(0.5, 0.47, 0.47))
@@ -388,6 +400,98 @@ func _banheiro() -> void:
 	luz_banheiro = _omni(Vector3(1.75, 2.3, -4.7), Color(0.85, 0.95, 0.9), 0.8, 3.0, false)
 
 
+# ---------------------------------------------------------------- objetos do Ato 2
+
+func _ato2_moveis() -> void:
+	# cortina florida na janela da sala (pega fogo no Ato 2)
+	cortina_sala = Node3D.new()
+	add_child(cortina_sala)
+	for x in [3.25, 4.15]:
+		var c := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.55, 1.6)
+		c.mesh = q
+		c.material_override = PS1.mat("cortina", 0.8, Color(0.95, 0.7, 0.6))
+		c.position = Vector3(x, 1.4, 4.38)
+		c.rotation_degrees.y = 180
+		cortina_sala.add_child(c)
+	caixa(Vector3(2.85, 2.2, 4.36), Vector3(4.55, 2.23, 4.4), PS1.liso(Color(0.4, 0.3, 0.2)), false)
+	interagivel("cortina", "JOGAR ÁGUA", Vector3(3.7, 1.3, 4.3), Vector3(1.4, 1.4, 0.3))
+	# o fogo (particulas + luz que treme)
+	fogo = Node3D.new()
+	fogo.position = Vector3(3.7, 0.9, 4.32)
+	add_child(fogo)
+	var p := CPUParticles3D.new()
+	p.amount = 160
+	p.lifetime = 0.8
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.65, 0.5, 0.03)
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 12
+	p.gravity = Vector3(0, 1.2, 0)
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	var cs := Curve.new()
+	cs.add_point(Vector2(0, 0.6))
+	cs.add_point(Vector2(0.3, 1.0))
+	cs.add_point(Vector2(1, 0.1))
+	p.scale_amount_curve = cs
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.85, 0.3))
+	g.set_color(1, Color(0.8, 0.15, 0.05, 0.0))
+	p.color_ramp = g
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.12, 0.17)
+	var m := StandardMaterial3D.new()
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	gt.width = 16
+	gt.height = 16
+	var gg := Gradient.new()
+	gg.set_color(0, Color(1, 1, 1, 1))
+	gg.set_color(1, Color(1, 1, 1, 0))
+	gt.gradient = gg
+	m.albedo_texture = gt
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	qm.material = m
+	p.mesh = qm
+	fogo.add_child(p)
+	luz_fogo = OmniLight3D.new()
+	luz_fogo.light_color = Color(1.0, 0.55, 0.2)
+	luz_fogo.omni_range = 5.0
+	luz_fogo.light_energy = 0.0
+	luz_fogo.position = Vector3(0, 0.6, -0.4)
+	fogo.add_child(luz_fogo)
+	fogo.visible = false
+	# a lanterna na bancada da cozinha
+	lanterna_obj = Node3D.new()
+	lanterna_obj.position = Vector3(5.6, 0.92, 0.45)
+	add_child(lanterna_obj)
+	caixa(Vector3(-0.12, 0, -0.03), Vector3(0.08, 0.05, 0.03), PS1.liso(Color(0.75, 0.15, 0.1)), false, lanterna_obj)
+	caixa(Vector3(0.08, -0.005, -0.04), Vector3(0.12, 0.055, 0.04), PS1.liso(Color(0.8, 0.8, 0.75), 0.3), false, lanterna_obj)
+	interagivel("lanterna", "PEGAR LANTERNA", Vector3(5.6, 0.98, 0.45), Vector3(0.4, 0.25, 0.4))
+	# fita 3, escondida dentro da TV (por tras da tampa)
+	fita3 = _fita_obj(Vector3(4.75, 0.95, 2.2), -90.0)
+	fita3.visible = false
+	interagivel("tv", "OLHAR", Vector3(4.42, 0.75, 2.2), Vector3(0.75, 0.95, 1.05))
+	# pratos no escorredor (voam no Ato 2)
+	for i in 4:
+		var pr := Node3D.new()
+		pr.position = Vector3(7.68, 1.0, 0.25 + i * 0.1)
+		add_child(pr)
+		caixa(Vector3(-0.01, -0.09, -0.09), Vector3(0.01, 0.09, 0.09), PS1.liso(Color(0.88, 0.86, 0.8)), false, pr)
+		pratos.append(pr)
+
+
 # ---------------------------------------------------------------- estrutura
 
 func _chao_e_teto() -> void:
@@ -507,21 +611,74 @@ func _rua() -> void:
 
 
 func _quintal_fundos() -> void:
-	caixa(Vector3(-0.2, -0.1, -7), Vector3(9.2, 0, -6.0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)), false)
-	caixa(Vector3(5.0, -0.1, -6.0), Vector3(9.2, 0, 0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)), false)
+	caixa(Vector3(-0.2, -0.1, -7), Vector3(9.2, 0, -6.0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)))
+	caixa(Vector3(5.0, -0.1, -6.0), Vector3(9.2, 0, 0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)))
 	var muro := PS1.mat("muro", 1.0)
-	caixa(Vector3(-0.2, 0, -7.2), Vector3(9.2, 2.4, -7.0), muro, false)
-	caixa(Vector3(9.0, 0, -7), Vector3(9.2, 2.4, 0), muro, false)
-	caixa(Vector3(-0.2, 0, -7), Vector3(0, 2.4, -6.0), muro, false)
+	caixa(Vector3(-0.2, 0, -7.2), Vector3(9.2, 2.4, -7.0), muro)
+	caixa(Vector3(9.0, 0, -7), Vector3(9.2, 2.4, 0), muro)
+	caixa(Vector3(-0.2, 0, -7), Vector3(0, 2.4, -6.0), muro)
 	# varal com lencol
 	var arame := PS1.liso(Color(0.4, 0.4, 0.4))
-	caixa(Vector3(5.3, 0, -3.6), Vector3(5.36, 1.9, -3.54), arame, false)
+	caixa(Vector3(5.3, 0, -3.6), Vector3(5.36, 1.9, -3.54), arame)
 	caixa(Vector3(9.0, 1.85, -3.58), Vector3(5.3, 1.87, -3.56), arame, false)
 	lencol = Node3D.new()
 	add_child(lencol)
 	caixa(Vector3(6.6, 0.55, -3.57), Vector3(7.5, 1.86, -3.55), PS1.liso(Color(0.62, 0.62, 0.58)), false, lencol)
-	# tanque
-	caixa(Vector3(8.15, 0, -1.0), Vector3(8.95, 0.9, -0.2), PS1.liso(Color(0.45, 0.45, 0.43)), false)
+	# tanque (com o balde e a fita 2 dentro)
+	var conc := PS1.liso(Color(0.45, 0.45, 0.43))
+	caixa(Vector3(8.15, 0, -1.0), Vector3(8.95, 0.7, -0.2), conc)
+	caixa(Vector3(8.15, 0.7, -1.0), Vector3(8.95, 0.9, -0.92), conc)
+	caixa(Vector3(8.15, 0.7, -0.28), Vector3(8.95, 0.9, -0.2), conc)
+	caixa(Vector3(8.15, 0.7, -1.0), Vector3(8.23, 0.9, -0.2), conc)
+	caixa(Vector3(8.87, 0.7, -1.0), Vector3(8.95, 0.9, -0.2), conc)
+	caixa(Vector3(8.2, 0.68, -0.95), Vector3(8.9, 0.7, -0.25), PS1.liso(Color(0.2, 0.25, 0.3)), false)
+	balde = Node3D.new()
+	balde.position = Vector3(7.85, 0, -0.6)
+	add_child(balde)
+	caixa(Vector3(-0.14, 0, -0.14), Vector3(0.14, 0.3, 0.14), PS1.liso(Color(0.2, 0.35, 0.75)), false, balde)
+	caixa(Vector3(-0.12, 0.27, -0.12), Vector3(0.12, 0.28, 0.12), PS1.liso(Color(0.25, 0.4, 0.55)), false, balde)
+	interagivel("tanque", "PEGAR BALDE", Vector3(8.2, 0.7, -0.6), Vector3(1.2, 0.6, 0.9))
+	fita2 = _fita_obj(Vector3(8.55, 0.7, -0.6), 90.0)
+	# quadro de luz no muro da vizinha (x = 9), com uma fresta do lado
+	quadro_luz = Node3D.new()
+	quadro_luz.position = Vector3(8.98, 1.35, -2.3)
+	add_child(quadro_luz)
+	caixa(Vector3(-0.1, -0.25, -0.2), Vector3(0.0, 0.25, 0.2), PS1.liso(Color(0.5, 0.52, 0.5)), false, quadro_luz)
+	tampa_quadro = Node3D.new()
+	tampa_quadro.position = Vector3(-0.1, 0, -0.2)
+	quadro_luz.add_child(tampa_quadro)
+	caixa(Vector3(-0.02, -0.24, 0.0), Vector3(0.0, 0.24, 0.4), PS1.liso(Color(0.62, 0.64, 0.6)), false, tampa_quadro)
+	caixa(Vector3(-0.09, -0.06, -0.12), Vector3(-0.07, 0.06, 0.12), PS1.liso(Color(0.15, 0.15, 0.15)), false, quadro_luz)
+	interagivel("quadro_luz", "ABRIR", Vector3(8.85, 1.35, -2.3), Vector3(0.3, 0.6, 0.6))
+	caixa(Vector3(8.99, 0.2, -1.84), Vector3(9.0, 2.0, -1.8), PS1.liso(Color(0.03, 0.03, 0.03)), false)
+	# a mao comprida que sai da fresta (escondida)
+	mao = Node3D.new()
+	mao.position = Vector3(8.99, 1.3, -1.82)
+	add_child(mao)
+	var pele := PS1.liso(Color(0.42, 0.38, 0.35))
+	caixa(Vector3(-0.75, -0.035, -0.03), Vector3(0.0, 0.035, 0.03), pele, false, mao)
+	caixa(Vector3(-0.85, -0.05, -0.05), Vector3(-0.72, 0.03, 0.05), pele, false, mao)
+	for i in 4:
+		var z := -0.04 + i * 0.027
+		caixa(Vector3(-1.08, -0.03, z - 0.008), Vector3(-0.84, -0.01, z + 0.008), pele, false, mao)
+	mao.visible = false
+
+
+func _fita_obj(pos: Vector3, rot: float) -> Node3D:
+	var f := Node3D.new()
+	f.position = pos
+	f.rotation_degrees.y = rot
+	add_child(f)
+	caixa(Vector3(-0.05, 0, -0.032), Vector3(0.05, 0.065, 0.0), PS1.liso(Color(0.15, 0.14, 0.13)), false, f)
+	var et := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.1, 0.062)
+	et.mesh = q
+	et.material_override = PS1.img("fita", Color.WHITE, 0.4)
+	et.position = Vector3(0, 0.033, 0.002)
+	f.add_child(et)
+	f.rotation_degrees.x = -80
+	return f
 
 
 func _moveis() -> void:
@@ -612,6 +769,7 @@ func _moveis() -> void:
 	interagivel("porta", "PORTA", Vector3(1.45, 1.0, 4.5), Vector3(0.9, 2.0, 0.3))
 	interagivel("portao", "PORTÃO", Vector3(1.7, 1.0, 10.1), Vector3(1.4, 2.0, 0.4))
 	interagivel("janela", "OLHAR JANELA", Vector3(3.7, 1.5, 4.45), Vector3(1.4, 1.0, 0.2))
+	_ato2_moveis()
 	# a Coisa no quintal dos fundos, meio atras do lencol
 	vulto_quintal = modelo("coisa_quintal", COISA, 2.35, Vector3(7.15, 0, -4.4), 0)
 	vulto_quintal.rotation_degrees.z = 7     # cabeca torta
