@@ -225,6 +225,20 @@ func _iniciar() -> void:
 				[Vector3(7.4, y2, 2.0), Vector3(7.4, y2 + 2.6, 1.0)],    # alcapao do sotao
 				[Vector3(6.0, 0, 13.0), Vector3(7.3, 4.3, 4.5)],         # fachada vista da rua (vulto na janela)
 			]
+			# o relance do pe da escada (evento do diretor)
+			jog.position = Vector3(4.3, 0, 0.6)
+			await get_tree().physics_frame
+			await jog.virar_para(Vector3(2.5, 1.5, 0.6), 0.05)
+			_relance_escada()
+			await espera(0.05)
+			await jog.virar_para(Vector3(0.6, casa.Y2 + 1.5, 1.0), 0.3)
+			print("RELANCE ESCADA visivel=", casa.vulto_corredor2.visible)
+			await espera(1.0)
+			print("RELANCE ESCADA depois=", casa.vulto_corredor2.visible)
+			for ev in ["passos_cima", "trancado_bate"]:
+				await _evento(ev)
+				print("EVENTO ", ev, " ok")
+			print("ZONA cima=", _zona(Vector3(5, casa.Y2, 1)), " sala=", _zona(Vector3(2, 0, 2)))
 			for i in vistas.size():
 				casa.vulto_corredor2.visible = i == 2
 				casa.vulto_janela.visible = i == 6
@@ -3027,7 +3041,7 @@ func diretor() -> void:
 const _EVENTOS := ["batida_parede", "passos_forro", "pisca", "rangido", "tv_chiado", "telefone",
 	"sussurro_lado", "porta_bate", "prato_cai", "passos_atras", "relance_corredor", "cadeira",
 	"uivo", "respiracao_nuca", "falso", "quadro_torto", "torneira", "chuveiro_liga", "pedra",
-	"espia"]
+	"espia", "relance_escada", "passos_cima", "trancado_bate"]
 
 
 func _sortear_evento() -> String:
@@ -3042,6 +3056,13 @@ func _sortear_evento() -> String:
 		op.erase("relance_corredor")
 	if z != "corredor":
 		op.erase("quadro_torto")
+	# o andar de cima: embaixo voce ouve e ve de relance; em cima, o quarto trancado responde
+	if z != "sala":
+		op.erase("relance_escada")
+	if z == "cima":
+		op.erase("passos_cima")
+	else:
+		op.erase("trancado_bate")
 	return "" if op.is_empty() else op.pick_random()
 
 
@@ -3082,6 +3103,19 @@ func _evento(ev: String) -> void:
 			await _relance_corredor()
 		"espia":
 			await _espiar()
+		"relance_escada":
+			await _relance_escada()
+		"passos_cima":
+			# alguem anda no andar de cima, de um lado ao outro... e uma porta la fecha devagar
+			var p0 := Vector3(clampf(jog.global_position.x, 1.0, 8.0), casa.Y2 + 0.1, 1.0)
+			som3d("passos_forro", p0, 4)
+			await espera(2.6)
+			som3d("porta_fecha", Vector3(6.6, casa.Y2 + 1.0, 2.0), -2)
+		"trancado_bate":
+			# tres batidas de dentro do quarto trancado. Depois, nada.
+			for i in 3:
+				som3d("batida_porta", Vector3(6.6, casa.Y2 + 1.0, 2.1), 2 - i * 3)
+				await espera(0.75 + i * 0.35)
 		"cadeira":
 			som3d("cadeira", Vector3(7.0, 0.4, 2.5), 2)
 		"uivo":
@@ -3188,6 +3222,32 @@ func _relance_corredor() -> void:
 	v.position = pos_antes
 
 
+## Do pe da escada: no alto, no escuro do corredor de cima, alguem espia. Some quando voce olha.
+func _relance_escada() -> void:
+	var v: Node3D = casa.vulto_corredor2
+	if v.visible:
+		return
+	var pos_antes := v.position
+	var rot_antes := v.rotation_degrees
+	v.position = Vector3(0.35, casa.Y2, 1.25)     # no patamar, no alto da escada
+	v.rotation_degrees.y = 90.0                    # olhando para baixo da escada
+	v.visible = true
+	var t := 0.0
+	var visto := false
+	while t < 6.0:
+		t += get_process_delta_time()
+		if jog.vendo(v.global_position + Vector3(0, 1.4, 0), 20.0, false) and t > 0.2:
+			visto = true
+			await espera(0.35)
+			break
+		await get_tree().process_frame
+	v.visible = false
+	v.position = pos_antes
+	v.rotation_degrees = rot_antes
+	if visto:
+		som3d("passos_forro", Vector3(1.5, casa.Y2 + 0.1, 1.5), 0)
+
+
 # ---------------------------------------------------------------- portas
 
 func _abrir_porta(abrir: bool) -> void:
@@ -3230,6 +3290,8 @@ const _PORTAS := {
 
 
 func _zona(p: Vector3) -> String:
+	if p.y > casa.H * 0.5:
+		return "cima"
 	if p.z > 10.1:
 		return "rua"
 	if p.x > 9.3:   # terreno da Dona Zuleica
