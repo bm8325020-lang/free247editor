@@ -2,6 +2,24 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 15: modelos da GPU no jogo, 6 luzes, foto vira 3D no app
+
+- **Modelos da GPU no jogo:**
+  - fogão, geladeira, TV de madeira (a antiga tinha videocassete, errado para 1973) e cadeira de balanço;
+  - máquina de costura, criatura esqueleto, abajur, cama de casal, cômoda e guarda-roupa;
+  - balde, mesinha, oratório, poste e moto dos anos 70.
+  - O sofá, o telefone e a mesa com cadeiras antigos ficaram melhores, então foram mantidos.
+- **Nuca do Rafa:** a textura dele tinha um rosto pintado atrás. Agora é cabelo.
+- **6 luzes:** a sexta fica no corredor de cima, e você sobe a escada no escuro.
+- **Susto falso seguido de um de verdade:** uns 10 s depois do falso vem um relance real.
+- **Fim do sótão:** quem chega é a criatura do susto, recortada contra a luz do amanhecer.
+- **APK de 82 MB:** as texturas dos modelos foram comprimidas a 1024 px. Antes ficaria com 125 MB.
+- **IA 3D:**
+  - O seletor de imagem tratava o fundo cinza de estúdio como objeto e escolhia as piores fotos. Corrigido.
+  - Imagens com vários objetos (2 baldes, multidão, colagem) agora são rejeitadas.
+  - **Botão FOTO no app:** você escolhe uma foto do celular e ela vira modelo 3D. Testado de ponta a ponta: uns 5 minutos. No celular ainda não foi testado.
+- **Ainda ruins (refazendo):** criatura "boca" (sai em dupla), criatura "sorriso" (sai normal demais), Zuleica e filtro de barro.
+
 ## Rodada 14: segundo andar, susto do sótão novo, sótão maior e app da IA 3D
 
 - **Segundo andar (sobrado):**
