@@ -63,6 +63,7 @@ var fitas45: Node3D
 var fita_extra: Node3D
 # forro (fica longe da casa; o jogador e levado para la ao subir)
 const FORRO := Vector3(40, 0, 0)
+const FORRO_L := 18.0     # comprimento do sotao (era 12.5)
 var frestas_chao: Array[MeshInstance3D] = []
 var frestas_telha: Array[MeshInstance3D] = []
 var luz_sol: OmniLight3D
@@ -782,11 +783,11 @@ func _forro() -> void:
 	# assoalho de tabuas com frestas (a luz da casa passa por elas)
 	for i in 6:
 		var z := -1.6 + i * 0.55
-		caixa(Vector3(-0.5, -0.1, z), Vector3(12.5, 0.0, z + 0.5), mad, true, f)
+		caixa(Vector3(-0.5, -0.1, z), Vector3(FORRO_L, 0.0, z + 0.5), mad, true, f)
 		if i < 5:
 			# frestas em pedacos curtos e tortos (uma linha continua parecia defeito de tela)
 			var x := -0.3
-			while x < 12.3:
+			while x < FORRO_L - 0.2:
 				var comp := randf_range(0.25, 0.9)
 				if randf() < 0.55:
 					var fr := MeshInstance3D.new()
@@ -800,10 +801,10 @@ func _forro() -> void:
 					frestas_chao.append(fr)
 				x += comp + randf_range(0.1, 0.6)
 	# telhado inclinado (duas aguas) com telhas por dentro
-	placa(Vector3(6.0, 1.45, -1.05), Vector3(13.0, 0.06, 2.55), -31.0, tel, f)
-	placa(Vector3(6.0, 1.45, 1.05), Vector3(13.0, 0.06, 2.55), 31.0, tel, f)
+	placa(Vector3(FORRO_L * 0.5 - 0.25, 1.45, -1.05), Vector3(FORRO_L + 0.5, 0.06, 2.55), -31.0, tel, f)
+	placa(Vector3(FORRO_L * 0.5 - 0.25, 1.45, 1.05), Vector3(FORRO_L + 0.5, 0.06, 2.55), 31.0, tel, f)
 	# frestas entre as telhas (de dia, o sol entra por aqui)
-	for i in 9:
+	for i in int(FORRO_L / 1.3) - 1:
 		for lado in [-1, 1]:
 			# so alguns pedacos de cada fresta deixam a luz passar
 			for k in 3:
@@ -813,25 +814,25 @@ func _forro() -> void:
 					var fr := placa(Vector3(0.8 + i * 1.3 + randf_range(-0.2, 0.2), yy, zz), Vector3(0.05, 0.075, randf_range(0.2, 0.45)), lado * 31.0, PS1.liso(Color(0, 0, 0)), f)
 					frestas_telha.append(fr)
 	# cumeeira e caibros
-	caixa(Vector3(-0.5, 2.15, -0.08), Vector3(12.5, 2.3, 0.08), mad_esc, false, f)
-	for i in 7:
+	caixa(Vector3(-0.5, 2.15, -0.08), Vector3(FORRO_L, 2.3, 0.08), mad_esc, false, f)
+	for i in int(FORRO_L / 2.0) + 1:
 		var x := i * 2.0
 		placa(Vector3(x, 1.4, -1.05), Vector3(0.1, 0.12, 2.5), -31.0, mad_esc, f)
 		placa(Vector3(x, 1.4, 1.05), Vector3(0.1, 0.12, 2.5), 31.0, mad_esc, f)
 	# paredes de fundo e colisao nas laterais (onde o telhado fica baixo)
 	caixa(Vector3(-0.6, 0, -2.2), Vector3(-0.5, 2.3, 2.2), mad_esc, true, f)
-	caixa(Vector3(12.5, 0, -2.2), Vector3(12.6, 2.3, 2.2), mad_esc, true, f)
-	caixa(Vector3(-0.5, 0, -1.75), Vector3(12.5, 0.9, -1.6), mad_esc, true, f)
-	caixa(Vector3(-0.5, 0, 1.6), Vector3(12.5, 0.9, 1.75), mad_esc, true, f)
+	caixa(Vector3(FORRO_L, 0, -2.2), Vector3(FORRO_L + 0.1, 2.3, 2.2), mad_esc, true, f)
+	caixa(Vector3(-0.5, 0, -1.75), Vector3(FORRO_L, 0.9, -1.6), mad_esc, true, f)
+	caixa(Vector3(-0.5, 0, 1.6), Vector3(FORRO_L, 0.9, 1.75), mad_esc, true, f)
 	# buraco do alcapao (por onde voce subiu)
 	caixa(Vector3(0.0, 0.0, -0.4), Vector3(0.8, 0.005, 0.4), PS1.liso(Color(0.9, 0.75, 0.5), 1.5), false, f)
 	# caixas da familia antiga (formam um zigue-zague)
 	var pap := PS1.mat("madeira", 0.4, Color(0.62, 0.5, 0.34))
-	for c in [[3.0, -1.6, 0.25], [5.6, -0.25, 1.6], [8.2, -1.6, 0.25]]:
+	for c in [[3.0, -1.6, 0.25], [5.6, -0.25, 1.6], [8.2, -1.6, 0.25], [10.8, -0.25, 1.6], [13.4, -1.6, 0.25]]:
 		caixa(Vector3(c[0] - 0.45, 0, c[1]), Vector3(c[0] + 0.45, 0.85, c[2]), pap, true, f)
 		caixa(Vector3(c[0] - 0.3, 0.85, c[1] + 0.2), Vector3(c[0] + 0.25, 1.2, c[1] + 0.8), pap, false, f)
 	# fotos de 1973 espalhadas em cima das caixas
-	for fp in [[3.0, 0.86, -0.6, 25.0], [5.6, 0.86, 0.7, -40.0], [8.2, 0.86, -0.3, 70.0]]:
+	for fp in [[3.0, 0.86, -0.6, 25.0], [5.6, 0.86, 0.7, -40.0], [8.2, 0.86, -0.3, 70.0], [13.4, 0.86, -0.5, -15.0]]:
 		var foto := MeshInstance3D.new()
 		var qf := QuadMesh.new()
 		qf.size = Vector2(0.24, 0.18)
@@ -846,9 +847,9 @@ func _forro() -> void:
 	luz_sol.omni_range = 18.0
 	luz_sol.omni_attenuation = 0.6
 	luz_sol.light_energy = 0.0
-	luz_sol.position = Vector3(8.0, 2.0, 0)
+	luz_sol.position = Vector3(FORRO_L * 0.6, 2.0, 0)
 	f.add_child(luz_sol)
-	interagivel("rafa_forro", "CHAMAR", FORRO + Vector3(11.2, 0.8, 0), Vector3(0.9, 1.6, 0.9)).set_meta("auto_pos", FORRO + Vector3(10.3, 0, 0))
+	interagivel("rafa_forro", "CHAMAR", FORRO + Vector3(FORRO_L - 1.3, 0.8, 0), Vector3(0.9, 1.6, 0.9)).set_meta("auto_pos", FORRO + Vector3(FORRO_L - 2.2, 0, 0))
 	# fita extra (secreta), atras do vaso do banheiro
 	fita_extra = Node3D.new()
 	fita_extra.position = Vector3(1.75, 0.01, -5.75)

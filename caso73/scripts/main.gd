@@ -2578,15 +2578,15 @@ func forro() -> void:
 	jog.position = _f(Vector3(0.9, 0, 0))
 	jog.definir_direcao(-90, -5)
 	rafa.visible = true
-	rafa.position = _f(Vector3(11.3, -0.5, 0))
+	rafa.position = _f(Vector3(casa.FORRO_L - 1.2, -0.5, 0))
 	# uma vela acesa perto do Rafa: o unico ponto de luz, no fim do tunel escuro
 	if _vela_forro == null:
 		_vela_forro = OmniLight3D.new()
 		_vela_forro.light_color = Color(1.0, 0.62, 0.3)
 		_vela_forro.light_energy = 0.9
-		_vela_forro.omni_range = 5.5
+		_vela_forro.omni_range = 7.5
 		casa.add_child(_vela_forro)
-		_vela_forro.global_position = _f(Vector3(12.1, 0.5, 0.35))   # atras dele: so a silhueta
+		_vela_forro.global_position = _f(Vector3(casa.FORRO_L - 0.4, 0.5, 0.35))   # atras dele: so a silhueta
 		var tw_v := create_tween().set_loops()
 		tw_v.tween_property(_vela_forro, "light_energy", 0.65, 0.4)
 		tw_v.tween_property(_vela_forro, "light_energy", 0.95, 0.5)
@@ -2655,7 +2655,7 @@ func forro() -> void:
 	await fala("", "Sumiu. Mas a respiração continua. Lá no fundo do forro.")
 	# ela fica no escuro, no comeco do forro, e vem chegando a cada vez que voce chama
 	# depois do susto, nada: ela so volta a ser vista quando voce chama o Rafa
-	coisa_forro.position = _f(Vector3(3.0, 0, 0))
+	coisa_forro.position = _f(Vector3(casa.FORRO_L - 9.0, 0, 0))
 	coisa_forro.visible = false
 	coisa_forro.look_at(Vector3(jog.global_position.x, coisa_forro.global_position.y, jog.global_position.z), Vector3.UP)
 	coisa_forro.rotate_y(PI)
@@ -2849,15 +2849,15 @@ func _teste_forro_tour() -> void:
 	jog.lanterna.visible = true
 	casa.frestas_casa(true)
 	rafa.visible = true
-	rafa.position = _f(Vector3(11.3, -0.5, 0))
+	rafa.position = _f(Vector3(casa.FORRO_L - 1.2, -0.5, 0))
 	# uma vela acesa perto do Rafa: o unico ponto de luz, no fim do tunel escuro
 	if _vela_forro == null:
 		_vela_forro = OmniLight3D.new()
 		_vela_forro.light_color = Color(1.0, 0.62, 0.3)
 		_vela_forro.light_energy = 0.9
-		_vela_forro.omni_range = 5.5
+		_vela_forro.omni_range = 7.5
 		casa.add_child(_vela_forro)
-		_vela_forro.global_position = _f(Vector3(12.1, 0.5, 0.35))   # atras dele: so a silhueta
+		_vela_forro.global_position = _f(Vector3(casa.FORRO_L - 0.4, 0.5, 0.35))   # atras dele: so a silhueta
 		var tw_v := create_tween().set_loops()
 		tw_v.tween_property(_vela_forro, "light_energy", 0.65, 0.4)
 		tw_v.tween_property(_vela_forro, "light_energy", 0.95, 0.5)
@@ -2866,8 +2866,8 @@ func _teste_forro_tour() -> void:
 	PS1.tingir(coisa_forro, Color(0.42, 0.4, 0.39))
 	var vistas := [
 		[_f(Vector3(0.9, 0, 0)), _f(Vector3(6.9, 1.5, 0)), 0.0],
-		[_f(Vector3(9.6, 0, 0.3)), _f(Vector3(11.3, 0.6, 0)), 0.0],
-		[_f(Vector3(9.6, 0, 0.3)), _f(Vector3(11.3, 1.2, 0)), 1.0],
+		[_f(Vector3(casa.FORRO_L - 2.9, 0, 0.3)), _f(Vector3(casa.FORRO_L - 1.2, 0.6, 0)), 0.0],
+		[_f(Vector3(casa.FORRO_L - 2.9, 0, 0.3)), _f(Vector3(casa.FORRO_L - 1.2, 1.2, 0)), 1.0],
 	]
 	for i in vistas.size():
 		casa.amanhecer(vistas[i][2])
