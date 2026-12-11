@@ -8,7 +8,18 @@ import { Hud } from './ui/hud.js';
 const SAVE_KEY = 'mare-morta:checkpoint:v1';
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  // Sem WebGL o jogo não roda: explica em vez de deixar o botão sem resposta.
+  const p = document.createElement('p');
+  p.textContent = 'Este navegador não conseguiu abrir o WebGL (gráficos 3D). Tente o Chrome, Edge ou Firefox num computador, com aceleração de hardware ligada.';
+  p.style.color = '#e88';
+  document.querySelector('#menu .panel').appendChild(p);
+  document.getElementById('btn-start').disabled = true;
+  throw err;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -24,21 +35,26 @@ let running = false;
 let paused = false;
 const keys = new Set();
 
+// localStorage pode não existir ou lançar erro (navegação privada, iframe): nunca deixa o jogo cair.
 function loadCheckpoint() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
 }
+function storeCheckpoint(s) {
+  try {
+    if (s) localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SAVE_KEY);
+  } catch { /* sem persistência: o checkpoint vale só nesta sessão */ }
+}
+let memoryCheckpoint = null;
 
 function newSession(fromCheckpoint, opts = {}) {
   audio.stopAll();
   game = new Game(opts);
   game.player.lookOffset = 0;
-  const snap = fromCheckpoint ? loadCheckpoint() : null;
+  const snap = fromCheckpoint ? loadCheckpoint() || memoryCheckpoint : null;
   if (snap) game.restore(snap);
-  else localStorage.removeItem(SAVE_KEY);
-  game.bus.on('checkpoint', (s) => {
-    if (s) localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-    else localStorage.removeItem(SAVE_KEY);
-  });
+  else { storeCheckpoint(null); memoryCheckpoint = null; }
+  game.bus.on('checkpoint', (s) => { memoryCheckpoint = s; storeCheckpoint(s); });
   game.bus.on('sound', (ev) => audio.play(ev));
   game.bus.on('creature', (ev) => audio.creature(ev));
   game.bus.on('death', () => audio.creature({ type: 'spotted' }));
