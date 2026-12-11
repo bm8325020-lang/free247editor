@@ -915,8 +915,8 @@ func susto_entregador() -> void:
 func _grito() -> void:
 	await impacto_coisa()
 	await espera(2.4)
+	# respiracao ofegante que vai acalmando (toca uma vez, sem loop)
 	var resp := _player("respiracao", "Sfx", -8)
-	resp.finished.connect(resp.play)
 	casa.luz_sala.light_energy = 1.6
 	casa.tv_ligada = true
 	tv_som.play()
@@ -926,7 +926,10 @@ func _grito() -> void:
 	await fala("VOCÊ", "Tinha... tinha alguma coisa aqui. Na minha cara.")
 	await fala("RAFA", "...")
 	await fala("RAFA", "Mano. Eu preciso te contar uma coisa sobre essa casa.")
-	resp.stop()
+	if resp.playing:
+		var tw := create_tween()
+		tw.tween_property(resp, "volume_db", -60.0, 1.5)
+		await tw.finished
 	resp.queue_free()
 
 
