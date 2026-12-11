@@ -9,6 +9,7 @@ uniform float grade = 240.0;
 uniform float emissao = 0.0;
 uniform float escuro = 0.26;   // quanto da textura aparece
 uniform float tremor = 0.012;  // metros (antes da escala do modelo)
+uniform vec3 borda_cor = vec3(0.16, 0.17, 0.19);  // luz de contorno (mais forte no susto)
 
 varying vec2 uv_v;
 
@@ -34,6 +35,6 @@ void fragment() {
 	}
 	float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 base = c.rgb * cor.rgb * escuro;
-	ALBEDO = base + vec3(0.16, 0.17, 0.19) * borda;
+	ALBEDO = base + borda_cor * borda;
 	EMISSION = c.rgb * cor.rgb * emissao;
 }

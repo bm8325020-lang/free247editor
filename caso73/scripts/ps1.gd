@@ -142,6 +142,15 @@ static func _malhas(no: Node) -> Array[MeshInstance3D]:
 
 
 ## Troca a cor/emissao de todas as superficies de um modelo ja carregado.
+## Muda um parametro de shader em todas as malhas do modelo.
+static func parametro(raiz: Node, nome: String, valor: Variant) -> void:
+	for mi in _malhas(raiz):
+		for i in mi.mesh.get_surface_count():
+			var m: Material = mi.get_surface_override_material(i)
+			if m is ShaderMaterial:
+				(m as ShaderMaterial).set_shader_parameter(nome, valor)
+
+
 static func tingir(raiz: Node, cor: Color, emissao: float = 0.0) -> void:
 	for mi in _malhas(raiz):
 		for i in mi.mesh.get_surface_count():

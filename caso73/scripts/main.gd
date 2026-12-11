@@ -103,6 +103,18 @@ func _iniciar() -> void:
 			await espera(2.5)
 			print("TOUR 2")
 			await espera(2.0)
+		"teste-sustos":
+			# os 3 jeitos do susto forte, com captura no meio de cada um
+			hud.preto(0.0)
+			jog.position = Vector3(2.5, 0, 3.0)
+			jog.definir_direcao(0)
+			_susto_congela = 3.5
+			for k in 3:
+				await impacto_coisa(k)
+				await espera(0.5)
+				hud.preto(0.0)
+				jog.definir_direcao(0)
+			print("FIM SUSTOS")
 		"teste-rosto":
 			hud.preto(0.0)
 			jog.position = Vector3(2.5, 0, 3.0)
@@ -933,34 +945,101 @@ func _grito() -> void:
 	resp.queue_free()
 
 
-## O susto forte: a Coisa colada na camera, grito agudo + pancada grave,
-## tremor, flash vermelho e vibracao. Termina com a tela preta e o zumbido.
-func impacto_coisa() -> void:
+## O susto forte. Tres jeitos diferentes, sem repetir o anterior, para o jogador
+## nunca saber o que vem:
+##   0 investida: silencio total e a Coisa avanca de frente
+##   1 clarao: apagao; ela aparece num clarao longe, some, e no proximo ja esta na sua cara
+##   2 virada: a respiracao dela atras de voce, a camera vira sozinha e ela esta la
+## Antes do golpe, todo o som do jogo corta (o silencio e o que prepara o susto).
+var _susto_ultimo := -1
+var _susto_congela := 0.0   # so nos testes: segura o quadro do susto para a captura
+
+
+func impacto_coisa(jeito: int = -1) -> void:
 	_ultimo_susto_ms = Time.get_ticks_msec()
 	jog.controle = false
-	print("SUSTO")
-	# a Coisa colada no rosto, com grito agudo, pancada grave, tremor e flash vermelho
+	if jeito < 0:
+		var op := [0, 1, 2].filter(func(j: int) -> bool: return j != _susto_ultimo)
+		jeito = op[randi() % op.size()]
+	_susto_ultimo = jeito
+	print("SUSTO ", jeito)
+	_silencio(true)
+	# no susto ela tem que ser VISTA: pele clara, contorno forte e luz dura de baixo
+	PS1.tingir(susto_rosto, Color(0.72, 0.74, 0.66), 0.03)
+	PS1.parametro(susto_rosto, "escuro", 0.5)
+	PS1.parametro(susto_rosto, "borda_cor", Vector3(0.38, 0.44, 0.42))
+	PS1.parametro(susto_rosto, "tremor", 0.03)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(0.85, 0.95, 0.85)
+	luz.light_energy = 1.7
+	luz.omni_range = 2.5
+	luz.position = Vector3(0.15, -0.75, -0.15)
+	jog.camera.add_child(luz)
+	match jeito:
+		1:
+			# apagao... clarao com ela longe... escuro... e ela colada
+			hud.preto(1.0)
+			await espera(0.7)
+			susto_rosto.position = Vector3(0, -1.85, -2.6)
+			susto_rosto.visible = true
+			hud.preto(0.0)
+			som("pisca", -2.0, "Susto")
+			await espera(0.09)
+			hud.preto(1.0)
+			susto_rosto.visible = false
+			await espera(0.55)
+			hud.preto(0.0)
+			susto_rosto.position = Vector3(0, -1.78, -0.85)
+		2:
+			# a respiracao dela bem atras, e a camera vira sozinha
+			var atras: Vector3 = jog.camera.global_position + jog.camera.global_transform.basis.z * 2.0
+			var r := _player3d("respiracao_coisa", atras, 4, 6)
+			r.bus = "Susto"     # os outros sons estao cortados
+			r.play()
+			await espera(1.1)
+			r.queue_free()
+			await jog.virar_para(Vector3(atras.x, jog.camera.global_position.y, atras.z), 0.16)
+			susto_rosto.position = Vector3(0, -1.78, -0.9)
+		_:
+			await espera(0.35)
+			susto_rosto.position = Vector3(0, -1.8, -1.4)
 	susto_rosto.visible = true
-	susto_rosto.position = Vector3(0, -1.8, -1.4)
-	susto_rosto.rotation_degrees = Vector3(0, 0, 0)
-	PS1.tingir(susto_rosto, Color(0.8, 0.76, 0.74), 0.07)
-	som("susto_forte", 6.0, "Susto")
+	susto_rosto.rotation_degrees = Vector3.ZERO
+	som(["susto_forte", "susto_forte2", "susto_forte3"][jeito], 6.0, "Susto")
 	hud.flash_vermelho()
-	jog.tremer(1.6)
-	Input.vibrate_handheld(700)
+	jog.tremer(1.8)
+	Input.vibrate_handheld(800)
 	var tw := create_tween()
-	tw.tween_property(susto_rosto, "position", Vector3(0, -1.76, -0.62), 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(susto_rosto, "position", Vector3(0, -1.72, -0.78), 0.1).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	var fov: float = jog.camera.fov
-	jog.camera.fov = fov - 14
+	jog.camera.fov = fov - 16
 	var t := 0.0
 	while t < 0.95:
 		t += get_process_delta_time()
-		susto_rosto.rotation_degrees = Vector3(randf_range(-4, 4), randf_range(-5, 5), randf_range(-7, 7))
+		susto_rosto.rotation_degrees = Vector3(randf_range(-5, 5), randf_range(-6, 6), randf_range(-9, 9))
 		await get_tree().process_frame
+	if _susto_congela > 0.0:
+		print("TOUR ", jeito)
+		await espera(_susto_congela)
 	susto_rosto.visible = false
+	luz.queue_free()
 	jog.camera.fov = fov
 	hud.preto(1.0)
-	som("zumbido", -6)
+	som("pos_susto", -4.0, "Susto")
+	_silencio(false)
+
+
+## Corta (ou devolve aos poucos) todo o som que nao e o do susto.
+func _silencio(ligar: bool) -> void:
+	for nome in ["Amb", "Musica", "Sfx"]:
+		var b := AudioServer.get_bus_index(nome)
+		if ligar:
+			AudioServer.set_bus_mute(b, true)
+		else:
+			AudioServer.set_bus_mute(b, false)
+			var alvo := AudioServer.get_bus_volume_db(b)
+			AudioServer.set_bus_volume_db(b, -40.0)
+			create_tween().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(b, v), -40.0, alvo, 3.0)
 
 
 func _piscar(luz: OmniLight3D, dur: float) -> void:

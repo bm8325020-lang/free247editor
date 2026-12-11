@@ -2,6 +2,15 @@
 
 Tirado das capturas que você mandou. Separei o que é bug do que não é.
 
+## Pedidos em aberto (ordem do Bruno)
+- [ ] **Monstro bem mais bizarro, e vários monstros diferentes**, gerados com a nossa IA 3D.
+- [x] Susto escuro demais: a Coisa agora tem luz dura de baixo, contorno forte e pele doentia.
+- [ ] **Sustos que dão medo de verdade** (em andamento): 3 jeitos de susto forte sem repetir, silêncio total antes, sons novos. Falta a Coisa espiando das portas e as coisas que mudam de lugar.
+- [x] Respiração repetitiva e esquisita depois do susto do motoboy: trocada, sem loop.
+- [ ] **Crescer a casa** (depois dos sustos).
+- [x] Pia: a do Hunyuan saiu. Nunca geramos pia na Tripo, e a Tripo está sem créditos.
+- [ ] Bugs da lista abaixo.
+
 ## Bugs confirmados
 
 1. **Banheiro, acordando no chão: a câmera fica olhando para o teto.**
