@@ -3,10 +3,12 @@ extends CanvasLayer
 ## legendas com nome de quem fala, cartoes de capitulo, fade e flash do susto.
 
 signal toque_tela   # qualquer toque (para "toque para continuar")
+signal glitch_tv    # o quadro estranho apareceu na TV (o main toca o som)
 
 const SENS_OLHAR := 0.0085
 
 var jogador: Node = null
+var filtro_pai: Node = null        # o filtro PS1 fica dentro do mundo 3D (baixa resolucao)
 var alvo: Variant = null          # Vector3 do objetivo atual, ou null
 var controles_visiveis := true
 
@@ -32,6 +34,11 @@ var _olhar_id := -1
 var _olhar_ult := Vector2.ZERO
 var _btn_rect := Rect2()
 var _t := 0.0
+# minigame de penalti
+var _jogo: Control
+var _jogo_toque := false
+var _j := {}
+var _glitch: TextureRect
 
 
 func _ready() -> void:
@@ -44,7 +51,7 @@ func _ready() -> void:
 	# filtro de tela PS1 (fica embaixo da interface)
 	var cl := CanvasLayer.new()
 	cl.layer = 5
-	add_child(cl)
+	(filtro_pai if filtro_pai != null else self).add_child(cl)
 	_filtro = ColorRect.new()
 	_filtro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_filtro.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,7 +89,14 @@ func _ready() -> void:
 	_leg_nome = _label(14, Color(1.0, 0.82, 0.35))
 	_leg_texto = _label(14, Color(0.95, 0.95, 0.92))
 	_leg_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_leg_texto.custom_minimum_size.x = 300
+	_leg_texto.custom_minimum_size.x = 330
+	# mede o texto inteiro desde o inicio (senao a caixa cresce letra por letra)
+	_leg_texto.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	# ancorada embaixo no centro; a posicao e recalculada em _posicionar_legenda()
+	_leg_caixa.anchor_left = 0.5
+	_leg_caixa.anchor_right = 0.5
+	_leg_caixa.anchor_top = 1.0
+	_leg_caixa.anchor_bottom = 1.0
 	vb.add_child(_leg_nome)
 	vb.add_child(_leg_texto)
 	_leg_caixa.visible = false
@@ -134,15 +148,11 @@ func objetivo(texto: String, pos: Variant = null) -> void:
 
 ## Mostra uma fala com efeito de maquina de escrever e espera um tempo de leitura.
 func fala(nome: String, texto: String, extra: float = 0.0) -> void:
-	var tam := get_viewport().get_visible_rect().size
 	_leg_nome.text = nome
 	_leg_nome.visible = nome != ""
 	_leg_texto.text = texto
 	_leg_texto.visible_characters = 0
-	_leg_caixa.visible = true
-	_leg_caixa.reset_size()
-	await get_tree().process_frame
-	_leg_caixa.position = Vector2((tam.x - _leg_caixa.size.x) / 2.0, tam.y - _leg_caixa.size.y - 10)
+	await _posicionar_legenda()
 	var n := texto.length()
 	for i in n:
 		_leg_texto.visible_characters = i + 1
@@ -159,11 +169,21 @@ func legenda_fixa(nome: String, texto: String) -> void:
 	_leg_nome.visible = nome != ""
 	_leg_texto.text = texto
 	_leg_texto.visible_characters = -1
+	await _posicionar_legenda()
+
+
+## Encaixa a caixa da legenda no rodape, crescendo para cima conforme o numero de linhas.
+func _posicionar_legenda() -> void:
+	_leg_caixa.modulate.a = 0.0
 	_leg_caixa.visible = true
-	_leg_caixa.reset_size()
-	await get_tree().process_frame
-	var tam := get_viewport().get_visible_rect().size
-	_leg_caixa.position = Vector2((tam.x - _leg_caixa.size.x) / 2.0, tam.y - _leg_caixa.size.y - 10)
+	for i in 2:
+		await get_tree().process_frame
+		var ms := _leg_caixa.get_combined_minimum_size()
+		_leg_caixa.offset_left = -ms.x / 2.0
+		_leg_caixa.offset_right = ms.x / 2.0
+		_leg_caixa.offset_bottom = -8.0
+		_leg_caixa.offset_top = -8.0 - ms.y
+	_leg_caixa.modulate.a = 1.0
 
 
 func esconder_legenda() -> void:
@@ -323,7 +343,9 @@ func _desenhar() -> void:
 		var cam: Camera3D = jogador.camera
 		var p: Vector3 = alvo
 		var atras := cam.is_position_behind(p)
-		var s := cam.unproject_position(p)
+		# a camera esta no mundo 3D (outra resolucao): converte para a tela da interface
+		var esc := tam / cam.get_viewport().get_visible_rect().size
+		var s := cam.unproject_position(p) * esc
 		if atras:
 			s = tam - s
 		var margem := 16.0
@@ -345,3 +367,148 @@ func _desenhar() -> void:
 		if not fora:
 			var dist := (p - cam.global_position).length()
 			_tela.draw_string(fonte, s + Vector2(-8, 16), "%dm" % int(round(dist)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.9, 0.6, a))
+
+
+# ---------------------------------------------------------------- minigame: penaltis na TV
+
+func _on_toque_jogo() -> void:
+	_jogo_toque = true
+
+
+## Tres penaltis contra o Rafa na TV de tubo. Toque para chutar quando a mira
+## estiver longe do goleiro. No chute "chute_glitch", a TV mostra por um instante
+## a imagem "img" (a sala em preto e branco). Devolve quantos gols.
+func penaltis(img: Texture2D, chute_glitch: int) -> int:
+	_jogo = Control.new()
+	_jogo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_jogo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_jogo.draw.connect(_desenhar_jogo)
+	add_child(_jogo)
+	move_child(_jogo, _fade.get_index())
+	_glitch = TextureRect.new()
+	_glitch.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_glitch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_glitch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_glitch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform float tempo;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float g = dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 1.5 + 0.06;
+	g += (fract(sin(dot(UV * 300.0 + tempo, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.28;
+	g *= 0.75 + 0.25 * step(0.5, fract(UV.y * 90.0));
+	COLOR = vec4(vec3(g), 1.0);
+}"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	_glitch.material = sm
+	_glitch.texture = img
+	_glitch.visible = false
+	_jogo.add_child(_glitch)
+	toque_tela.connect(_on_toque_jogo)
+	var gols := 0
+	var rafa := 0
+	for i in 3:
+		_j = {"mira": 0.0, "goleiro": 0.0, "bola": Vector2(0.5, 0.86), "msg": "", "placar": "VOCÊ %d x %d RAFA" % [gols, rafa],
+			"dica": "TOQUE PARA CHUTAR", "rodada": "PÊNALTI %d/3" % (i + 1)}
+		await get_tree().create_timer(0.6).timeout
+		_jogo_toque = false
+		var t := randf() * 3.0
+		while not _jogo_toque:
+			t += get_process_delta_time()
+			_j["mira"] = sin(t * 2.7)
+			_j["goleiro"] = sin(t * 1.3) * 0.25
+			_jogo.queue_redraw()
+			await get_tree().process_frame
+		_j["dica"] = ""
+		var mira: float = _j["mira"]
+		# o goleiro escolhe um canto (as vezes adivinha)
+		var canto: float = [-0.7, 0.0, 0.7].pick_random()
+		if randf() < 0.35:
+			canto = clamp(mira, -0.7, 0.7)
+		if i == chute_glitch and img != null:
+			glitch_tv.emit()
+			await mostrar_glitch(0.5)
+		var tw := create_tween().set_parallel(true)
+		var destino := Vector2(0.5 + mira * 0.3, 0.15)
+		tw.tween_method(_mover_bola, _j["bola"], destino, 0.35)
+		tw.tween_method(_mover_goleiro, _j["goleiro"], canto, 0.3)
+		await tw.finished
+		if abs(mira - canto) > 0.42 and abs(mira) < 0.98:
+			gols += 1
+			_j["msg"] = "GOOOL!"
+		elif abs(mira) >= 0.98:
+			_j["msg"] = "PRA FORA!"
+		else:
+			rafa += 1
+			_j["msg"] = "DEFENDEU!"
+		_j["placar"] = "VOCÊ %d x %d RAFA" % [gols, rafa]
+		_jogo.queue_redraw()
+		await get_tree().create_timer(1.4).timeout
+	toque_tela.disconnect(_on_toque_jogo)
+	var tw2 := create_tween()
+	tw2.tween_property(_jogo, "modulate:a", 0.0, 0.6)
+	await tw2.finished
+	_jogo.queue_free()
+	return gols
+
+
+## Mostra a imagem estranha (preto e branco, chiado) por cima da tela do jogo.
+func mostrar_glitch(dur: float) -> void:
+	_glitch.visible = true
+	(_glitch.material as ShaderMaterial).set_shader_parameter("tempo", randf() * 10.0)
+	await get_tree().create_timer(dur).timeout
+	_glitch.visible = false
+
+
+func _mover_bola(v: Vector2) -> void:
+	_j["bola"] = v
+	_jogo.queue_redraw()
+
+
+func _mover_goleiro(v: float) -> void:
+	_j["goleiro"] = v
+	_jogo.queue_redraw()
+
+
+func _desenhar_jogo() -> void:
+	var tam := get_viewport().get_visible_rect().size
+	# moldura da TV de tubo
+	_jogo.draw_rect(Rect2(Vector2.ZERO, tam), Color(0.16, 0.11, 0.08))
+	var tela := Rect2(tam.x * 0.12, tam.y * 0.08, tam.x * 0.76, tam.y * 0.84)
+	_jogo.draw_rect(tela, Color(0.1, 0.42, 0.16))
+	var c := Color(0.85, 0.95, 0.85, 0.7)
+	var gx := tela.position.x + tela.size.x * 0.2
+	var gw := tela.size.x * 0.6
+	var gy := tela.position.y + tela.size.y * 0.22
+	# area e gol
+	_jogo.draw_rect(Rect2(tela.position.x + tela.size.x * 0.08, gy, tela.size.x * 0.84, tela.size.y * 0.42), c, false, 1.0)
+	_jogo.draw_rect(Rect2(gx, gy - tela.size.y * 0.12, gw, tela.size.y * 0.12), Color(0.9, 0.9, 0.9), false, 2.0)
+	for k in 7:
+		var x := gx + gw * k / 6.0
+		_jogo.draw_line(Vector2(x, gy - tela.size.y * 0.12), Vector2(x, gy), Color(0.8, 0.8, 0.8, 0.3))
+	# goleiro
+	var gol_x := tela.position.x + tela.size.x * (0.5 + float(_j.get("goleiro", 0.0)) * 0.3)
+	_jogo.draw_rect(Rect2(gol_x - 9, gy - 26, 18, 26), Color(0.95, 0.75, 0.1))
+	_jogo.draw_rect(Rect2(gol_x - 5, gy - 33, 10, 8), Color(0.85, 0.65, 0.5))
+	# mira
+	if _j.get("dica", "") != "":
+		var mx := tela.position.x + tela.size.x * (0.5 + float(_j.get("mira", 0.0)) * 0.3)
+		_jogo.draw_rect(Rect2(mx - 4, gy - tela.size.y * 0.12 - 8, 8, 6), Color(1, 0.2, 0.2))
+	# bola
+	var b: Vector2 = _j.get("bola", Vector2(0.5, 0.86))
+	var bp := tela.position + Vector2(tela.size.x * b.x, tela.size.y * b.y)
+	_jogo.draw_circle(bp, 5, Color.WHITE)
+	# linhas de TV
+	var y := tela.position.y
+	while y < tela.end.y:
+		_jogo.draw_line(Vector2(tela.position.x, y), Vector2(tela.end.x, y), Color(0, 0, 0, 0.18))
+		y += 3
+	# textos
+	_jogo.draw_string(fonte, tela.position + Vector2(10, 18), str(_j.get("placar", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 0.8))
+	_jogo.draw_string(fonte, tela.position + Vector2(tela.size.x - 90, 18), str(_j.get("rodada", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0.8))
+	var msg: String = _j.get("msg", "")
+	if msg == "":
+		msg = _j.get("dica", "")
+	_jogo.draw_string(fonte, Vector2(tela.position.x, tela.end.y - 14), msg, HORIZONTAL_ALIGNMENT_CENTER, tela.size.x, 20, Color(1, 1, 1))

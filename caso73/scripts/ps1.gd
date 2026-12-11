@@ -21,6 +21,17 @@ static func mat(textura: String, tile_m: float = 1.0, cor: Color = Color.WHITE) 
 	return m
 
 
+## Material com a imagem inteira esticada na peca (espelho, etiqueta, rasgo...).
+static func img(textura: String, cor: Color = Color.WHITE, emissao: float = 0.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter("tex", load("res://texturas/%s.png" % textura))
+	m.set_shader_parameter("uv_mundo", false)
+	m.set_shader_parameter("cor", cor)
+	m.set_shader_parameter("emissao", emissao)
+	return m
+
+
 ## Material liso (sem textura), ex.: vidro escuro, lampada acesa.
 static func liso(cor: Color, emissao: float = 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -34,7 +45,7 @@ static func liso(cor: Color, emissao: float = 0.0) -> ShaderMaterial:
 
 
 ## Modelos do Tripo cuja frente aponta para +x (os outros apontam para +z).
-const FRENTE_X := ["rafa", "rafa_anim", "entregador", "coisa", "tv", "telefone"]
+const FRENTE_X := ["rafa", "rafa_anim", "entregador", "coisa", "coisa2", "tv", "telefone"]
 
 
 ## Carrega um modelo GLB do Tripo, troca os materiais pelo shader PS1

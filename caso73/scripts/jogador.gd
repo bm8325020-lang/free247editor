@@ -24,6 +24,7 @@ var _passos: Array[AudioStream] = []
 var _passos_molhados: Array[AudioStream] = []
 var _som_passo: AudioStreamPlayer3D
 var _fov_base := 70.0
+var _andando_sozinho := false
 
 
 func _ready() -> void:
@@ -50,9 +51,17 @@ func _ready() -> void:
 	raio.collision_mask = 1 | 2
 	raio.collide_with_areas = false
 	camera.add_child(raio)
+	# passos gravados (ElevenLabs). Sem eles o jogo fica sem som de passo:
+	# os sintetizados antigos soavam falsos demais.
 	for i in 4:
-		_passos.append(load("res://sons/passo_%d.wav" % (i + 1)))
-		_passos_molhados.append(load("res://sons/passo_molhado_%d.wav" % (i + 1)))
+		var a := "res://sons/passo_piso_%d.mp3" % (i + 1)
+		var b := "res://sons/passo_molhado_el_%d.mp3" % (i + 1)
+		if ResourceLoader.exists(a):
+			_passos.append(load(a))
+		if ResourceLoader.exists(b):
+			_passos_molhados.append(load(b))
+	if _passos_molhados.is_empty():
+		_passos_molhados = _passos
 	_som_passo = AudioStreamPlayer3D.new()
 	_som_passo.position.y = 0.1
 	_som_passo.volume_db = -8
@@ -100,6 +109,7 @@ func virar_para(alvo: Vector3, tempo: float = 0.8) -> void:
 func andar_ate(alvo: Vector3, vel: float = 1.6) -> void:
 	var antes := controle
 	controle = false
+	_andando_sozinho = true
 	var limite := 12.0
 	while limite > 0.0:
 		limite -= get_physics_process_delta_time()
@@ -114,6 +124,7 @@ func andar_ate(alvo: Vector3, vel: float = 1.6) -> void:
 		velocity.z = dir.z * vel
 		await get_tree().physics_frame
 	velocity = Vector3.ZERO
+	_andando_sozinho = false
 	if limite <= 0.0:
 		print("PRESO em ", global_position, " indo para ", alvo)
 	controle = antes
@@ -160,6 +171,10 @@ func _physics_process(dt: float) -> void:
 			entrada = k.limit_length(1.0)
 	else:
 		entrada = Vector2.ZERO
+		# em cena guiada o jogador para na hora (so andar_ate move sozinho)
+		if not _andando_sozinho:
+			velocity.x = 0.0
+			velocity.z = 0.0
 	if controle:
 		var base := Basis(Vector3.UP, _yaw)
 		var dir := base * Vector3(entrada.x, 0, entrada.y)
@@ -200,6 +215,8 @@ func _physics_process(dt: float) -> void:
 
 func _passo() -> void:
 	var lista := _passos_molhados if global_position.z > 4.6 else _passos
+	if lista.is_empty():
+		return
 	_som_passo.stream = lista[randi() % lista.size()]
 	_som_passo.pitch_scale = randf_range(0.9, 1.08)
 	_som_passo.play()

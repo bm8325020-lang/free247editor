@@ -5,6 +5,7 @@ extends Node3D
 
 const H := 2.7        # pe-direito
 const E := 0.15       # espessura das paredes
+const COISA := "res://modelos/coisa2.glb"
 
 var luz_sala: OmniLight3D
 var luz_cozinha: OmniLight3D
@@ -18,6 +19,25 @@ var vulto_quintal: Node3D     # a Coisa vista pela janela da cozinha
 var lencol: Node3D
 var tela_tv: MeshInstance3D
 var interagiveis: Dictionary = {}   # nome -> StaticBody3D
+# Ato 1
+var porta_corredor: Node3D
+var porta_quarto: Node3D
+var porta_banheiro: Node3D
+var porta_pais: Node3D
+var porta_guarda: Node3D      # porta esquerda do guarda-roupa (a fita fica atras dela)
+var quadro_corredor: Node3D
+var espelho: MeshInstance3D
+var rasgo_sofa: Node3D
+var pizza: Node3D
+var fita: Node3D
+var coberta: Node3D
+var ventilador: Node3D
+var vulto_corredor: Node3D
+var luz_quarto: OmniLight3D
+var luz_corredor: OmniLight3D
+var luz_banheiro: OmniLight3D
+var luz_fresta: OmniLight3D   # luz fraca atras da porta dos pais (so no relance)
+var ventilador_ligado := true
 var modelos: Dictionary = {}        # nome -> Node3D
 
 var _t := 0.0
@@ -27,6 +47,7 @@ var tv_ligada := true
 func construir() -> void:
 	_chao_e_teto()
 	_paredes()
+	_ala_quartos()
 	_quintal_frente()
 	_rua()
 	_quintal_fundos()
@@ -133,6 +154,240 @@ func colisor(centro: Vector3, tam: Vector3) -> void:
 	add_child(sb)
 
 
+# ---------------------------------------------------------------- portas
+
+## Porta que gira na dobradica. rot_base = rotacao (graus) com a porta fechada.
+func porta_giratoria(dobradica: Vector3, rot_base: float, larg: float = 0.8,
+		cor: Color = Color(0.85, 0.85, 0.85)) -> Node3D:
+	var n := Node3D.new()
+	n.position = dobradica
+	n.rotation_degrees.y = rot_base
+	n.set_meta("base", rot_base)
+	add_child(n)
+	caixa(Vector3(0.02, 0, -0.035), Vector3(larg - 0.02, 2.06, 0.035), PS1.mat("porta", 2.1, cor), true, n)
+	var ouro := PS1.liso(Color(0.75, 0.65, 0.3))
+	caixa(Vector3(larg - 0.15, 1.0, -0.08), Vector3(larg - 0.1, 1.05, 0.08), ouro, false, n)
+	return n
+
+
+# ---------------------------------------------------------------- pia da cozinha
+
+func _pia_cozinha(banc: Material) -> void:
+	var mad := PS1.mat("madeira", 0.6, Color(0.7, 0.6, 0.5))
+	# armario embaixo (vai so ate o fundo da cuba)
+	caixa(Vector3(5.2, 0, 0.1), Vector3(7.9, 0.7, 0.7), mad)
+	# tampo de azulejo com o buraco da cuba (x 6.6..7.4, z 0.2..0.6)
+	caixa(Vector3(5.15, 0.7, 0.08), Vector3(6.6, 0.92, 0.72), banc)
+	caixa(Vector3(7.4, 0.7, 0.08), Vector3(7.95, 0.92, 0.72), banc)
+	caixa(Vector3(6.6, 0.7, 0.08), Vector3(7.4, 0.92, 0.2), banc)
+	caixa(Vector3(6.6, 0.7, 0.6), Vector3(7.4, 0.92, 0.72), banc)
+	# cuba de inox: fundo, paredes e ralo
+	var inox := PS1.liso(Color(0.62, 0.64, 0.68))
+	var inox_esc := PS1.liso(Color(0.42, 0.44, 0.48))
+	caixa(Vector3(6.6, 0.7, 0.2), Vector3(7.4, 0.72, 0.6), inox_esc, false)
+	caixa(Vector3(6.6, 0.72, 0.2), Vector3(6.62, 0.92, 0.6), inox, false)
+	caixa(Vector3(7.38, 0.72, 0.2), Vector3(7.4, 0.92, 0.6), inox, false)
+	caixa(Vector3(6.6, 0.72, 0.2), Vector3(7.4, 0.92, 0.22), inox, false)
+	caixa(Vector3(6.6, 0.72, 0.58), Vector3(7.4, 0.92, 0.6), inox, false)
+	caixa(Vector3(6.97, 0.72, 0.37), Vector3(7.03, 0.725, 0.43), PS1.liso(Color(0.05, 0.05, 0.05)), false)
+	# prato sujo e copo dentro da cuba
+	caixa(Vector3(6.75, 0.72, 0.28), Vector3(6.97, 0.735, 0.5), PS1.liso(Color(0.85, 0.83, 0.78)), false)
+	# torneira: cano, bico e registros
+	var metal := PS1.liso(Color(0.7, 0.7, 0.72))
+	caixa(Vector3(6.98, 0.92, 0.12), Vector3(7.02, 1.2, 0.16), metal, false)
+	caixa(Vector3(6.98, 1.16, 0.12), Vector3(7.02, 1.2, 0.34), metal, false)
+	caixa(Vector3(6.98, 1.12, 0.31), Vector3(7.02, 1.16, 0.34), metal, false)
+	caixa(Vector3(6.88, 1.02, 0.12), Vector3(6.94, 1.06, 0.17), PS1.liso(Color(0.8, 0.2, 0.15)), false)
+	caixa(Vector3(7.06, 1.02, 0.12), Vector3(7.12, 1.06, 0.17), PS1.liso(Color(0.2, 0.35, 0.8)), false)
+	# escorredor com copos
+	var arame := PS1.liso(Color(0.75, 0.75, 0.7))
+	caixa(Vector3(7.45, 0.92, 0.2), Vector3(7.9, 0.94, 0.6), arame, false)
+	caixa(Vector3(7.45, 0.94, 0.2), Vector3(7.47, 1.08, 0.6), arame, false)
+	caixa(Vector3(7.88, 0.94, 0.2), Vector3(7.9, 1.08, 0.6), arame, false)
+	var vidro := PS1.liso(Color(0.65, 0.75, 0.72))
+	for i in 3:
+		var z := 0.26 + i * 0.12
+		caixa(Vector3(7.55, 0.94, z), Vector3(7.63, 1.06, z + 0.08), vidro, false)
+	interagivel("pia", "PEGAR ÁGUA", Vector3(7.0, 1.0, 0.4), Vector3(0.8, 0.4, 0.5))
+
+
+# ---------------------------------------------------------------- ala dos quartos (Ato 1)
+# Atras da sala (z -6..0): corredor x 3.5..5, quarto do Rafa x 0..3.5 / z -3.4..0,
+# banheiro x 0..3.5 / z -6..-3.4.
+
+func _ala_quartos() -> void:
+	var papel_q := PS1.mat("parede_sala", 1.2, Color(0.72, 0.8, 0.95))
+	var papel_c := PS1.mat("parede_sala", 1.2, Color(0.9, 0.85, 0.8))
+	var verde := PS1.mat("azulejo", 0.5, Color(0.55, 0.8, 0.62))
+	var reboco := PS1.mat("reboco", 1.5)
+	# chao e teto
+	caixa(Vector3(0, -0.1, -3.4), Vector3(5, 0, 0), PS1.mat("taco", 1.0))
+	caixa(Vector3(3.5, -0.1, -6), Vector3(5, 0, -3.4), PS1.mat("taco", 1.0))
+	caixa(Vector3(0, -0.1, -6), Vector3(3.5, 0, -3.4), PS1.mat("lajota", 0.5, Color(0.75, 0.82, 0.78)))
+	caixa(Vector3(-0.2, H, -6.2), Vector3(5.2, H + 0.1, -0.2), PS1.mat("teto", 2.0), false)
+	caixa(Vector3(-0.4, H + 0.1, -6.4), Vector3(5.4, H + 0.25, -0.2), PS1.liso(Color(0.12, 0.08, 0.07)), false)
+	# paredes externas
+	parede("z", 0.0, -3.4, 0.0, 0.0, H, papel_q, reboco, 1)
+	parede("z", 0.0, -6.0, -3.4, 0.0, H, verde, reboco, 1)
+	parede("z", 5.0, -6.0, 0.0, 0.0, H, papel_c, reboco, -1)
+	parede("x", -6.0, 0.0, 3.5, 0.0, H, verde, reboco, 1)
+	parede_vao("x", -6.0, 3.5, 5.0, 3.85, 4.65, 0.0, 2.1, papel_c, reboco, 1)
+	# parede do corredor (x = 3.5) com as portas do quarto e do banheiro
+	parede_vao("z", 3.5, -3.4, 0.0, -2.2, -1.4, 0.0, 2.1, papel_c, papel_q, 1)
+	parede_vao("z", 3.5, -6.0, -3.4, -5.0, -4.2, 0.0, 2.1, papel_c, verde, 1)
+	# divisoria quarto / banheiro
+	parede("x", -3.4, 0.0, 3.5, 0.0, H, papel_q, verde, 1)
+	# portas
+	porta_quarto = porta_giratoria(Vector3(3.5, 0, -1.4), 90.0)
+	porta_banheiro = porta_giratoria(Vector3(3.5, 0, -4.2), 90.0, 0.8, Color(0.95, 0.95, 0.9))
+	porta_pais = porta_giratoria(Vector3(3.85, 0, -6.0), 0.0, 0.8, Color(0.7, 0.62, 0.55))
+	interagivel("porta_corredor", "ABRIR", Vector3(4.0, 1.0, 0.0), Vector3(0.8, 2.0, 0.3))
+	interagivel("porta_banheiro", "BATER", Vector3(3.55, 1.0, -4.6), Vector3(0.3, 2.0, 0.8)).set_meta("auto_pos", Vector3(4.05, 0, -4.6))
+	interagivel("porta_pais", "TRANCADA", Vector3(4.25, 1.0, -5.95), Vector3(0.8, 2.0, 0.3))
+	# a Coisa na fresta da porta dos pais (escondida)
+	vulto_corredor = modelo("coisa_corredor", COISA, 2.2, Vector3(4.55, 0, -6.4), 0)
+	PS1.tingir(vulto_corredor, Color(0.5, 0.47, 0.47))
+	vulto_corredor.visible = false
+	luz_fresta = _omni(Vector3(4.4, 2.2, -6.9), Color(0.8, 0.4, 0.35), 0.0, 2.8, false)
+	_corredor()
+	_quarto_rafa()
+	_banheiro()
+
+
+func _corredor() -> void:
+	# quadro torto (sempre volta a ficar torto)
+	quadro_corredor = Node3D.new()
+	quadro_corredor.position = Vector3(4.92, 1.55, -2.7)
+	add_child(quadro_corredor)
+	caixa(Vector3(-0.03, -0.28, -0.36), Vector3(0.0, 0.28, 0.36), PS1.mat("madeira", 0.3, Color(0.45, 0.35, 0.25)), false, quadro_corredor)
+	caixa(Vector3(-0.035, -0.23, -0.31), Vector3(-0.03, 0.23, 0.31), PS1.liso(Color(0.42, 0.45, 0.38)), false, quadro_corredor)
+	quadro_corredor.rotation_degrees.x = -9
+	# alcapao do forro (Ato 3)
+	var esc := PS1.liso(Color(0.25, 0.18, 0.12))
+	caixa(Vector3(3.8, H - 0.02, -4.4), Vector3(4.7, H - 0.01, -4.36), esc, false)
+	caixa(Vector3(3.8, H - 0.02, -3.64), Vector3(4.7, H - 0.01, -3.6), esc, false)
+	caixa(Vector3(3.8, H - 0.02, -4.4), Vector3(3.84, H - 0.01, -3.6), esc, false)
+	caixa(Vector3(4.66, H - 0.02, -4.4), Vector3(4.7, H - 0.01, -3.6), esc, false)
+	# lampada pendurada
+	caixa(Vector3(4.24, 2.35, -2.01), Vector3(4.26, H, -1.99), PS1.liso(Color(0.1, 0.1, 0.1)), false)
+	caixa(Vector3(4.2, 2.25, -2.05), Vector3(4.3, 2.36, -1.95), PS1.liso(Color(1.0, 0.9, 0.6), 2.0), false)
+
+
+func _quarto_rafa() -> void:
+	var mad := PS1.mat("madeira", 0.5, Color(0.42, 0.3, 0.22))
+	var lencol_azul := PS1.mat("tecido", 0.5, Color(0.45, 0.55, 0.8))
+	var colchao := PS1.liso(Color(0.78, 0.76, 0.7))
+	var branco := PS1.liso(Color(0.88, 0.88, 0.85))
+	# beliche (x 0.1..1.05, z -3.3..-1.35)
+	for c in [Vector3(0.1, 0, -3.3), Vector3(0.99, 0, -3.3), Vector3(0.1, 0, -1.41), Vector3(0.99, 0, -1.41)]:
+		caixa(c, c + Vector3(0.06, 1.8, 0.06), mad, false)
+	for y in [0.25, 1.25]:
+		caixa(Vector3(0.1, y, -3.3), Vector3(1.05, y + 0.08, -1.35), mad, false)
+		caixa(Vector3(0.14, y + 0.08, -3.26), Vector3(1.01, y + 0.24, -1.39), colchao, false)
+		caixa(Vector3(0.13, y + 0.24, -3.0), Vector3(1.02, y + 0.27, -1.38), lencol_azul, false)
+		caixa(Vector3(0.25, y + 0.24, -3.22), Vector3(0.9, y + 0.33, -2.95), branco, false)
+	caixa(Vector3(0.1, 1.62, -3.3), Vector3(1.05, 1.68, -3.24), mad, false)
+	caixa(Vector3(0.1, 1.62, -1.41), Vector3(1.05, 1.68, -1.35), mad, false)
+	# escada
+	for i in 4:
+		var y := 0.45 + i * 0.3
+		caixa(Vector3(1.05, y, -1.75), Vector3(1.09, y + 0.04, -1.45), mad, false)
+	colisor(Vector3(0.58, 0.25, -2.33), Vector3(0.95, 0.5, 1.95))
+	# coberta dobrada na cama de baixo
+	coberta = Node3D.new()
+	add_child(coberta)
+	caixa(Vector3(0.35, 0.57, -1.95), Vector3(0.9, 0.66, -1.5), PS1.mat("tecido", 0.4, Color(0.75, 0.3, 0.25)), false, coberta)
+	interagivel("coberta", "PEGAR COBERTA", Vector3(0.6, 0.65, -1.75), Vector3(0.7, 0.3, 0.6))
+	# guarda-roupa com espelho (x 1.5..3.1, frente em z = -2.8)
+	var gr := PS1.mat("madeira", 0.5, Color(0.35, 0.25, 0.18))
+	caixa(Vector3(1.5, 0, -3.38), Vector3(3.1, 2.15, -2.84), gr)
+	caixa(Vector3(1.5, 2.15, -3.38), Vector3(3.1, 2.22, -2.8), gr, false)
+	# por dentro (fundo escuro, prateleira e a fita)
+	caixa(Vector3(1.53, 0.0, -2.86), Vector3(2.03, 2.12, -2.84), PS1.liso(Color(0.03, 0.025, 0.02)), false)
+	fita = Node3D.new()
+	fita.position = Vector3(1.78, 1.12, -2.92)
+	add_child(fita)
+	caixa(Vector3(-0.05, 0, -0.032), Vector3(0.05, 0.065, 0.0), PS1.liso(Color(0.15, 0.14, 0.13)), false, fita)
+	var et := MeshInstance3D.new()
+	var etq := QuadMesh.new()
+	etq.size = Vector2(0.1, 0.062)
+	et.mesh = etq
+	et.material_override = PS1.img("fita", Color.WHITE, 0.4)
+	et.position = Vector3(0, 0.033, 0.002)
+	fita.add_child(et)
+	# porta esquerda (abre), meio com espelho, direita
+	porta_guarda = Node3D.new()
+	porta_guarda.position = Vector3(1.5, 0, -2.8)
+	add_child(porta_guarda)
+	caixa(Vector3(0.01, 0.02, -0.04), Vector3(0.53, 2.12, 0.0), gr, true, porta_guarda)
+	caixa(Vector3(0.44, 1.0, 0.0), Vector3(0.47, 1.12, 0.03), PS1.liso(Color(0.6, 0.55, 0.4)), false, porta_guarda)
+	caixa(Vector3(2.03, 0.02, -2.84), Vector3(2.57, 2.12, -2.8), gr, false)
+	caixa(Vector3(2.1, 0.25, -2.8), Vector3(2.5, 1.95, -2.79), PS1.liso(Color(0.24, 0.27, 0.3), 0.15), false)
+	caixa(Vector3(2.57, 0.02, -2.84), Vector3(3.09, 2.12, -2.8), gr, false)
+	caixa(Vector3(2.63, 1.0, -2.8), Vector3(2.66, 1.12, -2.77), PS1.liso(Color(0.6, 0.55, 0.4)), false)
+	interagivel("guarda_roupa", "ABRIR", Vector3(1.8, 1.1, -2.75), Vector3(0.6, 1.4, 0.2))
+	# escrivaninha
+	caixa(Vector3(1.7, 0.72, -0.55), Vector3(2.9, 0.76, -0.08), mad)
+	caixa(Vector3(1.72, 0, -0.5), Vector3(1.78, 0.72, -0.1), mad, false)
+	caixa(Vector3(2.82, 0, -0.5), Vector3(2.88, 0.72, -0.1), mad, false)
+	# gravador de fita
+	caixa(Vector3(2.0, 0.76, -0.4), Vector3(2.35, 0.9, -0.2), PS1.liso(Color(0.18, 0.17, 0.16)), false)
+	caixa(Vector3(2.05, 0.82, -0.2), Vector3(2.3, 0.88, -0.195), PS1.liso(Color(0.5, 0.5, 0.5)), false)
+	caixa(Vector3(2.04, 0.9, -0.38), Vector3(2.31, 0.92, -0.3), PS1.liso(Color(0.6, 0.15, 0.12)), false)
+	interagivel("gravador", "OUVIR", Vector3(2.17, 0.85, -0.3), Vector3(0.45, 0.3, 0.35))
+	# ventilador de teto
+	ventilador = Node3D.new()
+	ventilador.position = Vector3(1.75, H - 0.35, -1.7)
+	add_child(ventilador)
+	caixa(Vector3(1.735, H - 0.35, -1.715), Vector3(1.765, H, -1.685), PS1.liso(Color(0.3, 0.3, 0.3)), false)
+	caixa(Vector3(-0.09, -0.06, -0.09), Vector3(0.09, 0.02, 0.09), PS1.liso(Color(0.75, 0.72, 0.65)), false, ventilador)
+	for i in 3:
+		var pa := Node3D.new()
+		pa.rotation_degrees.y = i * 120
+		ventilador.add_child(pa)
+		caixa(Vector3(0.08, -0.03, -0.07), Vector3(0.62, -0.01, 0.07), PS1.mat("madeira", 0.3, Color(0.6, 0.5, 0.4)), false, pa)
+	luz_quarto = _omni(Vector3(1.75, 2.0, -1.7), Color(1.0, 0.78, 0.5), 0.75, 3.2, false)
+
+
+func _banheiro() -> void:
+	var branco := PS1.liso(Color(0.9, 0.9, 0.87))
+	var metal := PS1.liso(Color(0.7, 0.7, 0.72))
+	# espelho embacado em cima da pia (parede x = 0)
+	espelho = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.48, 0.64)
+	espelho.mesh = q
+	espelho.material_override = PS1.img("espelho", Color(1, 1, 1), 0.1)
+	espelho.position = Vector3(0.08, 1.55, -4.6)
+	espelho.rotation_degrees.y = 90
+	add_child(espelho)
+	# pia de coluna
+	caixa(Vector3(0.18, 0, -4.7), Vector3(0.34, 0.78, -4.5), branco, false)
+	caixa(Vector3(0.08, 0.78, -4.85), Vector3(0.55, 0.88, -4.35), branco)
+	caixa(Vector3(0.1, 0.875, -4.68), Vector3(0.4, 0.882, -4.52), PS1.liso(Color(0.5, 0.52, 0.55)), false)
+	caixa(Vector3(0.08, 0.88, -4.62), Vector3(0.18, 1.0, -4.58), metal, false)
+	# vaso sanitario
+	caixa(Vector3(2.0, 0, -5.9), Vector3(2.4, 0.4, -5.4), branco)
+	caixa(Vector3(1.98, 0.4, -5.95), Vector3(2.42, 0.44, -5.35), branco, false)
+	caixa(Vector3(2.02, 0.44, -5.98), Vector3(2.38, 0.85, -5.82), branco, false)
+	# box com cortina florida (z -6..-5.15, x 0..1.5)
+	caixa(Vector3(0.0, 2.0, -5.16), Vector3(1.5, 2.03, -5.13), metal, false)
+	var cort := MeshInstance3D.new()
+	var cq := QuadMesh.new()
+	cq.size = Vector2(1.05, 1.9)
+	cort.mesh = cq
+	cort.material_override = PS1.mat("cortina", 0.8)
+	cort.position = Vector3(0.95, 1.05, -5.14)
+	add_child(cort)
+	var cort2 := cort.duplicate()
+	cort2.rotation_degrees.y = 180
+	add_child(cort2)
+	# chuveiro eletrico
+	caixa(Vector3(0.6, 2.05, -5.98), Vector3(0.64, 2.3, -5.9), metal, false)
+	caixa(Vector3(0.5, 1.95, -5.95), Vector3(0.75, 2.1, -5.75), branco, false)
+	luz_banheiro = _omni(Vector3(1.75, 2.3, -4.7), Color(0.85, 0.95, 0.9), 0.8, 3.0, false)
+
+
 # ---------------------------------------------------------------- estrutura
 
 func _chao_e_teto() -> void:
@@ -157,7 +412,7 @@ func _paredes() -> void:
 	parede_vao("x", 4.5, 1.9, 5.0, 3.0, 4.4, 1.0, 2.0, papel, reboco, -1)
 	parede("x", 4.5, 5.0, 9.0, 0.0, H, azul, reboco, -1)
 	# fundos (z = 0): porta do corredor x 3.6..4.4; janela da cozinha x 6.3..7.7
-	parede_vao("x", 0.0, 0.0, 5.0, 3.6, 4.4, 0.0, 2.1, papel, reboco, 1)
+	parede_vao("x", 0.0, 0.0, 5.0, 3.6, 4.4, 0.0, 2.1, papel, PS1.mat("parede_sala", 1.2, Color(0.72, 0.8, 0.95)), 1)
 	parede_vao("x", 0.0, 5.0, 9.0, 6.3, 7.7, 1.1, 2.0, azul, reboco, 1)
 	# laterais
 	parede("z", 0.0, 0.0, 4.5, 0.0, H, papel, reboco, 1)
@@ -176,9 +431,8 @@ func _paredes() -> void:
 	var bat := PS1.mat("madeira", 0.5, Color(0.5, 0.4, 0.35))
 	caixa(Vector3(0.95, 2.1, 4.4), Vector3(1.95, 2.18, 4.6), bat, false)
 
-	# porta do corredor (fechada)
-	caixa(Vector3(3.6, 0, 0.02), Vector3(4.4, 2.08, 0.08), PS1.mat("porta", 2.1, Color(0.85, 0.85, 0.85)))
-	caixa(Vector3(4.25, 1.0, 0.08), Vector3(4.3, 1.06, 0.13), PS1.liso(Color(0.75, 0.65, 0.3)), false)
+	# porta do corredor (abre para dentro do corredor)
+	porta_corredor = porta_giratoria(Vector3(3.6, 0, 0.0), 0.0)
 	# janela da sala: grade de ferro + vidro baixo (so a metade de baixo, para ver fora)
 	var ferro := PS1.liso(Color(0.12, 0.12, 0.13))
 	for i in 6:
@@ -253,20 +507,21 @@ func _rua() -> void:
 
 
 func _quintal_fundos() -> void:
-	caixa(Vector3(-0.2, -0.1, -7), Vector3(9.2, 0, 0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)), false)
+	caixa(Vector3(-0.2, -0.1, -7), Vector3(9.2, 0, -6.0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)), false)
+	caixa(Vector3(5.0, -0.1, -6.0), Vector3(9.2, 0, 0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)), false)
 	var muro := PS1.mat("muro", 1.0)
 	caixa(Vector3(-0.2, 0, -7.2), Vector3(9.2, 2.4, -7.0), muro, false)
 	caixa(Vector3(9.0, 0, -7), Vector3(9.2, 2.4, 0), muro, false)
-	caixa(Vector3(-0.2, 0, -7), Vector3(0, 2.4, 0), muro, false)
+	caixa(Vector3(-0.2, 0, -7), Vector3(0, 2.4, -6.0), muro, false)
 	# varal com lencol
 	var arame := PS1.liso(Color(0.4, 0.4, 0.4))
-	caixa(Vector3(4.5, 0, -3.6), Vector3(4.56, 1.9, -3.54), arame, false)
-	caixa(Vector3(9.0, 1.85, -3.58), Vector3(4.5, 1.87, -3.56), arame, false)
+	caixa(Vector3(5.3, 0, -3.6), Vector3(5.36, 1.9, -3.54), arame, false)
+	caixa(Vector3(9.0, 1.85, -3.58), Vector3(5.3, 1.87, -3.56), arame, false)
 	lencol = Node3D.new()
 	add_child(lencol)
 	caixa(Vector3(6.6, 0.55, -3.57), Vector3(7.5, 1.86, -3.55), PS1.liso(Color(0.62, 0.62, 0.58)), false, lencol)
 	# tanque
-	caixa(Vector3(0.2, 0, -1.0), Vector3(1.0, 0.9, -0.2), PS1.liso(Color(0.45, 0.45, 0.43)), false)
+	caixa(Vector3(8.15, 0, -1.0), Vector3(8.95, 0.9, -0.2), PS1.liso(Color(0.45, 0.45, 0.43)), false)
 
 
 func _moveis() -> void:
@@ -294,6 +549,36 @@ func _moveis() -> void:
 	caixa(Vector3(0.4, 0, 0.4), Vector3(0.45, 1.5, 0.45), aj, false)
 	caixa(Vector3(0.25, 0, 0.25), Vector3(0.6, 0.04, 0.6), aj)
 	caixa(Vector3(0.22, 1.45, 0.22), Vector3(0.63, 1.75, 0.63), PS1.liso(Color(1.0, 0.75, 0.45), 1.2), false)
+	interagivel("sofa", "SENTAR", Vector3(0.75, 0.6, 2.2), Vector3(0.7, 0.5, 1.7))
+	rasgo_sofa = Node3D.new()
+	rasgo_sofa.position = Vector3(0.72, 0.5, 2.45)
+	add_child(rasgo_sofa)
+	var rq := MeshInstance3D.new()
+	var rqm := QuadMesh.new()
+	rqm.size = Vector2(0.5, 0.25)
+	rq.mesh = rqm
+	rq.material_override = PS1.img("rasgo")
+	rq.rotation_degrees = Vector3(-90, 90, 0)
+	rasgo_sofa.add_child(rq)
+	rasgo_sofa.visible = false
+	# mesinha de centro com a pizza
+	var mc := PS1.mat("madeira", 0.5, Color(0.55, 0.42, 0.32))
+	caixa(Vector3(1.75, 0.36, 1.75), Vector3(2.45, 0.41, 2.65), mc)
+	for c in [Vector3(1.78, 0, 1.78), Vector3(2.38, 0, 1.78), Vector3(1.78, 0, 2.58), Vector3(2.38, 0, 2.58)]:
+		caixa(c, c + Vector3(0.05, 0.36, 0.05), mc, false)
+	pizza = Node3D.new()
+	pizza.position = Vector3(2.1, 0.41, 2.2)
+	add_child(pizza)
+	caixa(Vector3(-0.2, 0, -0.2), Vector3(0.2, 0.05, 0.2), PS1.liso(Color(0.72, 0.62, 0.48)), false, pizza)
+	var tampa := MeshInstance3D.new()
+	var tq := QuadMesh.new()
+	tq.size = Vector2(0.4, 0.4)
+	tampa.mesh = tq
+	tampa.material_override = PS1.img("pizza")
+	tampa.position.y = 0.052
+	tampa.rotation_degrees.x = -90
+	pizza.add_child(tampa)
+	interagivel("pizza", "COMER", Vector3(2.1, 0.5, 2.2), Vector3(0.5, 0.25, 0.5))
 	# tapete
 	caixa(Vector3(1.4, 0, 1.3), Vector3(3.6, 0.015, 3.1), PS1.mat("tecido", 0.7, Color(0.7, 0.4, 0.35)), false)
 	# quadro torto na parede
@@ -309,11 +594,7 @@ func _moveis() -> void:
 	colisor(Vector3(7.0, 0.4, 2.5), Vector3(1.3, 0.8, 1.1))
 	# bancada e pia sob a janela
 	var banc := PS1.mat("azulejo", 0.4, Color(0.85, 0.85, 0.8))
-	caixa(Vector3(5.2, 0, 0.1), Vector3(7.9, 0.88, 0.7), PS1.mat("madeira", 0.6, Color(0.7, 0.6, 0.5)))
-	caixa(Vector3(5.15, 0.88, 0.08), Vector3(7.95, 0.92, 0.72), banc, false)
-	caixa(Vector3(6.6, 0.84, 0.2), Vector3(7.4, 0.925, 0.6), PS1.liso(Color(0.55, 0.57, 0.6)), false)
-	caixa(Vector3(6.97, 0.92, 0.12), Vector3(7.03, 1.2, 0.18), PS1.liso(Color(0.6, 0.6, 0.62)), false)
-	interagivel("pia", "BEBER AGUA", Vector3(7.0, 1.0, 0.45), Vector3(0.8, 0.3, 0.5))
+	_pia_cozinha(banc)
 	# dinheiro na mesa
 	dinheiro = Node3D.new()
 	dinheiro.position = Vector3(6.8, 0.97, 2.75)
@@ -330,11 +611,11 @@ func _moveis() -> void:
 	# porta e portao como interagiveis
 	interagivel("porta", "PORTA", Vector3(1.45, 1.0, 4.5), Vector3(0.9, 2.0, 0.3))
 	interagivel("portao", "PORTÃO", Vector3(1.7, 1.0, 10.1), Vector3(1.4, 2.0, 0.4))
-	interagivel("corredor", "PORTA", Vector3(4.0, 1.0, 0.1), Vector3(0.8, 2.0, 0.3))
 	interagivel("janela", "OLHAR JANELA", Vector3(3.7, 1.5, 4.45), Vector3(1.4, 1.0, 0.2))
 	# a Coisa no quintal dos fundos, meio atras do lencol
-	vulto_quintal = modelo("coisa_quintal", "res://modelos/coisa.glb", 2.3, Vector3(7.2, 0, -4.6), 0)
-	PS1.tingir(vulto_quintal, Color(0.7, 0.7, 0.78))
+	vulto_quintal = modelo("coisa_quintal", COISA, 2.35, Vector3(7.15, 0, -4.4), 0)
+	vulto_quintal.rotation_degrees.z = 7     # cabeca torta
+	PS1.tingir(vulto_quintal, Color(0.55, 0.56, 0.62))
 	vulto_quintal.visible = false
 
 
@@ -362,6 +643,7 @@ func _luzes() -> void:
 	luz_varanda = _omni(Vector3(1.45, 2.4, 4.9), Color(1.0, 0.8, 0.5), 0.7, 4.5, false)
 	luz_poste = _omni(Vector3(4.3, 4.6, 11.1), Color(1.0, 0.6, 0.25), 2.2, 9.0, false)
 	_omni(Vector3(6.6, 2.8, -3.0), Color(0.5, 0.55, 0.8), 1.3, 4.0, false)
+	luz_corredor = _omni(Vector3(4.25, 2.1, -2.0), Color(1.0, 0.82, 0.55), 0.6, 3.4, false)
 
 
 func _omni(pos: Vector3, cor: Color, energia: float, alcance: float, sombra: bool) -> OmniLight3D:
@@ -403,6 +685,8 @@ func _garoa() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if ventilador_ligado and ventilador != null:
+		ventilador.rotation.y += dt * 4.5
 	if tv_ligada:
 		var f := 0.35 + 0.25 * sin(_t * 7.3) * sin(_t * 2.1) + randf() * 0.15
 		luz_tv.light_energy = f

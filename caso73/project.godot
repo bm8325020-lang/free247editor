@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Caso 73"
 config/description="Terror em primeira pessoa baseado em fatos reais."
-run/main_scene="res://main.tscn"
+run/main_scene="res://raiz.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icone.png"
 
@@ -15,7 +15,7 @@ window/size/viewport_width=480
 window/size/viewport_height=270
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/stretch/mode="viewport"
+window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=0
 
