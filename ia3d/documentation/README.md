@@ -35,7 +35,11 @@ Na primeira geração ele baixa uns 4 GB de modelos. Depois disso, cada geraçã
 | TRELLIS.2 | MIT, com a mesma dependência | Não, precisa de GPU (relatos de 24 GB). Fase 2 |
 | Hunyuan3D 2.1 | Tencent Hunyuan Community License (licença própria) | Não, precisa de GPU. Fase 2 |
 
-O texto → imagem usa o **SD-Turbo**, e a licença dele ainda está **a verificar**: o repositório já teve licença só não comercial, e a Stability hoje fala em Community License (grátis abaixo de US$ 1 mi/ano). Conferir antes de usar qualquer modelo gerado num produto vendido.
+O texto → imagem usa o **SD-Turbo**, sob a **Stability AI Community License** (conferida no LICENSE.md do repositório, versão de 5 de julho de 2024):
+- uso comercial é grátis para quem fatura menos de US$ 1 mi por ano;
+- para uso comercial, **é obrigatório se registrar** em https://stability.ai/community-license;
+- quem distribui o modelo ou um produto que o usa precisa incluir um arquivo "Notice" e mostrar "Powered by Stability AI";
+- os modelos gerados pertencem a você ("You own any outputs").
 
 ## MVP 0.1: critérios
 

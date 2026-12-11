@@ -1,7 +1,7 @@
 """Texto -> imagem de referencia, antes do motor 3D.
 SD-Turbo (Stability AI): 1 passo, 512px, roda em CPU.
-LICENCA A VERIFICAR: o repositorio ja teve licenca so nao comercial; hoje a Stability
-fala em Community License (gratis abaixo de US$ 1 mi/ano). Conferir antes de vender."""
+Licenca: Stability AI Community License (LICENSE.md de 05/07/2024). Uso comercial gratis
+abaixo de US$ 1 mi/ano, com registro obrigatorio em stability.ai/community-license."""
 from PIL import Image
 
 
