@@ -14,7 +14,9 @@ Tirado das capturas que você mandou. Separei o que é bug do que não é.
    A captura mostra a lanterna apontada para o chão e um canto, sem nenhuma pista de onde fica a cortina. Precisa de marcador de direção ou de um caminho mais claro.
 5. **Forro, cena final do Ato 3: riscos brancos e amarelos atravessando a tela.**
    A ideia era a luz do amanhecer entrando entre as telhas, mas no celular parece defeito gráfico. Tem que virar frestas de luz suaves, não linhas.
-6. **Parte de acender as luzes pela casa: não funciona bem.**
+6. **A Coisa parece sumir no escuro.**
+   O corpo dela é escuro demais e se mistura com o fundo, então ela some em vez de assustar. Precisa de mais contorno de luz e da silhueta recortada contra algo claro.
+7. **Parte de acender as luzes pela casa: não funciona bem.**
    A casa é pequena demais para essa mecânica (retorno seu). Ou a casa cresce, ou essa parte vira outra coisa.
 
 ## Objetos feios (não é bug, é arte)
