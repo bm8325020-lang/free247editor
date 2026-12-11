@@ -94,11 +94,22 @@ class Gerenciador:
                 self._texto_imagem = TextoParaImagem()
             # gera algumas candidatas (1 passo cada, rapido) e fica com a mais "isolada":
             # fundo liso, objeto inteiro no meio. Imagem ruim aqui = modelo 3D ruim.
-            candidatas = [self._texto_imagem.gerar(spec.prompt_imagem, semente * 100 + k) for k in range(CANDIDATAS)]
+            # coisa alta (gente, criatura, poste) em quadro retrato: no quadrado o gerador
+            # corta cabeca e pe. Depois completa com branco ate ficar quadrado.
+            alto = spec.categoria in ("criatura", "personagem") or spec.altura_m >= 1.6
+            lh = (512, 768) if alto else (512, 512)
+            candidatas = [_quadrar(self._texto_imagem.gerar(spec.prompt_imagem, semente * 100 + k, *lh))
+                          for k in range(CANDIDATAS)]
+            # se TODAS sairam cortadas (busto, pe fora do quadro), tenta de novo com
+            # enquadramento mais aberto: o SDXL da zoom quando o prompt tem muito detalhe
+            if all(_cortada(c) for c in candidatas):
+                aberto = "wide shot from far away, entire figure small in center with empty margin, " + spec.prompt_imagem
+                candidatas += [_quadrar(self._texto_imagem.gerar(aberto, semente * 100 + 50 + k, *lh))
+                               for k in range(CANDIDATAS)]
             notas = [_nota_isolamento(c) for c in candidatas]
             for k, c in enumerate(candidatas):
                 c.save(pasta / f"candidata{k}.png")
-            img = candidatas[max(range(CANDIDATAS), key=lambda k: notas[k])]
+            img = candidatas[max(range(len(candidatas)), key=lambda k: notas[k])]
             img.save(pasta / "referencia.png")
             if getattr(motor, "pesado", False):
                 self._texto_imagem = None      # libera a RAM do texto->imagem antes do motor pesado
@@ -162,12 +173,35 @@ def _nota_isolamento(img) -> float:
     tem_objeto = np.clip(no_meio / 0.04, 0, 1)
     # objeto cortado pela borda (cabeca ou braco para fora do quadro) estraga o 3D:
     # conta quantos lados da imagem o objeto encosta (fundo = quase branco)
-    rgb = np.asarray(img.convert("RGB")).astype(np.int16)
-    objeto = (255 - rgb.min(2)) > 40
-    t = max(3, g.shape[0] // 50)
-    lados = [objeto[:t].mean(), objeto[-t:].mean(), objeto[:, :t].mean(), objeto[:, -t:].mean()]
+    lados = _lados_tocados(img)
     cortes = sum(1.0 for f in lados if f > 0.04) + sum(f for f in lados)
     return float(limpo * 0.75 + tem_objeto * 0.25 - 0.3 * cortes)
+
+
+def _lados_tocados(img):
+    """Fracao de pixels de objeto (nao-branco) em cada faixa da borda: cima, baixo, esq, dir."""
+    import numpy as np
+    rgb = np.asarray(img.convert("RGB")).astype(np.int16)
+    objeto = (255 - rgb.min(2)) > 40
+    t = max(3, rgb.shape[0] // 50)
+    return [float(objeto[:t].mean()), float(objeto[-t:].mean()),
+            float(objeto[:, :t].mean()), float(objeto[:, -t:].mean())]
+
+
+def _quadrar(img):
+    """Completa com branco ate ficar quadrado (o motor 3D e a nota esperam quadrado)."""
+    from PIL import Image
+    w, h = img.size
+    if w == h:
+        return img
+    s = max(w, h)
+    q = Image.new("RGB", (s, s), (255, 255, 255))
+    q.paste(img, ((s - w) // 2, (s - h) // 2))
+    return q
+
+
+def _cortada(img) -> bool:
+    return any(f > 0.04 for f in _lados_tocados(img))
 
 
 def _preparar_imagem(img):

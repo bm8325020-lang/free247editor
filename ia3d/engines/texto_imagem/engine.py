@@ -28,9 +28,9 @@ class TextoParaImagem:
             self._pipe = AutoPipelineForText2Image.from_pretrained(repo, dtype=tipo, variant=variante)
         return self._pipe
 
-    def gerar(self, prompt: str, semente: int = 0) -> Image.Image:
+    def gerar(self, prompt: str, semente: int = 0, largura: int = 512, altura: int = 512) -> Image.Image:
         import torch
         pipe = self._carregar()
         g = torch.Generator("cpu").manual_seed(semente)
         return pipe(prompt=prompt, num_inference_steps=1, guidance_scale=0.0, generator=g,
-                    width=512, height=512).images[0]
+                    width=largura, height=altura).images[0]

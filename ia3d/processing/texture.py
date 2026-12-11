@@ -35,6 +35,12 @@ def projetar_cor(malha: trimesh.Trimesh, rgba, borrao: int = 41) -> trimesh.Trim
     alfa = a[:, :, 3] > 10
     ys, xs = np.where(alfa)
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    # o preenchimento so copia pixel bem opaco: a borda meio transparente do recorte
+    # tem cor escura (pre-multiplicada) e virava listra preta na silhueta do modelo
+    alfa = cv2.erode((a[:, :, 3] > 200).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    if alfa.sum() < 50:
+        alfa = a[:, :, 3] > 10
+    ys, xs = np.where(alfa)
     rgb = a[:, :, :3].copy()
     # preenche o fundo com a cor do pixel opaco mais proximo (para a borda nao pegar fundo)
     _, idx = cv2.distanceTransformWithLabels((~alfa).astype(np.uint8), cv2.DIST_L2, 5,
@@ -43,7 +49,8 @@ def projetar_cor(malha: trimesh.Trimesh, rgba, borrao: int = 41) -> trimesh.Trim
     lab[idx[ys, xs]] = np.arange(len(xs))     # rotulo de cada pixel opaco -> sua posicao
     pys, pxs = ys, xs
     cheio = rgb[pys[lab[idx]], pxs[lab[idx]]]
-    liso = cv2.GaussianBlur(cheio, (borrao, borrao), 0)
+    k = max(borrao, (cheio.shape[0] // 14) | 1)    # borrao proporcional: em 1024 px o 31 ainda deixava o olho
+    liso = cv2.GaussianBlur(cheio, (k, k), 0)
     v = malha.vertices
     mn, mx = v.min(0), v.max(0)
     px = x0 + (v[:, 0] - mn[0]) / max(mx[0] - mn[0], 1e-6) * (x1 - x0)
@@ -56,6 +63,29 @@ def projetar_cor(malha: trimesh.Trimesh, rgba, borrao: int = 41) -> trimesh.Trim
     rgba_v = np.concatenate([np.clip(cor, 0, 255), np.full((len(v), 1), 255)], 1).astype(np.uint8)
     malha.visual = trimesh.visual.ColorVisuals(malha, vertex_colors=rgba_v)
     return malha
+
+
+def _detalhe_embaralhado(rgb, alfa, bloco: int = 0, forca: float = 0.8, semente: int = 7):
+    """Detalhe fino (poro, ruga, escama, trama do pano) da frente, em blocos embaralhados.
+    Vai por cima da metade borrada do atlas (costas e lados): sem isso as costas ficam
+    lisas como plastico; embaralhando, o detalhe aparece mas olho e boca nao."""
+    import cv2
+    h, w = rgb.shape[:2]
+    bloco = bloco or max(8, h // 24)
+    fino = rgb - cv2.GaussianBlur(rgb, (0, 0), 2.0)
+    ny, nx = h // bloco, w // bloco
+    bons = [(i, j) for i in range(ny) for j in range(nx)
+            if alfa[i * bloco:(i + 1) * bloco, j * bloco:(j + 1) * bloco].mean() > 0.95]
+    out = np.zeros_like(rgb)
+    if not bons:
+        return out
+    rng = np.random.default_rng(semente)
+    for i in range(ny):
+        for j in range(nx):
+            si, sj = bons[rng.integers(len(bons))]
+            out[i * bloco:(i + 1) * bloco, j * bloco:(j + 1) * bloco] = \
+                fino[si * bloco:(si + 1) * bloco, sj * bloco:(sj + 1) * bloco]
+    return out * forca
 
 
 def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 512,
@@ -80,6 +110,12 @@ def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 
     alfa = a[:, :, 3] > 10
     ys, xs = np.where(alfa)
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    # o preenchimento so copia pixel bem opaco: a borda meio transparente do recorte
+    # tem cor escura (pre-multiplicada) e virava listra preta na silhueta do modelo
+    alfa = cv2.erode((a[:, :, 3] > 200).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    if alfa.sum() < 50:
+        alfa = a[:, :, 3] > 10
+    ys, xs = np.where(alfa)
     rgb = a[:, :, :3]
     # fundo preenchido com a cor do pixel opaco mais proximo (a borda nao pega o cinza)
     _, idx = cv2.distanceTransformWithLabels((~alfa).astype(np.uint8), cv2.DIST_L2, 5,
@@ -87,8 +123,10 @@ def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 
     lab = np.zeros(idx.max() + 1, dtype=np.int64)
     lab[idx[ys, xs]] = np.arange(len(xs))
     cheio = rgb[ys[lab[idx]], xs[lab[idx]]]
-    liso = cv2.GaussianBlur(cheio, (borrao, borrao), 0)
+    k = max(borrao, (cheio.shape[0] // 14) | 1)    # borrao proporcional: em 1024 px o 31 ainda deixava o olho
+    liso = cv2.GaussianBlur(cheio, (k, k), 0)
     h, w = cheio.shape[:2]
+    liso = liso + _detalhe_embaralhado(cheio, alfa)
     atlas = np.concatenate([cv2.resize(cheio, (tam, tam)), cv2.resize(liso, (tam, tam))], 1)
 
     # cada face com os seus 3 vertices (para escolher a metade do atlas por face)
