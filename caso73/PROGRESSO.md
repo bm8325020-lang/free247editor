@@ -2,6 +2,30 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 3: o forro, o Amanhecer e os 3 finais. O JOGO TEM COMEÇO, MEIO E FIM
+
+**APK novo:** `caso73-completo.apk` na raiz da pasta (substitui os anteriores). Joga do aviso inicial até os créditos.
+
+1. **Antes de subir:** depois que o alçapão abre, a Coisa continua solta e pode apagar luzes. **Se você subir com alguma luz apagada, cai no final ruim.** As frestas do assoalho do forro mostram isso: com a casa toda acesa, passa luz por todas; com alguma luz apagada, uma parte fica escura.
+2. **O forro:** tabuas, telhado de telha por dentro, caixas da família antiga e fotos de 1973. O Rafa está sentado de costas no fundo.
+3. **[SUSTO] A Coisa aparece inteira pela primeira vez**, entre você e o Rafa: guincho, avanço, a lanterna morre.
+4. **Perseguição final:** ela vem por trás enquanto você corre em zigue-zague entre as caixas. Se ela te pegar, você volta para o meio do forro.
+5. **Chamar o Rafa pelo nome 4 vezes** ("Rafa!", "RAFAEL! Olha pra mim!"...). A cada grito ela chega um passo mais perto, e o sol começa a entrar entre as telhas.
+6. **Os 3 finais (testei os três no piloto automático):**
+   - **AMANHECER** (casa toda acesa): a Coisa se desfaz no sol e o Rafa volta chorando. Às 05:47, a Dona Zuleica entrega a foto de 1973, com a família no portão e uma figura alta na janela da sala.
+   - **FICA** (alguma luz apagada): a Coisa entra no Rafa, e ele diz com a outra voz: "Valeu por ficar, mano." Três semanas depois chega um áudio: "Mano, meus pais viajaram de novo. Vem dormir aqui hoje?"
+   - **ARQUIVO** (secreto): existe uma fita sem data escondida atrás do vaso do banheiro, que dá para pegar durante a caçada. Com ela, a última gravação diz que o pesquisador suspeitava de "alguém vivo, aqui dentro". Na última cena você dorme no sofá e o Rafa fica parado no corredor escuro, olhando, com olhos brancos. Nada é explicado.
+7. **Créditos** com o aviso do roteiro: "Inspirado no caso de Guarulhos (1973). Nomes, personagens e acontecimentos foram alterados."
+
+**Testes:** o jogo inteiro, do aviso até os créditos do Amanhecer, passou no piloto automático (48 objetivos). Os finais Fica e Arquivo também foram testados de ponta a ponta, e as capturas do forro e da foto foram conferidas no build web.
+
+**Crítica honesta (o que eu mudaria antes da Play Store):**
+- **A Coisa:** é o ponto mais fraco do jogo. O modelo parece um esqueleto genérico, e a revelação no forro, que devia ser o clímax, perde força com ele. Vale gastar créditos do Tripo num modelo melhor, ou modelar a mão.
+- **O final secreto é fácil de perder:** nada indica a fita atrás do vaso. Isso é bom para o mistério e para quem grava vídeo, mas talvez valha uma dica numa fita.
+- **O Rafa sentado no forro** é o modelo em pé afundado no chão (parece ajoelhado). Ele não tem animação de sentar.
+- **O modo com amigos não existe ainda.** Hoje o menu só diz "em breve". É a próxima etapa grande do plano.
+- **Tempo de jogo:** pelo ritmo do teste, deve dar uns 40 a 50 minutos jogando normal. O roteiro pedia 75.
+
 ## Rodada 2: Ato 3, parte 1 ("O forro", a caçada)
 
 **O que entrou** (corre direto depois do Ato 2; o menu agora também tem "CONTINUAR DO ATO 3"):
@@ -30,7 +54,7 @@ Leia de cima para baixo. A rodada mais nova fica no topo.
 
 **Ponto fraco honesto:** a Coisa atravessa móveis (só respeita paredes e portas). No escuro, com a lanterna, quase não dá para perceber, mas dá.
 
-**APK:** `caso73-ato3.apk` na raiz da pasta.
+**APK:** foi o `caso73-ato3.apk`, já substituído.
 
 ## Rodada 1: Ato 2, "A luz caiu"
 

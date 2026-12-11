@@ -30,6 +30,9 @@ var _caca_recalc := 0.0
 var _caca_espera := 0.0
 var _caca_volta := 0.0
 var _pego := false
+var fita_extra_achada := false
+var coisa_forro: Node3D
+var _forro_caca := false
 
 var amb_fora: AudioStreamPlayer
 var amb_dentro: AudioStreamPlayer
@@ -129,7 +132,26 @@ func _iniciar() -> void:
 			hud.preto(1.0)
 			_estado_pos_ato2()
 			await ato3()
-			await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
+			await forro()
+		"teste-forro", "teste-forro-auto", "teste-fica-auto", "teste-arquivo-auto":
+			if _teste.ends_with("auto"):
+				Engine.time_scale = 3.0
+				_auto_toque()
+			hud.preto(1.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+				acender(c)
+			if _teste == "teste-fica-auto":
+				apagar("cozinha")
+			if _teste == "teste-arquivo-auto":
+				fita_extra_achada = true
+			_soltar_coisa(Vector3(7.2, 0, -4.2))
+			caca_ativa = false
+			coisa_caca.visible = false
+			await forro()
+		"teste-forro-tour":
+			await _teste_forro_tour()
 		"teste-caca":
 			# jogador parado na sala acesa: a Coisa deve apagar a luz e pegar ele
 			Engine.time_scale = 3.0
@@ -163,18 +185,18 @@ func _iniciar() -> void:
 					await ato1()
 					await ato2()
 					await ato3()
-					await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
+					await forro()
 				2:
 					hud.preto(1.0)
 					_estado_pos_ato1()
 					await ato2()
 					await ato3()
-					await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
+					await forro()
 				3:
 					hud.preto(1.0)
 					_estado_pos_ato2()
 					await ato3()
-					await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
+					await forro()
 				_:
 					await prologo()
 
@@ -284,6 +306,8 @@ func _process(_dt: float) -> void:
 		casa.luz_fogo.light_energy = randf_range(1.4, 2.6)
 	if caca_ativa:
 		_cacar(_dt)
+	if _forro_caca:
+		_caca_forro(_dt)
 	# garoa: abafa quando entra em casa
 	var dentro := jog.global_position.z < 4.5
 	if amb_fora.playing and amb_fora.volume_db > -50:
@@ -379,7 +403,20 @@ func npc_virar_para(npc: Node3D, alvo: Vector3, tempo: float = 0.4) -> void:
 # ---------------------------------------------------------------- fluxo
 
 func _on_interagiu(acao: String) -> void:
+	if acao == "fita_extra":
+		_pegar_fita_extra()
+		return
 	_ultima_acao = acao
+
+
+## A fita secreta (atras do vaso do banheiro): libera o final "Arquivo".
+func _pegar_fita_extra() -> void:
+	fita_extra_achada = true
+	casa.fita_extra.visible = false
+	casa.interagiveis["fita_extra"].set_meta("ativo", false)
+	som("clique", -6)
+	print("FITA EXTRA")
+	hud.cartao("FITA SEM DATA", "ETIQUETA ARRANCADA", 1.2)
 
 
 ## Liga um interagivel e espera o jogador usa-lo. Mostra o objetivo com marcador.
@@ -637,7 +674,7 @@ func prologo() -> void:
 	await ato1()
 	await ato2()
 	await ato3()
-	await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
+	await forro()
 
 
 func susto_entregador() -> void:
@@ -1557,13 +1594,22 @@ func ato3() -> void:
 	await fala("RAFA (do forro)", "Mano...? Tô aqui em cima...")
 	await fala("RAFA (do forro)", "Tá muito escuro aqui. Vem me buscar.")
 	jog.controle = true
+	# ela continua solta: quem subir com alguma luz apagada cai no final "Fica"
+	_soltar_coisa(Vector3(7.2, 0, -4.2))
+	_caca_volta = 0.0
 	await esperar_usar("alcapao", "Suba no forro pelo alçapão do corredor", "SUBIR")
 	jog.controle = false
+	caca_ativa = false
+	_amb_coisa(0.0)
+	coisa_caca.visible = false
+	casa.interagiveis["fita_extra"].set_meta("ativo", false)
 
 
 ## A cacada: acender as 5 luzes. A Coisa apaga as que ela alcanca.
 func _acender_casa() -> void:
 	var guarda_feito := false
+	if not fita_extra_achada:
+		casa.interagiveis["fita_extra"].set_meta("ativo", true)
 	while _acesas() < 5:
 		var versao := _versao_luzes
 		var mais_perto := ""
@@ -1788,6 +1834,295 @@ func _teste_ato3_tour() -> void:
 		await espera(1.5)
 		print("TOUR ", i, " ", jog.global_position, " coisa ", coisa_caca.global_position, coisa_caca.visible)
 		await espera(2.0)
+
+
+# ---------------------------------------------------------------- o forro e os finais
+
+func _f(v: Vector3) -> Vector3:
+	return casa.FORRO + v
+
+
+## Ato 3, parte 2: o forro. A Coisa aparece inteira, a perseguicao pelas vigas,
+## e chamar o Rafa pelo nome ate o dia nascer. O final depende das luzes.
+func forro() -> void:
+	var todas := _acesas() == 5
+	print("FORRO todas_acesas=", todas, " fita_extra=", fita_extra_achada)
+	jog.controle = false
+	hud.objetivo("")
+	await hud.fade(1.0, 1.0)
+	som("rangido", -6)
+	casa.frestas_casa(todas)
+	casa.amanhecer(0.0)
+	jog.position = _f(Vector3(0.9, 0, 0))
+	jog.definir_direcao(-90, -5)
+	rafa.visible = true
+	rafa.position = _f(Vector3(11.3, -0.5, 0))
+	rafa.rotation_degrees = Vector3(0, 90, 0)
+	anim(rafa, "idle")
+	PS1.tingir(rafa, Color(0.8, 0.8, 0.85))
+	if coisa_forro == null:
+		coisa_forro = casa.modelo("coisa_forro", casa.COISA, 2.1, _f(Vector3(6.9, 0, 0)), -90)
+		PS1.tingir(coisa_forro, Color(0.42, 0.4, 0.39))
+		var r := _player3d("respiracao_coisa", Vector3.ZERO, 4, 10)
+		r.reparent(coisa_forro, false)
+		r.position = Vector3(0, 1.7, 0)
+	coisa_forro.visible = false
+	volume(tensao, -60.0, 0.5)
+	await espera(0.8)
+	await hud.fade(0.0, 1.5)
+	await fala("", "O forro. Quente, apertado, cheiro de poeira e de papel velho.")
+	if not todas:
+		await fala("", "Pelas frestas do assoalho, uma parte da casa lá embaixo está escura.")
+	await fala("", "Lá no fundo, sentado de costas, o Rafa.")
+	jog.controle = true
+
+	# 1. [SUSTO] a Coisa inteira, pela primeira vez, entre voce e o Rafa
+	await esperar_chegar(_f(Vector3(4.2, 0, 0.9)), 0.9, "Vá até o Rafa")
+	jog.controle = false
+	volume(amb_dentro, -60.0, 0.4)
+	await espera(1.2)
+	coisa_forro.position = _f(Vector3(6.9, 0, 0))
+	coisa_forro.rotation_degrees.y = -90
+	coisa_forro.visible = true
+	await jog.virar_para(coisa_forro.global_position + Vector3(0, 1.5, 0), 0.35)
+	print("SUSTO")
+	som("susto_forte", 6.0, "Susto")
+	som3d("grito_coisa", coisa_forro.global_position + Vector3(0, 1.6, 0), 6)
+	hud.flash_vermelho()
+	jog.tremer(1.5)
+	Input.vibrate_handheld(700)
+	var tw := create_tween()
+	tw.tween_property(coisa_forro, "position", _f(Vector3(5.2, 0, 0.4)), 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	await espera(1.0)
+	jog.lanterna.visible = false
+	som("lanterna_morre", -4)
+	await espera(1.0)
+	coisa_forro.visible = false
+	jog.lanterna.visible = true
+	som("lanterna_click", -4)
+	await fala("", "Sumiu. Mas a respiração continua. Atrás de mim.")
+
+	# 2. a perseguicao pelas vigas
+	coisa_forro.position = _f(Vector3(0.3, 0, 0))
+	coisa_forro.visible = true
+	coisa_forro.get_child(coisa_forro.get_child_count() - 1).play()
+	volume(tensao, -14.0, 1.0)
+	jog.controle = true
+	_forro_caca = true
+	if _teste.ends_with("auto"):
+		await esperar_chegar_rota([_f(Vector3(4.2, 0, 0.9)), _f(Vector3(5.6, 0, -0.9)), _f(Vector3(7.0, 0, -0.9)), _f(Vector3(8.2, 0, 0.9)), _f(Vector3(9.6, 0, 0.6))])
+	await esperar_chegar(_f(Vector3(10.2, 0, 0)), 0.9, "Corra até o Rafa!")
+	_forro_caca = false
+	volume(tensao, -30.0, 2.0)
+	# ela para, a uns passos atras
+	coisa_forro.position = _f(Vector3(6.6, 0, 0))
+	coisa_forro.rotation_degrees.y = -90 + 180
+	coisa_forro.look_at(Vector3(jog.global_position.x, coisa_forro.global_position.y, jog.global_position.z), Vector3.UP)
+	coisa_forro.rotate_y(PI)
+
+	# 3. chamar o Rafa pelo nome ate o sol nascer
+	var gritos := ["Rafa.", "Rafa! Acorda!", "RAFAEL! Olha pra mim!", "RAFA! Volta, mano!"]
+	for i in gritos.size():
+		await esperar_usar("rafa_forro", "Chame o Rafa pelo nome (%d/4)" % (i + 1), "CHAMAR")
+		jog.controle = false
+		await fala("VOCÊ", gritos[i])
+		coisa_forro.position.x += 0.75
+		som3d("rangido", coisa_forro.global_position, -8)
+		casa.amanhecer((i + 1) / 5.0)
+		jog.tremer(0.15)
+		jog.controle = true
+	jog.controle = false
+	_ultima_acao = ""
+	await jog.virar_para(coisa_forro.global_position + Vector3(0, 1.5, 0), 0.5)
+	await fala("", "Ela está a um braço de distância. E entre as telhas... o céu está clareando.")
+	var t := 0.0
+	while t < 2.5:
+		t += get_process_delta_time()
+		casa.amanhecer(0.8 + 0.2 * t / 2.5)
+		await get_tree().process_frame
+	if fita_extra_achada and todas:
+		await final_amanhecer(true)
+	elif todas:
+		await final_amanhecer(false)
+	else:
+		await final_fica()
+
+
+## Perseguicao: a Coisa vem em linha reta atras do jogador.
+func _caca_forro(dt: float) -> void:
+	var alvo := jog.global_position
+	var d := alvo - coisa_forro.global_position
+	d.y = 0
+	var dist := d.length()
+	_amb_coisa(1.0 - (dist - 1.5) / 5.0)
+	if dist > 0.05:
+		coisa_forro.global_position += d.normalized() * 1.45 * dt
+		coisa_forro.rotation.y = lerp_angle(coisa_forro.rotation.y, atan2(d.x, d.z), 0.2)
+	if dist < 0.95 and jog.controle and not _pego:
+		if _teste.ends_with("auto"):
+			print("PEGO (ignorado no teste)")
+			coisa_forro.global_position = _f(Vector3(0.3, 0, 0))
+		else:
+			_pegar_forro()
+
+
+func _pegar_forro() -> void:
+	_pego = true
+	_forro_caca = false
+	coisa_forro.visible = false
+	await impacto_coisa()
+	await espera(2.0)
+	jog.position = _f(Vector3(4.0, 0, 0.9))
+	jog.definir_direcao(-90)
+	coisa_forro.position = _f(Vector3(0.3, 0, 0))
+	await hud.fade(0.0, 1.2)
+	coisa_forro.visible = true
+	jog.controle = true
+	_pego = false
+	_forro_caca = true
+
+
+## Anda pelos pontos (so no teste automatico).
+func esperar_chegar_rota(pontos: Array) -> void:
+	for p in pontos:
+		await jog.andar_ate(p, 2.2)
+
+
+func final_amanhecer(arquivo: bool) -> void:
+	print("FINAL AMANHECER" if not arquivo else "FINAL ARQUIVO")
+	_amb_coisa(0.0)
+	som3d("grito_coisa", coisa_forro.global_position + Vector3(0, 1.5, 0), 4)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(coisa_forro, "scale", Vector3(1.4, 0.01, 1.4), 1.4).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	await tw.finished
+	coisa_forro.visible = false
+	coisa_forro.scale = Vector3.ONE
+	coisa_forro.get_child(coisa_forro.get_child_count() - 1).stop()
+	volume(tensao, -60.0, 2.0)
+	await espera(1.2)
+	PS1.tingir(rafa, Color.WHITE)
+	var tw2 := create_tween()
+	tw2.tween_property(rafa, "rotation_degrees:y", -90.0, 1.2)
+	await jog.virar_para(rafa.global_position + Vector3(0, 0.9, 0), 0.8)
+	await fala("RAFA", "...mano?")
+	await fala("RAFA", "Que lugar é esse? Por que tá tudo... eu tava no corredor...")
+	await fala("", "Ele começa a chorar. É a voz dele. É o Rafa.")
+	await fala("VOCÊ", "Acabou. Já é de dia. Acabou.")
+	await hud.fade(1.0, 2.5)
+	await hud.cartao("05:47", "DOMINGO", 2.0)
+	if arquivo:
+		await _final_arquivo()
+		return
+	som("portao", -10)
+	await fala("DONA ZULEICA", "Vocês passaram a noite inteira acordados, né? Eu ouvi.")
+	await fala("DONA ZULEICA", "Guardei isso por cinquenta anos. Era da família que morava aí.")
+	await hud.mostrar_imagem(load("res://texturas/foto1973.png"), "Abril de 1973. A família na frente da casa. E na janela da sala...")
+	await fala("DONA ZULEICA", "Ele sempre volta. Mas hoje vocês ganharam.")
+	await _creditos("FINAL: AMANHECER", "Você trouxe o Rafa de volta.")
+
+
+func final_fica() -> void:
+	print("FINAL FICA")
+	_amb_coisa(0.0)
+	# a Coisa nao some: ela entra no Rafa
+	var tw := create_tween()
+	tw.tween_property(coisa_forro, "global_position", rafa.global_position + Vector3(0, 0.5, 0), 1.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	som("susto_forte", -4.0, "Susto")
+	await tw.finished
+	coisa_forro.visible = false
+	coisa_forro.get_child(coisa_forro.get_child_count() - 1).stop()
+	jog.tremer(0.8)
+	await espera(1.5)
+	var tw2 := create_tween()
+	tw2.tween_property(rafa, "rotation_degrees:y", -90.0, 2.0)
+	await jog.virar_para(rafa.global_position + Vector3(0, 0.9, 0), 0.8)
+	await fala("RAFA", "...")
+	som("voz_outra", -2)
+	await fala("RAFA (outra voz)", "Valeu por ficar, mano.")
+	await hud.fade(1.0, 0.3)
+	volume(tensao, -60.0, 0.5)
+	await espera(2.0)
+	await hud.cartao("TRÊS SEMANAS DEPOIS", "", 2.5)
+	som("notificacao", -4)
+	await espera(0.8)
+	await fala("RAFA (áudio)", "Mano, meus pais viajaram de novo. Vem dormir aqui hoje? A gente pede pizza.")
+	await _creditos("FINAL: FICA", "Uma lâmpada ficou apagada.")
+
+
+func _final_arquivo() -> void:
+	som("clique", -2)
+	var chiado := _player("fita", "Sfx", -14)
+	await espera(1.0)
+	await fala("PESQUISADOR (fita sem data)", "Última gravação. Isso eu não contei pra família.")
+	await fala("PESQUISADOR (fita sem data)", "Os fenômenos só aconteciam quando um deles estava em casa. Sempre o mesmo.")
+	await fala("PESQUISADOR (fita sem data)", "Talvez não exista coisa nenhuma. Talvez seja alguém vivo. Aqui dentro.")
+	chiado.stop()
+	chiado.queue_free()
+	# voce dorme no sofa; no escuro do corredor, o Rafa olha
+	casa.amanhecer(0.0)
+	luz_geral(false)
+	casa.tv_ligada = true
+	jog.position = Vector3(1.35, 0, 2.2)
+	jog.cabeca.position = Vector3(-0.55, 0.75, 0)
+	jog.definir_direcao(-25, 8)
+	rafa.visible = true
+	rafa.scale = Vector3.ONE
+	rafa.position = Vector3(4.1, 0, 0.25)
+	rafa.rotation_degrees = Vector3(0, 0, 0)
+	npc_virar_para(rafa, jog.position, 0.05)
+	var olhos := Node3D.new()
+	rafa.add_child(olhos)
+	for x in [-0.042, 0.042]:
+		casa.caixa(Vector3(x - 0.02, 1.478, 0.1), Vector3(x + 0.02, 1.505, 0.16), PS1.liso(Color(1, 1, 1), 2.0), false, olhos)
+	await hud.fade(0.0, 3.0)
+	await espera(3.5)
+	await fala("", "...")
+	await espera(2.0)
+	await hud.fade(1.0, 0.1)
+	olhos.queue_free()
+	await _creditos("FINAL SECRETO: ARQUIVO", "Nada foi explicado.")
+
+
+func _creditos(titulo: String, sub: String) -> void:
+	hud.objetivo("")
+	jog.controle = false
+	_amb_coisa(0.0)
+	await hud.fade(1.0, 1.5)
+	volume(musica, -16.0, 2.0)
+	await hud.cartao(titulo, sub, 3.5)
+	await hud.tela_texto(["CASO 73",
+		"Inspirado no caso de Guarulhos (1973). Nomes, personagens e acontecimentos foram alterados.",
+		"Existem três finais. Você viu um."],
+		[30, 13, 13], [Color(0.85, 0.2, 0.15), Color(0.8, 0.8, 0.75), Color(0.55, 0.55, 0.55)], "TOQUE PARA VOLTAR AO MENU")
+	print("CREDITOS")
+	get_tree().reload_current_scene()
+
+
+func _teste_forro_tour() -> void:
+	hud.preto(0.0)
+	jog.controle = false
+	jog.lanterna.visible = true
+	casa.frestas_casa(true)
+	rafa.visible = true
+	rafa.position = _f(Vector3(11.3, -0.5, 0))
+	rafa.rotation_degrees = Vector3(0, 90, 0)
+	coisa_forro = casa.modelo("coisa_forro", casa.COISA, 2.1, _f(Vector3(6.9, 0, 0)), -90)
+	PS1.tingir(coisa_forro, Color(0.42, 0.4, 0.39))
+	var vistas := [
+		[_f(Vector3(0.9, 0, 0)), _f(Vector3(6.9, 1.5, 0)), 0.0],
+		[_f(Vector3(9.6, 0, 0.3)), _f(Vector3(11.3, 0.6, 0)), 0.0],
+		[_f(Vector3(9.6, 0, 0.3)), _f(Vector3(11.3, 1.2, 0)), 1.0],
+	]
+	for i in vistas.size():
+		casa.amanhecer(vistas[i][2])
+		coisa_forro.visible = i == 0
+		jog.position = vistas[i][0]
+		await get_tree().physics_frame
+		await jog.virar_para(vistas[i][1], 0.05)
+		await espera(1.5)
+		print("TOUR ", i)
+		await espera(2.0)
+	await hud.mostrar_imagem(load("res://texturas/foto1973.png"), "Abril de 1973. A família na frente da casa. E na janela da sala...")
 
 
 ## Senta (ou levanta) no sofa, de frente para a TV.

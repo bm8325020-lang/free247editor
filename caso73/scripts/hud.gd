@@ -255,6 +255,40 @@ func tela_texto(linhas: Array, tamanhos: Array, cores: Array, rodape: String = "
 	_aviso.queue_free()
 
 
+## Mostra uma imagem grande (ex.: a foto de 1973) com uma legenda e espera um toque.
+func mostrar_imagem(tex: Texture2D, legenda: String) -> void:
+	var caixa := VBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
+	caixa.add_theme_constant_override("separation", 8)
+	add_child(caixa)
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.custom_minimum_size = Vector2(260, 190)
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	caixa.add_child(tr)
+	var l := _label(13, Color(0.85, 0.82, 0.75))
+	l.text = legenda
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 380
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	caixa.add_child(l)
+	caixa.modulate.a = 0
+	var tw := create_tween()
+	tw.tween_property(caixa, "modulate:a", 1.0, 1.5)
+	await tw.finished
+	await get_tree().create_timer(1.5).timeout
+	await toque_tela
+	var tw2 := create_tween()
+	tw2.tween_property(caixa, "modulate:a", 0.0, 1.0)
+	await tw2.finished
+	caixa.queue_free()
+
+
 ## Menu com botoes grandes (toque). Devolve o indice escolhido.
 ## "auto" escolhe o primeiro sozinho (testes).
 func escolher(titulo: String, opcoes: Array, rodape: String = "", auto := false) -> int:

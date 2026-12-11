@@ -56,6 +56,12 @@ var alcapao: Node3D
 var buraco_forro: MeshInstance3D
 var escada: Node3D
 var fitas45: Node3D
+var fita_extra: Node3D
+# forro (fica longe da casa; o jogador e levado para la ao subir)
+const FORRO := Vector3(40, 0, 0)
+var frestas_chao: Array[MeshInstance3D] = []
+var frestas_telha: Array[MeshInstance3D] = []
+var luz_sol: OmniLight3D
 var modelos: Dictionary = {}        # nome -> Node3D
 
 var _t := 0.0
@@ -564,6 +570,108 @@ func _ato3_moveis() -> void:
 	interagivel("fitas45", "PEGAR FITAS", Vector3(4.25, 0.15, -5.0), Vector3(0.5, 0.4, 0.5)).set_meta("auto_pos", Vector3(4.25, 0, -4.2))
 
 
+## Placa girada (para o telhado inclinado do forro).
+func placa(centro: Vector3, tam: Vector3, rot_x: float, m: Material, pai: Node3D = self) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = tam
+	mi.mesh = bm
+	mi.material_override = m
+	mi.position = centro
+	mi.rotation_degrees.x = rot_x
+	pai.add_child(mi)
+	return mi
+
+
+func _forro() -> void:
+	var f := Node3D.new()
+	f.position = FORRO
+	add_child(f)
+	var mad := PS1.mat("madeira", 0.7, Color(0.45, 0.33, 0.24))
+	var mad_esc := PS1.mat("madeira", 0.7, Color(0.28, 0.2, 0.15))
+	var tel := PS1.mat("telha", 0.6)
+	# assoalho de tabuas com frestas (a luz da casa passa por elas)
+	for i in 6:
+		var z := -1.6 + i * 0.55
+		caixa(Vector3(-0.5, -0.1, z), Vector3(12.5, 0.0, z + 0.5), mad, true, f)
+		if i < 5:
+			var fr := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = Vector2(13.0, 0.05)
+			fr.mesh = q
+			fr.material_override = PS1.liso(Color(0.95, 0.65, 0.35), 0.6)
+			fr.position = Vector3(6.0, -0.02, z + 0.525)
+			fr.rotation_degrees.x = -90
+			f.add_child(fr)
+			frestas_chao.append(fr)
+	# telhado inclinado (duas aguas) com telhas por dentro
+	placa(Vector3(6.0, 1.45, -1.05), Vector3(13.0, 0.06, 2.55), -31.0, tel, f)
+	placa(Vector3(6.0, 1.45, 1.05), Vector3(13.0, 0.06, 2.55), 31.0, tel, f)
+	# frestas entre as telhas (de dia, o sol entra por aqui)
+	for i in 9:
+		for lado in [-1, 1]:
+			var fr := placa(Vector3(0.8 + i * 1.3, 1.45, lado * 1.05), Vector3(0.13, 0.075, 2.3), lado * 31.0, PS1.liso(Color(0, 0, 0)), f)
+			frestas_telha.append(fr)
+	# cumeeira e caibros
+	caixa(Vector3(-0.5, 2.15, -0.08), Vector3(12.5, 2.3, 0.08), mad_esc, false, f)
+	for i in 7:
+		var x := i * 2.0
+		placa(Vector3(x, 1.4, -1.05), Vector3(0.1, 0.12, 2.5), -31.0, mad_esc, f)
+		placa(Vector3(x, 1.4, 1.05), Vector3(0.1, 0.12, 2.5), 31.0, mad_esc, f)
+	# paredes de fundo e colisao nas laterais (onde o telhado fica baixo)
+	caixa(Vector3(-0.6, 0, -2.2), Vector3(-0.5, 2.3, 2.2), mad_esc, true, f)
+	caixa(Vector3(12.5, 0, -2.2), Vector3(12.6, 2.3, 2.2), mad_esc, true, f)
+	caixa(Vector3(-0.5, 0, -1.75), Vector3(12.5, 0.9, -1.6), mad_esc, true, f)
+	caixa(Vector3(-0.5, 0, 1.6), Vector3(12.5, 0.9, 1.75), mad_esc, true, f)
+	# buraco do alcapao (por onde voce subiu)
+	caixa(Vector3(0.0, 0.0, -0.4), Vector3(0.8, 0.005, 0.4), PS1.liso(Color(0.9, 0.75, 0.5), 1.5), false, f)
+	# caixas da familia antiga (formam um zigue-zague)
+	var pap := PS1.mat("madeira", 0.4, Color(0.62, 0.5, 0.34))
+	for c in [[3.0, -1.6, 0.25], [5.6, -0.25, 1.6], [8.2, -1.6, 0.25]]:
+		caixa(Vector3(c[0] - 0.45, 0, c[1]), Vector3(c[0] + 0.45, 0.85, c[2]), pap, true, f)
+		caixa(Vector3(c[0] - 0.3, 0.85, c[1] + 0.2), Vector3(c[0] + 0.25, 1.2, c[1] + 0.8), pap, false, f)
+	# fotos de 1973 espalhadas em cima das caixas
+	for fp in [[3.0, 0.86, -0.6, 25.0], [5.6, 0.86, 0.7, -40.0], [8.2, 0.86, -0.3, 70.0]]:
+		var foto := MeshInstance3D.new()
+		var qf := QuadMesh.new()
+		qf.size = Vector2(0.24, 0.18)
+		foto.mesh = qf
+		foto.material_override = PS1.img("foto1973", Color(0.9, 0.9, 0.9), 0.15)
+		foto.position = Vector3(fp[0], fp[1], fp[2])
+		foto.rotation_degrees = Vector3(-90, fp[3], 0)
+		f.add_child(foto)
+	# a luz do sol (acende no amanhecer)
+	luz_sol = OmniLight3D.new()
+	luz_sol.light_color = Color(1.0, 0.75, 0.45)
+	luz_sol.omni_range = 18.0
+	luz_sol.omni_attenuation = 0.6
+	luz_sol.light_energy = 0.0
+	luz_sol.position = Vector3(8.0, 2.0, 0)
+	f.add_child(luz_sol)
+	interagivel("rafa_forro", "CHAMAR", FORRO + Vector3(11.2, 0.8, 0), Vector3(0.9, 1.6, 0.9)).set_meta("auto_pos", FORRO + Vector3(10.3, 0, 0))
+	# fita extra (secreta), atras do vaso do banheiro
+	fita_extra = Node3D.new()
+	fita_extra.position = Vector3(1.75, 0.01, -5.75)
+	fita_extra.rotation_degrees.y = 35
+	add_child(fita_extra)
+	caixa(Vector3(-0.05, 0, -0.032), Vector3(0.05, 0.015, 0.032), PS1.liso(Color(0.5, 0.1, 0.08)), false, fita_extra)
+	caixa(Vector3(-0.04, 0.015, -0.02), Vector3(0.04, 0.017, 0.02), PS1.img("fita", Color(1, 0.8, 0.8), 0.4), false, fita_extra)
+	interagivel("fita_extra", "PEGAR FITA", Vector3(1.75, 0.15, -5.75), Vector3(0.45, 0.35, 0.45))
+
+
+## Luz da casa vista pelas frestas do assoalho do forro.
+func frestas_casa(acesa: bool) -> void:
+	for fr in frestas_chao:
+		fr.material_override = PS1.liso(Color(0.95, 0.65, 0.35), 0.6) if acesa else PS1.liso(Color(0.05, 0.04, 0.03), 0.0)
+
+
+## O sol nascendo entre as telhas (0..1).
+func amanhecer(t: float) -> void:
+	for fr in frestas_telha:
+		fr.material_override = PS1.liso(Color(1.0, 0.85, 0.6).lerp(Color(0, 0, 0), 1.0 - t), 3.0 * t)
+	luz_sol.light_energy = 4.5 * t
+
+
 # ---------------------------------------------------------------- estrutura
 
 func _chao_e_teto() -> void:
@@ -843,6 +951,7 @@ func _moveis() -> void:
 	interagivel("janela", "OLHAR JANELA", Vector3(3.7, 1.5, 4.45), Vector3(1.4, 1.0, 0.2))
 	_ato2_moveis()
 	_ato3_moveis()
+	_forro()
 	# a Coisa no quintal dos fundos, meio atras do lencol
 	vulto_quintal = modelo("coisa_quintal", COISA, 2.35, Vector3(7.15, 0, -4.4), 0)
 	vulto_quintal.rotation_degrees.z = 7     # cabeca torta
