@@ -16,7 +16,8 @@ var susto_rosto: Node3D
 var coisa_tv: Node3D
 var chuveiro: AudioStreamPlayer3D
 var diretor_ativo := false
-var _eventos_usados: Array[String] = []
+var _eventos_usados: Array = []
+var _ultimo_susto_ms := -100000
 # Ato 3: a cacada
 const COMODOS := ["sala", "cozinha", "corredor", "quarto", "banheiro"]
 const _ENERGIA_COMODO := {"sala": 1.6, "cozinha": 0.85, "corredor": 0.6, "quarto": 0.75, "banheiro": 0.8}
@@ -152,6 +153,15 @@ func _iniciar() -> void:
 			await forro()
 		"teste-forro-tour":
 			await _teste_forro_tour()
+		"teste-diretor":
+			hud.preto(0.0)
+			jog.position = Vector3(4.25, 0, -1.0)
+			jog.definir_direcao(0)
+			for ev in _EVENTOS:
+				print("EVENTO ", ev)
+				await _evento(ev)
+				await espera(0.5)
+			print("DIRETOR OK")
 		"teste-caca":
 			# jogador parado na sala acesa: a Coisa deve apagar a luz e pegar ele
 			Engine.time_scale = 3.0
@@ -454,7 +464,7 @@ func esperar_chegar(pos: Vector3, raio: float, texto: String) -> void:
 
 
 func espera(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await get_tree().create_timer(s, false).timeout
 
 
 func fala(nome: String, texto: String, extra: float = 0.0) -> void:
@@ -741,6 +751,7 @@ func _grito() -> void:
 ## O susto forte: a Coisa colada na camera, grito agudo + pancada grave,
 ## tremor, flash vermelho e vibracao. Termina com a tela preta e o zumbido.
 func impacto_coisa() -> void:
+	_ultimo_susto_ms = Time.get_ticks_msec()
 	jog.controle = false
 	print("SUSTO")
 	# a Coisa colada no rosto, com grito agudo, pancada grave, tremor e flash vermelho
@@ -1559,6 +1570,7 @@ func ato3() -> void:
 	await fala("PESQUISADOR (fita)", "Ele não entra onde tem luz. Acendemos todas as lâmpadas da casa e chamamos a menina pelo nome até o sol nascer.")
 	await fala("PESQUISADOR (fita)", "Gravação cinco. Mil novecentos e oitenta e quatro. Ele voltou. Ele sempre volta pra essa casa.")
 	await fala("PESQUISADOR (fita)", "E ele apaga as luzes. Se uma lâmpada ficar apagada quando o dia nascer... ele fica com a pessoa.")
+	await fala("PESQUISADOR (fita)", "A última gravação eu não deixo junto com estas. Escondi atrás do que ninguém dessa casa limpa.")
 	chiado.stop()
 	chiado.queue_free()
 	som3d("pancadas", Vector3(7.0, 1.5, -4.0), 4)
@@ -2185,32 +2197,132 @@ func abrir(dobradica: Node3D, graus: float, tempo: float = 1.0) -> void:
 ## a cada partida, nunca repetem, e so acontecem quando ele esta no controle.
 
 func diretor() -> void:
+	var t_calmo := 0.0
 	while true:
-		await espera(randf_range(18.0, 34.0))
-		if not diretor_ativo or not jog.controle or not is_inside_tree():
+		await espera(5.0)
+		if not diretor_ativo or not jog.controle or not is_inside_tree() or hud.falando():
+			t_calmo = 0.0 if not diretor_ativo else t_calmo
 			continue
-		var opcoes := ["batida_parede", "passos_forro", "pisca", "rangido", "tv_chiado"]
-		opcoes = opcoes.filter(func(e: String) -> bool: return not e in _eventos_usados)
-		if opcoes.is_empty():
-			return
-		var ev: String = opcoes.pick_random()
+		# nada logo depois de um susto forte
+		if Time.get_ticks_msec() - _ultimo_susto_ms < 45000:
+			continue
+		t_calmo += 5.0
+		# quanto mais tempo sem nada, maior a chance (sempre algo antes de ~70 s)
+		if randf() > clampf((t_calmo - 20.0) / 50.0, 0.0, 1.0):
+			continue
+		t_calmo = 0.0
+		var ev := _sortear_evento()
+		if ev == "":
+			continue
 		_eventos_usados.append(ev)
 		print("DIRETOR ", ev)
-		var atras: Vector3 = jog.global_position + jog.cabeca.global_transform.basis.z * 1.5 + Vector3(0, 1.3, 0)
-		match ev:
-			"batida_parede":
-				som3d("batida_parede", atras, 4)
-			"passos_forro":
-				som3d("passos_forro", jog.global_position + Vector3(0, 2.9, 0), 2)
-			"pisca":
-				som("pisca", -8)
-				for l in [casa.luz_sala, casa.luz_corredor, casa.luz_quarto, casa.luz_cozinha]:
-					if l.global_position.distance_to(jog.global_position) < 4.0:
-						_piscar(l, 0.9)
-			"rangido":
-				som3d("rangido", atras, -2)
-			"tv_chiado":
-				som3d("estatica", Vector3(4.4, 0.9, 2.2), 0)
+		await _evento(ev)
+
+
+const _EVENTOS := ["batida_parede", "passos_forro", "pisca", "rangido", "tv_chiado", "telefone",
+	"sussurro_lado", "porta_bate", "prato_cai", "passos_atras", "relance_corredor", "cadeira",
+	"uivo", "respiracao_nuca", "falso", "quadro_torto", "torneira", "chuveiro_liga", "pedra"]
+
+
+func _sortear_evento() -> String:
+	var op: Array = _EVENTOS.filter(func(e: String) -> bool: return not e in _eventos_usados)
+	if op.is_empty():
+		# acabou a lista: libera os de som de novo (os visuais nao repetem)
+		_eventos_usados = _eventos_usados.filter(func(e: String) -> bool: return e in ["relance_corredor", "quadro_torto", "falso"])
+		op = _EVENTOS.filter(func(e: String) -> bool: return not e in _eventos_usados)
+	# o relance so faz sentido perto do corredor
+	var z := _zona(jog.global_position)
+	if z != "sala" and z != "corredor":
+		op.erase("relance_corredor")
+	if z != "corredor":
+		op.erase("quadro_torto")
+	return "" if op.is_empty() else op.pick_random()
+
+
+func _evento(ev: String) -> void:
+	var atras: Vector3 = jog.global_position + jog.cabeca.global_transform.basis.z * 1.5 + Vector3(0, 1.3, 0)
+	var lado: Vector3 = jog.cabeca.global_transform.basis.x * (0.5 if randf() < 0.5 else -0.5)
+	match ev:
+		"batida_parede":
+			som3d("batida_parede", atras, 4)
+		"passos_forro":
+			som3d("passos_forro", jog.global_position + Vector3(0, 2.9, 0), 2)
+		"pisca":
+			som("pisca", -8)
+			for l in [casa.luz_sala, casa.luz_corredor, casa.luz_quarto, casa.luz_cozinha, casa.luz_banheiro]:
+				if l.global_position.distance_to(jog.global_position) < 4.0:
+					_piscar(l, 0.9)
+		"rangido":
+			som3d("rangido", atras, -2)
+		"tv_chiado":
+			som3d("estatica", Vector3(4.4, 0.9, 2.2), 0)
+		"telefone":
+			# toca duas vezes e para
+			var f := _player3d("toque_telefone", Vector3(0.4, 0.8, 3.95), 0, 12)
+			f.play()
+			await espera(4.5)
+			f.stop()
+			f.queue_free()
+		"sussurro_lado":
+			som3d("sussurro", jog.global_position + Vector3(0, 1.55, 0) + lado, -2)
+		"porta_bate":
+			som3d("porta_fecha", Vector3(4.25, 1.2, -2.0), 4)
+			jog.tremer(0.15)
+		"prato_cai":
+			som3d("prato_quebra", Vector3(7.6, 1.0, 0.5), 2)
+		"passos_atras":
+			som3d("passos_atras", atras + Vector3(0, -1.2, 0), 0)
+		"relance_corredor":
+			await _relance_corredor()
+		"cadeira":
+			som3d("cadeira", Vector3(7.0, 0.4, 2.5), 2)
+		"uivo":
+			som3d("uivo", Vector3(4.0, 3.0, 16.0), 6)
+		"respiracao_nuca":
+			var r := _player3d("respiracao_coisa", atras + Vector3(0, 0.3, 0), -8, 4)
+			r.play()
+			await espera(2.5)
+			r.queue_free()
+		"falso":
+			# susto falso: tudo some, o coracao bate... e nada acontece
+			_amb_coisa(1.0)
+			var c := _player("coracao", "Sfx", -12)
+			await espera(4.0)
+			c.queue_free()
+			_amb_coisa(0.0)
+		"quadro_torto":
+			som3d("rangido", casa.quadro_corredor.global_position, -10)
+			var tw := create_tween()
+			tw.tween_property(casa.quadro_corredor, "rotation_degrees:x", casa.quadro_corredor.rotation_degrees.x - 14.0, 0.3)
+		"torneira":
+			som3d("torneira", Vector3(7.0, 1.0, 0.4), 0)
+		"chuveiro_liga":
+			var ch := _player3d("chuveiro", Vector3(0.7, 1.6, -5.6), -2, 8)
+			ch.play()
+			await espera(3.0)
+			ch.queue_free()
+		"pedra":
+			som3d("pedra", jog.global_position + Vector3(randf_range(-2, 2), 3.0, randf_range(-2, 2)), 2)
+
+
+## Relance: a silhueta aparece no fim do corredor por um instante; some quando voce olha.
+func _relance_corredor() -> void:
+	var v: Node3D = casa.vulto_corredor
+	if v.visible:
+		return
+	var pos_antes := v.position
+	v.position = Vector3(4.25, 0, -5.6)
+	v.rotation_degrees.y = 0
+	v.visible = true
+	var t := 0.0
+	while t < 3.0:
+		t += get_process_delta_time()
+		if jog.vendo(v.global_position + Vector3(0, 1.6, 0), 14.0) and t > 0.2:
+			await espera(0.12)
+			break
+		await get_tree().process_frame
+	v.visible = false
+	v.position = pos_antes
 
 
 # ---------------------------------------------------------------- portas

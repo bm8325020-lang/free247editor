@@ -2,6 +2,17 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 4: polimento (sustos aleatórios, pausa, dica do final secreto)
+
+- **19 sustos aleatórios no "diretor"** (antes eram 5): telefone tocando duas vezes e parando, sussurro de um lado só do fone, passos chegando atrás de você e parando, prato quebrando na cozinha, cadeira arrastando, cachorro uivando na rua, respiração na nuca, torneira abrindo sozinha, chuveiro ligando, pedra no telhado, quadro do corredor entortando, a silhueta no fim do corredor (some quando você olha) e o **susto falso** (o som some, o coração bate... e nada acontece).
+  - Regras do roteiro aplicadas: nada nos 45 s depois de um susto forte; quanto mais tempo calmo, maior a chance; nunca no meio de uma fala; os visuais não repetem na mesma partida.
+  - O sorteio muda a cada partida, então dois youtubers jogando veem coisas diferentes.
+- **Botão de pausa** (canto de cima à direita): congela tudo, até as falas, com as opções CONTINUAR e SAIR PARA O MENU. Testei no build web com toque.
+- **Dica do final secreto:** na fita 5 o pesquisador agora diz: "Escondi atrás do que ninguém dessa casa limpa."
+- **Testes:** os 19 eventos rodaram um por um sem erro (`teste-diretor`). O jogo inteiro passou de novo no piloto automático, do aviso aos créditos.
+
+**APK:** `caso73-completo.apk` atualizado.
+
 ## Rodada 3: o forro, o Amanhecer e os 3 finais. O JOGO TEM COMEÇO, MEIO E FIM
 
 **APK novo:** `caso73-completo.apk` na raiz da pasta (substitui os anteriores). Joga do aviso inicial até os créditos.

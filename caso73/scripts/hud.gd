@@ -33,6 +33,8 @@ var _joy_pos := Vector2.ZERO
 var _olhar_id := -1
 var _olhar_ult := Vector2.ZERO
 var _btn_rect := Rect2()
+var _pausa_rect := Rect2()
+var _pausa_ui: CanvasLayer
 var _t := 0.0
 # minigame de penalti
 var _jogo: Control
@@ -159,8 +161,8 @@ func fala(nome: String, texto: String, extra: float = 0.0) -> void:
 		if i % 3 == 0 and texto[i] != " ":
 			_blip.pitch_scale = randf_range(0.9, 1.1) * (0.8 if nome == "RAFA" else 1.0)
 			_blip.play()
-		await get_tree().create_timer(0.028).timeout
-	await get_tree().create_timer(1.1 + n * 0.035 + extra).timeout
+		await get_tree().create_timer(0.028, false).timeout
+	await get_tree().create_timer(1.1 + n * 0.035 + extra, false).timeout
 	_leg_caixa.visible = false
 
 
@@ -184,6 +186,10 @@ func _posicionar_legenda() -> void:
 		_leg_caixa.offset_bottom = -8.0
 		_leg_caixa.offset_top = -8.0 - ms.y
 	_leg_caixa.modulate.a = 1.0
+
+
+func falando() -> bool:
+	return _leg_caixa.visible
 
 
 func esconder_legenda() -> void:
@@ -242,7 +248,7 @@ func tela_texto(linhas: Array, tamanhos: Array, cores: Array, rodape: String = "
 	var tw := create_tween()
 	tw.tween_property(_aviso, "modulate:a", 1.0, 1.2)
 	await tw.finished
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	# pisca o rodape ate tocar
 	var pisca := create_tween().set_loops()
 	pisca.tween_property(r, "modulate:a", 0.25, 0.7)
@@ -253,6 +259,63 @@ func tela_texto(linhas: Array, tamanhos: Array, cores: Array, rodape: String = "
 	tw2.tween_property(_aviso, "modulate:a", 0.0, 0.8)
 	await tw2.finished
 	_aviso.queue_free()
+
+
+## Pausa o jogo (tudo para, ate as falas) e mostra CONTINUAR / MENU.
+func pausar() -> void:
+	if get_tree().paused:
+		return
+	_joy_id = -1
+	_olhar_id = -1
+	if jogador != null:
+		jogador.mover = Vector2.ZERO
+	get_tree().paused = true
+	_pausa_ui = CanvasLayer.new()
+	_pausa_ui.layer = 20
+	_pausa_ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_pausa_ui)
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.78)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pausa_ui.add_child(fundo)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	_pausa_ui.add_child(vb)
+	var t := _label(30, Color(0.85, 0.2, 0.15))
+	t.text = "PAUSADO"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	for i in 2:
+		var b := Button.new()
+		b.text = "CONTINUAR" if i == 0 else "SAIR PARA O MENU"
+		b.custom_minimum_size = Vector2(240, 34)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.add_theme_font_override("font", fonte)
+		b.add_theme_font_size_override("font_size", 17)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.05, 0.05, 0.9)
+		sb.border_color = Color(0.5, 0.15, 0.1)
+		sb.set_border_width_all(1)
+		for st in ["normal", "hover", "focus", "pressed"]:
+			b.add_theme_stylebox_override(st, sb)
+		b.pressed.connect(_despausar if i == 0 else _sair_menu)
+		vb.add_child(b)
+	var r := _label(12, Color(0.5, 0.5, 0.5))
+	r.text = "O progresso fica salvo no começo de cada ato."
+	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(r)
+
+
+func _despausar() -> void:
+	_pausa_ui.queue_free()
+	get_tree().paused = false
+
+
+func _sair_menu() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 ## Mostra uma imagem grande (ex.: a foto de 1973) com uma legenda e espera um toque.
@@ -281,7 +344,7 @@ func mostrar_imagem(tex: Texture2D, legenda: String) -> void:
 	var tw := create_tween()
 	tw.tween_property(caixa, "modulate:a", 1.0, 1.5)
 	await tw.finished
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	await toque_tela
 	var tw2 := create_tween()
 	tw2.tween_property(caixa, "modulate:a", 0.0, 1.0)
@@ -349,10 +412,16 @@ func escolher(titulo: String, opcoes: Array, rodape: String = "", auto := false)
 func _input(e: InputEvent) -> void:
 	var tam := get_viewport().get_visible_rect().size
 	if e is InputEventKey and e.pressed and not e.echo:
+		if (e as InputEventKey).keycode == KEY_ESCAPE and _pausa_rect.has_area():
+			pausar()
+			return
 		toque_tela.emit()
 	if e is InputEventScreenTouch:
 		var t := e as InputEventScreenTouch
 		if t.pressed:
+			if _pausa_rect.has_point(t.position):
+				pausar()
+				return
 			toque_tela.emit()
 			if not controles_visiveis or jogador == null:
 				return
@@ -400,7 +469,12 @@ func _desenhar() -> void:
 	var ctrl_ok: bool = controles_visiveis and jogador != null and jogador.controle
 	if not ctrl_ok:
 		_btn_rect = Rect2()
+		_pausa_rect = Rect2()
 		return
+	# botao de pausa (canto de cima, a direita)
+	_pausa_rect = Rect2(tam.x - 44, 2, 42, 34)
+	_tela.draw_rect(Rect2(tam.x - 28, 10, 4, 14), Color(1, 1, 1, 0.45))
+	_tela.draw_rect(Rect2(tam.x - 20, 10, 4, 14), Color(1, 1, 1, 0.45))
 	var c := tam / 2.0
 	var tem_foco: bool = jogador.foco != null
 	# mira
@@ -501,7 +575,7 @@ void fragment() {
 	for i in 3:
 		_j = {"mira": 0.0, "goleiro": 0.0, "bola": Vector2(0.5, 0.86), "msg": "", "placar": "VOCÊ %d x %d RAFA" % [gols, rafa],
 			"dica": "TOQUE PARA CHUTAR", "rodada": "PÊNALTI %d/3" % (i + 1)}
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 		_jogo_toque = false
 		var t := randf() * 3.0
 		while not _jogo_toque:
@@ -534,7 +608,7 @@ void fragment() {
 			_j["msg"] = "DEFENDEU!"
 		_j["placar"] = "VOCÊ %d x %d RAFA" % [gols, rafa]
 		_jogo.queue_redraw()
-		await get_tree().create_timer(1.4).timeout
+		await get_tree().create_timer(1.4, false).timeout
 	toque_tela.disconnect(_on_toque_jogo)
 	var tw2 := create_tween()
 	tw2.tween_property(_jogo, "modulate:a", 0.0, 0.6)
@@ -547,7 +621,7 @@ void fragment() {
 func mostrar_glitch(dur: float) -> void:
 	_glitch.visible = true
 	(_glitch.material as ShaderMaterial).set_shader_parameter("tempo", randf() * 10.0)
-	await get_tree().create_timer(dur).timeout
+	await get_tree().create_timer(dur, false).timeout
 	_glitch.visible = false
 
 
