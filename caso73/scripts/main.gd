@@ -2598,8 +2598,9 @@ func forro() -> void:
 	anim(rafa, "idle")
 	PS1.tingir(rafa, Color(0.8, 0.8, 0.85))
 	if coisa_forro == null:
-		coisa_forro = casa.modelo("coisa_forro", casa.COISA, 2.1, _f(Vector3(6.9, 0, 0)), -90)
-		PS1.tingir(coisa_forro, Color(0.42, 0.4, 0.39))
+		# a mesma criatura do susto (a de terno, alta demais): continuidade, e ela nao some no escuro
+		coisa_forro = casa.modelo("coisa_forro", "res://modelos/criatura_boca.glb", 2.2, _f(Vector3(6.9, 0, 0)), -90)
+		PS1.tingir(coisa_forro, Color(0.75, 0.73, 0.7))
 		var r := _player3d("respiracao_coisa", Vector3.ZERO, 4, 10)
 		r.reparent(coisa_forro, false)
 		r.position = Vector3(0, 1.7, 0)
@@ -2659,7 +2660,7 @@ func forro() -> void:
 	await fala("", "Sumiu. Mas a respiração continua. Lá no fundo do forro.")
 	# ela fica no escuro, no comeco do forro, e vem chegando a cada vez que voce chama
 	# depois do susto, nada: ela so volta a ser vista quando voce chama o Rafa
-	coisa_forro.position = _f(Vector3(casa.FORRO_L - 9.0, 0, 0))
+	coisa_forro.position = _f(Vector3(casa.FORRO_L - 9.6, 0, 0))
 	coisa_forro.visible = false
 	coisa_forro.look_at(Vector3(jog.global_position.x, coisa_forro.global_position.y, jog.global_position.z), Vector3.UP)
 	coisa_forro.rotate_y(PI)
@@ -2681,7 +2682,7 @@ func forro() -> void:
 		jog.controle = true
 	jog.controle = false
 	_ultima_acao = ""
-	await jog.virar_para(coisa_forro.global_position + Vector3(0, 1.5, 0), 0.5)
+	await jog.virar_para(coisa_forro.global_position + Vector3(0, 1.95, 0), 0.5)   # o rosto dela, la em cima
 	await fala("", "Ela está a um braço de distância. E entre as telhas... o céu está clareando.")
 	var t := 0.0
 	while t < 2.5:
