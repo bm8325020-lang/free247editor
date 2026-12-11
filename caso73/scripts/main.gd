@@ -431,6 +431,8 @@ func _personagens() -> void:
 			"res://modelos/criatura_esqueleto.glb"]:
 		var r: Node3D = PS1.modelo(c, 2.0) if ResourceLoader.exists(c) else Node3D.new()
 		r.visible = false
+		for mi in r.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		jog.camera.add_child(r)
 		susto_rostos.append(r)
 	susto_rosto = susto_rostos[0]
@@ -992,6 +994,15 @@ func impacto_coisa(jeito: int = -1) -> void:
 		k = (k + 1) % susto_rostos.size()
 	if _rosto_forcado >= 0:
 		k = _rosto_forcado
+	# virando para tras com parede perto: as criaturas grandes nao cabem, vai a Coisa (feita para colar na camera)
+	if jeito == 2 and k != 0:
+		var cam0: Camera3D = jog.camera
+		var atras0 := cam0.global_position + cam0.global_transform.basis.z * 3.0
+		var q0 := PhysicsRayQueryParameters3D.create(cam0.global_position, atras0)
+		q0.exclude = [jog.get_rid()]
+		var hit0: Dictionary = cam0.get_world_3d().direct_space_state.intersect_ray(q0)
+		if hit0 and cam0.global_position.distance_to(hit0.position) < 2.6:
+			k = 0
 	_rosto_ultimo = k
 	susto_rosto = susto_rostos[k]
 	# as criaturas da ia3d sao corcundas e de bracos abertos: ficam um pouco mais longe
@@ -1003,7 +1014,9 @@ func impacto_coisa(jeito: int = -1) -> void:
 	# a Coisa tem textura clara; as criaturas da ia3d ja tem cor de pele escura
 	PS1.parametro(susto_rosto, "escuro", 0.5 if _rosto_ultimo == 0 else 1.7)
 	if _rosto_ultimo != 0:
-		PS1.parametro(susto_rosto, "emissao", 0.25)
+		PS1.parametro(susto_rosto, "emissao", 0.3)
+		PS1.parametro(susto_rosto, "contraste", 2.1)
+		PS1.parametro(susto_rosto, "cor", Color(0.78, 0.74, 0.66))
 	PS1.parametro(susto_rosto, "borda_cor", Vector3(0.38, 0.44, 0.42))
 	PS1.parametro(susto_rosto, "tremor", 0.03)
 	var luz := OmniLight3D.new()
@@ -1335,6 +1348,8 @@ func ato1() -> void:
 	var tw := create_tween()
 	tw.tween_property(jog.cabeca, "position:y", Jogador.ALTURA_OLHO, 1.2).set_trans(Tween.TRANS_SINE)
 	await tw.finished
+	# de pe, volta a olhar o rosto do Rafa (antes ficava mirando o teto)
+	await jog.virar_para(rafa.global_position + Vector3(0, 1.55, 0), 0.5)
 	await fala("RAFA", "...Tem outra coisa. Ontem o guarda-roupa do meu quarto abriu sozinho.")
 	await fala("RAFA", "Tinha uma fita lá dentro. Eu não tive coragem de ouvir.")
 	volume(musica, -24.0, 4.0)
@@ -1411,6 +1426,7 @@ func luz_geral(ligada: bool) -> void:
 	for i in ls.size():
 		ls[i].light_energy = _ENERGIA_LUZES[i] if ligada else 0.0
 	casa.ventilador_ligado = ligada
+	casa.luar_ligado(not ligada)
 	if ligada:
 		geladeira.play()
 	else:

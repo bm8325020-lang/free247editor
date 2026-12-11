@@ -574,15 +574,26 @@ func _desenhar() -> void:
 				(tam.x / 2.0 - margem) / max(abs(dir.x), 0.001),
 				(tam.y / 2.0 - margem) / max(abs(dir.y), 0.001))
 			s = c + dir * k
-		var a := 0.55 + 0.35 * sin(_t * 4.0)
-		var r := 5.0
-		var pts := PackedVector2Array([s + Vector2(0, -r), s + Vector2(r, 0), s + Vector2(0, r), s + Vector2(-r, 0)])
-		_tela.draw_colored_polygon(pts, Color(1, 0.85, 0.4, a * 0.5))
-		pts.append(pts[0])
-		_tela.draw_polyline(pts, Color(1, 0.9, 0.6, a), 1.0)
-		if not fora:
+		var a := 0.6 + 0.35 * sin(_t * 4.0)
+		var r := 9.0
+		if fora:
+			# seta apontando para onde fica o objetivo
+			var d2 := (s - c).normalized()
+			if d2.length() < 0.1:
+				d2 = Vector2.DOWN
+			var lado := Vector2(-d2.y, d2.x)
+			var ponta := s + d2 * 4.0
+			var seta := PackedVector2Array([ponta, ponta - d2 * 22.0 + lado * 11.0, ponta - d2 * 15.0, ponta - d2 * 22.0 - lado * 11.0])
+			_tela.draw_colored_polygon(seta, Color(1, 0.85, 0.4, a))
+			seta.append(seta[0])
+			_tela.draw_polyline(seta, Color(0, 0, 0, 0.6), 1.5)
+		else:
+			var pts := PackedVector2Array([s + Vector2(0, -r), s + Vector2(r, 0), s + Vector2(0, r), s + Vector2(-r, 0)])
+			_tela.draw_colored_polygon(pts, Color(1, 0.85, 0.4, a * 0.55))
+			pts.append(pts[0])
+			_tela.draw_polyline(pts, Color(1, 0.9, 0.6, a), 1.5)
 			var dist := (p - cam.global_position).length()
-			_tela.draw_string(fonte, s + Vector2(-8, 16), "%dm" % int(round(dist)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.9, 0.6, a))
+			_tela.draw_string(fonte, s + Vector2(-10, 24), "%dm" % int(round(dist)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.9, 0.6, a))
 
 
 # ---------------------------------------------------------------- minigame: penaltis na TV

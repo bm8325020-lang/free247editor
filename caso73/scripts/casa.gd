@@ -62,6 +62,7 @@ const FORRO := Vector3(40, 0, 0)
 var frestas_chao: Array[MeshInstance3D] = []
 var frestas_telha: Array[MeshInstance3D] = []
 var luz_sol: OmniLight3D
+var luar: Array[OmniLight3D] = []   # so acende quando a energia cai (ninguem fica no breu total)
 var modelos: Dictionary = {}        # nome -> Node3D
 
 var _t := 0.0
@@ -605,6 +606,13 @@ func _ato2_moveis() -> void:
 	add_child(lanterna_obj)
 	caixa(Vector3(-0.12, 0, -0.03), Vector3(0.08, 0.05, 0.03), PS1.liso(Color(0.75, 0.15, 0.1)), false, lanterna_obj)
 	caixa(Vector3(0.08, -0.005, -0.04), Vector3(0.12, 0.055, 0.04), PS1.liso(Color(0.8, 0.8, 0.75), 0.3), false, lanterna_obj)
+	var brilho := OmniLight3D.new()
+	brilho.name = "brilho"
+	brilho.position = Vector3(0.0, 0.25, 0.1)
+	brilho.light_color = Color(0.9, 0.85, 0.6)
+	brilho.light_energy = 0.0
+	brilho.omni_range = 0.9
+	lanterna_obj.add_child(brilho)
 	interagivel("lanterna", "PEGAR LANTERNA", Vector3(5.6, 0.98, 0.45), Vector3(0.4, 0.25, 0.4))
 	# fita 3, escondida dentro da TV (por tras da tampa)
 	fita3 = _fita_obj(Vector3(4.75, 0.95, 2.2), -90.0)
@@ -738,23 +746,34 @@ func _forro() -> void:
 		var z := -1.6 + i * 0.55
 		caixa(Vector3(-0.5, -0.1, z), Vector3(12.5, 0.0, z + 0.5), mad, true, f)
 		if i < 5:
-			var fr := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			q.size = Vector2(13.0, 0.05)
-			fr.mesh = q
-			fr.material_override = PS1.liso(Color(0.95, 0.65, 0.35), 0.6)
-			fr.position = Vector3(6.0, -0.02, z + 0.525)
-			fr.rotation_degrees.x = -90
-			f.add_child(fr)
-			frestas_chao.append(fr)
+			# frestas em pedacos curtos e tortos (uma linha continua parecia defeito de tela)
+			var x := -0.3
+			while x < 12.3:
+				var comp := randf_range(0.25, 0.9)
+				if randf() < 0.55:
+					var fr := MeshInstance3D.new()
+					var q := QuadMesh.new()
+					q.size = Vector2(comp, randf_range(0.012, 0.028))
+					fr.mesh = q
+					fr.material_override = PS1.liso(Color(0.75, 0.5, 0.28), 0.25)
+					fr.position = Vector3(x + comp * 0.5, -0.02, z + 0.525 + randf_range(-0.01, 0.01))
+					fr.rotation_degrees = Vector3(-90, randf_range(-1.5, 1.5), 0)
+					f.add_child(fr)
+					frestas_chao.append(fr)
+				x += comp + randf_range(0.1, 0.6)
 	# telhado inclinado (duas aguas) com telhas por dentro
 	placa(Vector3(6.0, 1.45, -1.05), Vector3(13.0, 0.06, 2.55), -31.0, tel, f)
 	placa(Vector3(6.0, 1.45, 1.05), Vector3(13.0, 0.06, 2.55), 31.0, tel, f)
 	# frestas entre as telhas (de dia, o sol entra por aqui)
 	for i in 9:
 		for lado in [-1, 1]:
-			var fr := placa(Vector3(0.8 + i * 1.3, 1.45, lado * 1.05), Vector3(0.13, 0.075, 2.3), lado * 31.0, PS1.liso(Color(0, 0, 0)), f)
-			frestas_telha.append(fr)
+			# so alguns pedacos de cada fresta deixam a luz passar
+			for k in 3:
+				if randf() < 0.6:
+					var zz: float = lado * (0.35 + k * 0.7)
+					var yy := 2.081 - (0.35 + k * 0.7) * tan(deg_to_rad(31.0))
+					var fr := placa(Vector3(0.8 + i * 1.3 + randf_range(-0.2, 0.2), yy, zz), Vector3(0.05, 0.075, randf_range(0.2, 0.45)), lado * 31.0, PS1.liso(Color(0, 0, 0)), f)
+					frestas_telha.append(fr)
 	# cumeeira e caibros
 	caixa(Vector3(-0.5, 2.15, -0.08), Vector3(12.5, 2.3, 0.08), mad_esc, false, f)
 	for i in 7:
@@ -807,13 +826,13 @@ func _forro() -> void:
 ## Luz da casa vista pelas frestas do assoalho do forro.
 func frestas_casa(acesa: bool) -> void:
 	for fr in frestas_chao:
-		fr.material_override = PS1.liso(Color(0.95, 0.65, 0.35), 0.6) if acesa else PS1.liso(Color(0.05, 0.04, 0.03), 0.0)
+		fr.material_override = PS1.liso(Color(0.75, 0.5, 0.28), 0.25) if acesa else PS1.liso(Color(0.05, 0.04, 0.03), 0.0)
 
 
 ## O sol nascendo entre as telhas (0..1).
 func amanhecer(t: float) -> void:
 	for fr in frestas_telha:
-		fr.material_override = PS1.liso(Color(1.0, 0.85, 0.6).lerp(Color(0, 0, 0), 1.0 - t), 3.0 * t)
+		fr.material_override = PS1.liso(Color(1.0, 0.8, 0.55).lerp(Color(0, 0, 0), 1.0 - t), 1.3 * t)
 	luz_sol.light_energy = 4.5 * t
 
 
@@ -1129,6 +1148,17 @@ func _luzes() -> void:
 	luz_poste = _omni(Vector3(4.3, 4.6, 11.1), Color(1.0, 0.6, 0.25), 2.2, 9.0, false)
 	_omni(Vector3(6.6, 2.8, -3.0), Color(0.5, 0.55, 0.8), 1.3, 4.0, false)
 	luz_corredor = _omni(Vector3(4.25, 2.1, -2.0), Color(1.0, 0.82, 0.55), 0.6, 3.4, false)
+	for p in [Vector3(7.0, 1.7, 0.5), Vector3(3.7, 1.7, 4.0), Vector3(2.2, 1.9, -1.5)]:
+		var l := _omni(p, Color(0.45, 0.55, 0.85), 0.0, 4.5, false)
+		luar.append(l)
+
+
+func luar_ligado(sim: bool) -> void:
+	for l in luar:
+		l.light_energy = 0.32 if sim else 0.0
+	# a lanterna em cima da pia brilha um pouco para ser achada no escuro
+	if lanterna_obj and lanterna_obj.has_node("brilho"):
+		(lanterna_obj.get_node("brilho") as OmniLight3D).light_energy = 0.35 if sim else 0.0
 
 
 func _omni(pos: Vector3, cor: Color, energia: float, alcance: float, sombra: bool) -> OmniLight3D:

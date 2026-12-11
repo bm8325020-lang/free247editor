@@ -12,6 +12,7 @@ uniform float tremor = 0.012;  // metros (antes da escala do modelo)
 uniform vec3 borda_cor = vec3(0.16, 0.17, 0.19);  // luz de contorno (mais forte no susto)
 
 uniform bool cor_vertice = false;
+uniform float contraste = 1.0;   // >1 escurece dobras, boca e olhos (textura das criaturas)
 varying vec2 uv_v;
 varying vec4 cor_v;
 
@@ -40,6 +41,7 @@ void fragment() {
 	if (cor_vertice) {
 		c.rgb *= pow(cor_v.rgb, vec3(2.2));
 	}
+	c.rgb = pow(c.rgb, vec3(contraste));
 	vec3 base = c.rgb * cor.rgb * escuro;
 	ALBEDO = base + borda_cor * borda;
 	EMISSION = c.rgb * cor.rgb * emissao;

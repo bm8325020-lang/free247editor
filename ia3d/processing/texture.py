@@ -56,3 +56,61 @@ def projetar_cor(malha: trimesh.Trimesh, rgba, borrao: int = 41) -> trimesh.Trim
     rgba_v = np.concatenate([np.clip(cor, 0, 255), np.full((len(v), 1), 255)], 1).astype(np.uint8)
     malha.visual = trimesh.visual.ColorVisuals(malha, vertex_colors=rgba_v)
     return malha
+
+
+def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 512,
+                    borrao: int = 31) -> trimesh.Trimesh:
+    """Troca a cor dos vertices por uma TEXTURA projetada da imagem de referencia.
+
+    A cor por vertice so guarda ~1 cor a cada poucos centimetros: dentes, olhos e
+    veias viram borrao ("massinha"). Aqui a imagem inteira vira textura, projetada
+    de frente. Espera a malha com +Y para cima e a frente para `frente` ("+x" no
+    TripoSR, "+z" no Hunyuan3D). O atlas tem duas metades: a da esquerda e a imagem
+    nitida (faces viradas para a frente); a da direita, a mesma imagem borrada
+    (faces das costas e dos lados, que a camera de referencia nao via).
+    """
+    import cv2
+    from PIL import Image
+    a = np.asarray(img.convert("RGBA")).astype(np.float32)
+    if a[:, :, 3].min() > 250:
+        # sem alfa: o TripoSR compoe o objeto num fundo cinza 0.5
+        dif = np.abs(a[:, :, :3] - 127.5).max(2)
+        a[:, :, 3] = np.where(dif > 14, 255, 0)
+        a[:, :, 3] = cv2.morphologyEx(a[:, :, 3].astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    alfa = a[:, :, 3] > 10
+    ys, xs = np.where(alfa)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    rgb = a[:, :, :3]
+    # fundo preenchido com a cor do pixel opaco mais proximo (a borda nao pega o cinza)
+    _, idx = cv2.distanceTransformWithLabels((~alfa).astype(np.uint8), cv2.DIST_L2, 5,
+                                             labelType=cv2.DIST_LABEL_PIXEL)
+    lab = np.zeros(idx.max() + 1, dtype=np.int64)
+    lab[idx[ys, xs]] = np.arange(len(xs))
+    cheio = rgb[ys[lab[idx]], xs[lab[idx]]]
+    liso = cv2.GaussianBlur(cheio, (borrao, borrao), 0)
+    h, w = cheio.shape[:2]
+    atlas = np.concatenate([cv2.resize(cheio, (tam, tam)), cv2.resize(liso, (tam, tam))], 1)
+
+    # cada face com os seus 3 vertices (para escolher a metade do atlas por face)
+    malha = malha.copy()
+    malha.unmerge_vertices()
+    v = malha.vertices
+    mn, mx = v.min(0), v.max(0)
+    if frente == "+x":
+        horiz = (mx[2] - v[:, 2]) / max(mx[2] - mn[2], 1e-6)     # direita da imagem = -z
+        nf = malha.face_normals[:, 0]
+    else:
+        horiz = (v[:, 0] - mn[0]) / max(mx[0] - mn[0], 1e-6)
+        nf = malha.face_normals[:, 2]
+    vert = (mx[1] - v[:, 1]) / max(mx[1] - mn[1], 1e-6)
+    px = (x0 + horiz * (x1 - x0)) / w
+    py = (y0 + vert * (y1 - y0)) / h
+    u = np.clip(px, 0.002, 0.998) * 0.5
+    frente_face = nf > -0.15
+    metade = np.repeat(np.where(frente_face, 0.0, 0.5), 3)
+    uv = np.stack([u + metade, 1.0 - np.clip(py, 0.002, 0.998)], 1)
+    textura = Image.fromarray(np.clip(atlas, 0, 255).astype(np.uint8))
+    mat = trimesh.visual.material.PBRMaterial(baseColorTexture=textura, metallicFactor=0.0,
+                                               roughnessFactor=1.0)
+    malha.visual = trimesh.visual.TextureVisuals(uv=uv, material=mat)
+    return malha
