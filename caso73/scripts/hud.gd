@@ -364,11 +364,19 @@ func _sair_menu() -> void:
 
 ## Mostra uma imagem grande (ex.: a foto de 1973) com uma legenda e espera um toque.
 func mostrar_imagem(tex: Texture2D, legenda: String) -> void:
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.82)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var caixa := VBoxContainer.new()
 	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
 	caixa.add_theme_constant_override("separation", 8)
-	add_child(caixa)
+	add_child(fundo)
+	fundo.add_child(caixa)
+	fundo.modulate.a = 0
+	var tw0 := create_tween()
+	tw0.tween_property(fundo, "modulate:a", 1.0, 0.6)
 	var tr := TextureRect.new()
 	tr.texture = tex
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -392,8 +400,9 @@ func mostrar_imagem(tex: Texture2D, legenda: String) -> void:
 	await toque_tela
 	var tw2 := create_tween()
 	tw2.tween_property(caixa, "modulate:a", 0.0, 1.0)
+	tw2.parallel().tween_property(fundo, "modulate:a", 0.0, 1.0)
 	await tw2.finished
-	caixa.queue_free()
+	fundo.queue_free()
 
 
 ## Menu com botoes grandes (toque). Devolve o indice escolhido.

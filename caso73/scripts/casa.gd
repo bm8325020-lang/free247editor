@@ -568,6 +568,34 @@ func _ato3_moveis() -> void:
 		caixa(Vector3(-0.04, 0.015, -0.02), Vector3(0.04, 0.017, 0.02), PS1.img("fita", Color.WHITE, 0.4), false, f)
 	fitas45.visible = false
 	interagivel("fitas45", "PEGAR FITAS", Vector3(4.25, 0.15, -5.0), Vector3(0.5, 0.4, 0.5)).set_meta("auto_pos", Vector3(4.25, 0, -4.2))
+	_recortes()
+
+
+## Recortes de jornal de 1973 espalhados no chao (opcionais, Ato 3).
+const POS_RECORTES := [
+	Vector3(2.6, 0, 1.0),     # sala
+	Vector3(6.3, 0, 1.6),     # cozinha
+	Vector3(4.45, 0, -2.2),   # corredor
+	Vector3(2.8, 0, -2.5),    # quarto
+	Vector3(6.6, 0, -1.8),    # quintal
+]
+var recortes: Array[Node3D] = []
+
+func _recortes() -> void:
+	for i in POS_RECORTES.size():
+		var n := Node3D.new()
+		n.position = POS_RECORTES[i] + Vector3(0, 0.004, 0)
+		n.rotation_degrees.y = 25.0 + i * 47.0
+		add_child(n)
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(0.22, 0.26)
+		mi.mesh = pm
+		mi.material_override = PS1.img("recorte%d" % (i + 1), Color(0.9, 0.9, 0.9), 0.15)
+		n.add_child(mi)
+		n.visible = false
+		recortes.append(n)
+		interagivel("recorte_%d" % i, "LER RECORTE", POS_RECORTES[i] + Vector3(0, 0.15, 0), Vector3(0.55, 0.35, 0.55))
 
 
 ## Placa girada (para o telhado inclinado do forro).

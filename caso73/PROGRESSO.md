@@ -2,6 +2,20 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 8: 5 recortes de jornal de 1973 (colecionáveis)
+
+- **Na caçada do Ato 3, há 5 recortes de jornal no chão** (sala, cozinha, corredor, quarto e quintal). Olhe para um deles e aparece "LER RECORTE".
+- Cada recorte conta uma parte do caso de 1973, de um jornal fictício ("O Diário da Vila"):
+  1. chuva de pedras;
+  2. fogo nas roupas;
+  3. a menina como centro dos fenômenos;
+  4. o padre que saiu sem falar;
+  5. a família indo embora, com "alguém na janela".
+- Eles são opcionais, mas aumentam o tempo de jogo e dão motivo para explorar a casa com a Coisa solta. Durante a leitura a Coisa para, para não ser injusto.
+- **Os créditos mostram "Recortes de jornal encontrados: X de 5"**, salvo entre partidas. Isso dá motivo para rejogar, o que é bom para vídeo ("achei todos os recortes").
+- A tela de imagem (recortes e foto de 1973) ganhou fundo escuro. Antes o texto ficava por cima do cenário e era difícil de ler.
+- Teste novo, `teste-recortes`: confere se a mira acerta cada recorte e se a leitura funciona, com capturas no build web.
+
 ## Rodada 7: a Coisa deixou de parecer um esqueleto
 
 O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parecer um esqueleto genérico. Resolvi sem gastar crédito do Tripo:

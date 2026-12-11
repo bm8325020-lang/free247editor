@@ -33,6 +33,17 @@ var _caca_volta := 0.0
 var _pego := false
 var fita_extra_achada := false
 var escondido := false
+var lendo := false
+var recortes_lidos := {}   # indice -> true (nesta partida)
+
+## Recortes de jornal de 1973 (opcionais). Jornal e nomes ficticios.
+const RECORTES_TXT := [
+	"12/04/1973. Moradores da Vila Esperança relatam pedras caindo dentro de uma casa da Rua 7, com portas e janelas fechadas. A polícia passou duas noites no local e não encontrou ninguém.",
+	"19/04/1973. Roupas pegaram fogo dentro do guarda-roupa, sem fósforo nem fio por perto. A mãe diz que o fogo \"apareceu do nada\" e que a filha mais nova viu \"um homem alto\" na cozinha.",
+	"24/04/1973. O pesquisador que acompanha o caso afirma que os fenômenos só acontecem com a menina de 11 anos em casa. \"Ela não faz nada. Alguma coisa faz por ela.\"",
+	"02/05/1973. Um padre ficou quarenta minutos na casa. Saiu pálido e não quis falar com a reportagem. Vizinhos contam que as luzes da casa ficaram acesas a noite inteira.",
+	"15/05/1973. A família deixou a casa da Rua 7. Na mudança, um vizinho fotografou a fachada: \"Na janela da sala tinha alguém.\" A casa já estava vazia.",
+]
 var _caca_perdeu := 0.0
 var coisa_forro: Node3D
 var _forro_caca := false
@@ -157,6 +168,8 @@ func _iniciar() -> void:
 			await _teste_forro_tour()
 		"teste-coisa-tour":
 			await _teste_coisa_tour()
+		"teste-recortes":
+			await _teste_recortes()
 		"teste-esconder":
 			# escondido debaixo do beliche: a Coisa vem, fareja e vai embora sem pegar
 			Engine.time_scale = 3.0
@@ -437,6 +450,9 @@ func npc_virar_para(npc: Node3D, alvo: Vector3, tempo: float = 0.4) -> void:
 # ---------------------------------------------------------------- fluxo
 
 func _on_interagiu(acao: String) -> void:
+	if acao.begins_with("recorte_"):
+		_ler_recorte(int(acao.trim_prefix("recorte_")))
+		return
 	if acao == "fita_extra":
 		_pegar_fita_extra()
 		return
@@ -486,6 +502,54 @@ func _esconder(onde: String) -> void:
 	escondido = false
 	jog.controle = true
 	print("SAIU DO ESCONDERIJO")
+
+
+## Le um recorte de jornal. Durante a leitura a Coisa para (nao e justo morrer lendo).
+func _ler_recorte(i: int) -> void:
+	if lendo or escondido or not jog.controle:
+		return
+	lendo = true
+	jog.controle = false
+	hud.controles_visiveis = false
+	casa.recortes[i].visible = false
+	casa.interagiveis["recorte_%d" % i].set_meta("ativo", false)
+	recortes_lidos[i] = true
+	_salvar_recorte(i)
+	som("clique", -8)
+	print("RECORTE ", i, " lidos=", recortes_lidos.size())
+	await hud.mostrar_imagem(load("res://texturas/recorte%d.png" % (i + 1)), RECORTES_TXT[i])
+	hud.cartao("RECORTE %d DE 5" % recortes_lidos.size(), "", 1.2)
+	hud.controles_visiveis = true
+	jog.controle = true
+	lendo = false
+
+
+## Liga (ou desliga) os recortes que ainda nao foram lidos nesta partida.
+func _recortes_ativos(sim: bool) -> void:
+	for i in casa.recortes.size():
+		var ok := sim and not recortes_lidos.has(i)
+		casa.recortes[i].visible = ok
+		casa.interagiveis["recorte_%d" % i].set_meta("ativo", ok)
+
+
+## Quais recortes ja foram achados em qualquer partida (para os creditos).
+func recortes_achados() -> Array:
+	var c := ConfigFile.new()
+	if c.load(_ARQ_PROGRESSO) != OK:
+		return []
+	return c.get_value("jogo", "recortes", [])
+
+
+func _salvar_recorte(i: int) -> void:
+	if _teste != "":
+		return
+	var c := ConfigFile.new()
+	c.load(_ARQ_PROGRESSO)
+	var lista: Array = c.get_value("jogo", "recortes", [])
+	if not lista.has(i):
+		lista.append(i)
+	c.set_value("jogo", "recortes", lista)
+	c.save(_ARQ_PROGRESSO)
 
 
 ## A fita secreta (atras do vaso do banheiro): libera o final "Arquivo".
@@ -584,6 +648,7 @@ func salvar_ato(n: int) -> void:
 	if n <= ato_salvo():
 		return
 	var c := ConfigFile.new()
+	c.load(_ARQ_PROGRESSO)
 	c.set_value("jogo", "ato", n)
 	c.save(_ARQ_PROGRESSO)
 
@@ -1685,6 +1750,7 @@ func ato3() -> void:
 	_amb_coisa(0.0)
 	coisa_caca.visible = false
 	casa.interagiveis["fita_extra"].set_meta("ativo", false)
+	_recortes_ativos(false)
 
 
 ## A cacada: acender as 5 luzes. A Coisa apaga as que ela alcanca.
@@ -1692,6 +1758,7 @@ func _acender_casa() -> void:
 	var guarda_feito := false
 	if not fita_extra_achada:
 		casa.interagiveis["fita_extra"].set_meta("ativo", true)
+	_recortes_ativos(true)
 	casa.interagiveis["esconder_beliche"].set_meta("ativo", true)
 	casa.interagiveis["esconder_box"].set_meta("ativo", true)
 	while _acesas() < 5:
@@ -1767,6 +1834,8 @@ func _amb_coisa(perto: float) -> void:
 
 
 func _cacar(dt: float) -> void:
+	if lendo:
+		return
 	if not coisa_caca.visible:
 		_amb_coisa(0.0)
 		_caca_volta -= dt
@@ -2188,8 +2257,9 @@ func _creditos(titulo: String, sub: String) -> void:
 	await hud.cartao(titulo, sub, 3.5)
 	await hud.tela_texto(["CASO 73",
 		"Inspirado no caso de Guarulhos (1973). Nomes, personagens e acontecimentos foram alterados.",
-		"Existem três finais. Você viu um."],
-		[30, 13, 13], [Color(0.85, 0.2, 0.15), Color(0.8, 0.8, 0.75), Color(0.55, 0.55, 0.55)], "TOQUE PARA VOLTAR AO MENU")
+		"Existem três finais. Você viu um.",
+		"Recortes de jornal encontrados: %d de 5" % maxi(recortes_achados().size(), recortes_lidos.size())],
+		[30, 13, 13, 12], [Color(0.85, 0.2, 0.15), Color(0.8, 0.8, 0.75), Color(0.55, 0.55, 0.55), Color(0.6, 0.55, 0.42)], "TOQUE PARA VOLTAR AO MENU")
 	print("CREDITOS")
 	get_tree().reload_current_scene()
 
@@ -2219,6 +2289,32 @@ func _teste_forro_tour() -> void:
 		print("TOUR ", i)
 		await espera(2.0)
 	await hud.mostrar_imagem(load("res://texturas/foto1973.png"), "Abril de 1973. A família na frente da casa. E na janela da sala...")
+
+
+## Os 5 recortes: olha cada um no chao, le, e confere a contagem.
+func _teste_recortes() -> void:
+	hud.preto(0.0)
+	_estado_pos_ato2()
+	for c in COMODOS:
+		luz_acesa[c] = false
+		acender(c)
+	_recortes_ativos(true)
+	for i in casa.recortes.size():
+		var p: Vector3 = casa.POS_RECORTES[i]
+		jog.position = p + Vector3(0, 0, 1.1)
+		await get_tree().physics_frame
+		await jog.virar_para(p, 0.05)
+		jog.controle = true
+		await espera(1.2)
+		print("TOUR ", i * 2, " foco=", str(jog.foco.get_meta("acao")) if jog.foco != null else "nada")
+		await espera(3.0)
+		_on_interagiu("recorte_%d" % i)
+		await espera(3.5)
+		print("TOUR ", i * 2 + 1)
+		await espera(1.5)
+		hud.toque_tela.emit()
+		await espera(2.5)
+	print("FIM RECORTES lidos=", recortes_lidos.size(), " controle=", jog.controle)
 
 
 ## Retrato da Coisa de perto (frente, lado, longe), para conferir o visual.
