@@ -50,6 +50,20 @@ func _iniciar() -> void:
 	match _teste:
 		"teste-susto":
 			await _teste_susto()
+		"teste-rafa":
+			hud.preto(0.0)
+			jog.controle = false
+			jog.position = Vector3(4.3, 0, 3.9)
+			jog.definir_direcao(48, -8)
+			rafa.position = Vector3(1.3, 0, 0.8)
+			await espera(1.0)
+			print("TOUR 0")
+			npc_andar(rafa, [Vector3(3.3, 0, 2.6)], 1.1)
+			await espera(1.2)
+			print("TOUR 1")
+			await espera(2.5)
+			print("TOUR 2")
+			await espera(2.0)
 		"teste-modelos":
 			await _teste_modelos()
 		"teste-tour":
@@ -179,6 +193,10 @@ func anim(npc: Node3D, nome: String) -> bool:
 		if nome in a.to_lower():
 			var an := ap.get_animation(a)
 			an.loop_mode = Animation.LOOP_LINEAR
+			# tira o deslocamento horizontal da raiz (o codigo e que move o personagem)
+			for tr in range(an.get_track_count() - 1, -1, -1):
+				if an.track_get_type(tr) == Animation.TYPE_POSITION_3D or an.track_get_type(tr) == Animation.TYPE_SCALE_3D:
+					an.remove_track(tr)
 			ap.play(a, 0.25)
 			return true
 	return false
