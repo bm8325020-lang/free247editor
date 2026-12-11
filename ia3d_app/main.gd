@@ -16,6 +16,7 @@ var qualidade: OptionButton
 var botao: Button
 var estado: Label
 var lista: ItemList
+var dica_visor: Label
 var visor: SubViewport
 var pivo: Node3D
 var cam: Camera3D
@@ -97,7 +98,7 @@ func _montar_tela() -> void:
 
 	var visor_box := SubViewportContainer.new()
 	visor_box.stretch = true
-	visor_box.custom_minimum_size = Vector2(0, 560)
+	visor_box.custom_minimum_size = Vector2(0, 380)
 	visor_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	visor_box.gui_input.connect(_girar)
 	col.add_child(visor_box)
@@ -105,6 +106,15 @@ func _montar_tela() -> void:
 	visor.own_world_3d = true
 	visor_box.add_child(visor)
 	_montar_cena()
+
+	dica_visor = Label.new()
+	dica_visor.text = "Seu modelo aparece aqui.\nArraste para girar, pinça para zoom."
+	dica_visor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dica_visor.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dica_visor.add_theme_color_override("font_color", Color(0.6, 0.6, 0.68))
+	dica_visor.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dica_visor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visor_box.add_child(dica_visor)
 
 	rotulo_ref = TextureRect.new()
 	rotulo_ref.custom_minimum_size = Vector2(150, 150)
@@ -411,6 +421,7 @@ func _atualizar_lista() -> void:
 
 
 func _mostrar(nome: String) -> void:
+	dica_visor.visible = false
 	var arq := PASTA + nome + "/modelo.glb"
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
