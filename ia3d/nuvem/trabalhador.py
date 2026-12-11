@@ -36,7 +36,35 @@ def passo(t):
     print(f"[{time.time() - T0:6.0f}s] {t}", flush=True)
 
 
+def _fotos(pedidos, saida):
+    """Pedidos que ja trazem a FOTO (tirada no celular): pula a IA de imagem."""
+    import base64
+    import io
+    from PIL import Image, ImageOps
+    for p in pedidos:
+        if not p.get("imagem"):
+            continue
+        try:
+            pasta = os.path.join(saida, p["nome"])
+            os.makedirs(pasta, exist_ok=True)
+            spec = interpretar(p.get("texto") or "objeto", p.get("estilo", "realista"), p.get("altura"))
+            p["_spec"] = spec
+            foto = ImageOps.exif_transpose(Image.open(io.BytesIO(base64.b64decode(p["imagem"])))).convert("RGB")
+            foto = imagem.quadrar(foto)
+            foto.save(os.path.join(pasta, "referencia.png"))
+            _, rgba = imagem.preparar_imagem(foto)
+            rgba.save(os.path.join(pasta, "objeto_rgba.png"))
+            p["_rgba"] = rgba
+            passo(f"{p['nome']}: foto recortada ({spec.categoria}, {spec.altura_m} m)")
+        except Exception:
+            traceback.print_exc()
+            p["_erro"] = traceback.format_exc()
+
+
 def _imagens(pedidos, saida):
+    pedidos = [p for p in pedidos if not p.get("imagem")]
+    if not pedidos:
+        return
     from diffusers import AutoencoderKL, StableDiffusionXLPipeline
     vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
     pipe = StableDiffusionXLPipeline.from_pretrained(
@@ -152,6 +180,7 @@ def main():
     saida = sys.argv[2]
     os.makedirs(saida, exist_ok=True)
     passo(f"{len(pedidos)} pedido(s) em {torch.cuda.get_device_name(0) if DEV == 'cuda' else 'CPU'}")
+    _fotos(pedidos, saida)
     _imagens(pedidos, saida)
     _formas(pedidos, saida)
     for p in pedidos:

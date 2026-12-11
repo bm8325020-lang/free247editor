@@ -17,6 +17,8 @@ var botao: Button
 var estado: Label
 var lista: ItemList
 var dica_visor: Label
+var bfoto: Button
+var _foto_b64 := ""     # foto escolhida (jpg em base64): se tiver, a IA pula a geracao de imagem
 var visor: SubViewport
 var pivo: Node3D
 var cam: Camera3D
@@ -42,6 +44,10 @@ func _ready() -> void:
 		token.text = OS.get_environment("IA3D_TOKEN")
 		pedido.text = "cadeira de balanco de madeira velha"
 		altura.value = 1.0
+		if OS.get_environment("IA3D_FOTO") != "":
+			_foto_escolhida(true, PackedStringArray([OS.get_environment("IA3D_FOTO")]), 0)
+			pedido.text = OS.get_environment("IA3D_FOTO_TEXTO")
+			altura.value = float(OS.get_environment("IA3D_FOTO_ALTURA")) if OS.get_environment("IA3D_FOTO_ALTURA") != "" else 1.0
 		qualidade.select(0)
 		await _gerar()
 		while not _trabalho.is_empty():
@@ -149,12 +155,21 @@ func _montar_tela() -> void:
 	qualidade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	linha.add_child(qualidade)
 
+	var linha_b := HBoxContainer.new()
+	col.add_child(linha_b)
+	bfoto = Button.new()
+	bfoto.text = "FOTO"
+	bfoto.custom_minimum_size = Vector2(170, 80)
+	bfoto.add_theme_font_size_override("font_size", 26)
+	bfoto.pressed.connect(_escolher_foto)
+	linha_b.add_child(bfoto)
 	botao = Button.new()
 	botao.text = "GERAR"
 	botao.custom_minimum_size.y = 80
+	botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao.add_theme_font_size_override("font_size", 30)
 	botao.pressed.connect(_gerar)
-	col.add_child(botao)
+	linha_b.add_child(botao)
 
 	estado = Label.new()
 	estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -319,13 +334,55 @@ func _baixar(url: String, destino: String) -> bool:
 	return r[1] == 200
 
 
+## FOTO: escolhe uma imagem do celular (no Android vem um endereco content://, lido com FileAccess).
+func _escolher_foto() -> void:
+	if _foto_b64 != "":
+		_foto_b64 = ""
+		bfoto.text = "FOTO"
+		rotulo_ref.texture = null
+		_status("Foto removida: a IA volta a criar a imagem pelo texto.")
+		return
+	var err := DisplayServer.file_dialog_show("Escolha uma foto do objeto", "", "", false,
+		DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, PackedStringArray(["*.jpg, *.jpeg, *.png, *.webp ; Imagens"]),
+		_foto_escolhida)
+	if err != OK:
+		_status("Este aparelho nao abriu o seletor de fotos (erro %d)." % err)
+
+
+func _foto_escolhida(ok: bool, caminhos: PackedStringArray, _filtro: int) -> void:
+	if not ok or caminhos.is_empty():
+		return
+	var dados := FileAccess.get_file_as_bytes(caminhos[0])
+	if dados.is_empty():
+		_status("Nao consegui ler a foto.")
+		return
+	var img := Image.new()
+	var e := img.load_jpg_from_buffer(dados)
+	if e != OK:
+		e = img.load_png_from_buffer(dados)
+	if e != OK:
+		e = img.load_webp_from_buffer(dados)
+	if e != OK:
+		_status("Formato de foto nao suportado (use JPG ou PNG).")
+		return
+	var lado := maxf(img.get_width(), img.get_height())
+	if lado > 768.0:
+		img.resize(int(img.get_width() * 768.0 / lado), int(img.get_height() * 768.0 / lado), Image.INTERPOLATE_LANCZOS)
+	_foto_b64 = Marshalls.raw_to_base64(img.save_jpg_to_buffer(0.88))
+	rotulo_ref.texture = ImageTexture.create_from_image(img)
+	bfoto.text = "SEM FOTO"
+	_status("Foto pronta. Escreva o que é e a altura, e aperte GERAR. A IA recorta o fundo sozinha.")
+
+
 func _gerar() -> void:
 	if not _trabalho.is_empty():
 		return
 	var texto := pedido.text.strip_edges()
-	if texto == "":
-		_status("Escreva o que quer criar.")
+	if texto == "" and _foto_b64 == "":
+		_status("Escreva o que quer criar (ou escolha uma FOTO).")
 		return
+	if texto == "":
+		texto = "objeto da foto"
 	if usuario.text == "" or token.text == "":
 		config_box.visible = true
 		_status("Falta a conta do Kaggle.")
@@ -333,6 +390,8 @@ func _gerar() -> void:
 	var nome := "m%d" % Time.get_unix_time_from_system()
 	var ped := [{"nome": nome, "texto": texto, "altura": altura.value,
 		"passos": qualidade.get_selected_id(), "semente": randi() % 1000}]
+	if _foto_b64 != "":
+		ped[0]["imagem"] = _foto_b64
 	var modelo := FileAccess.get_file_as_string("res://modelo_gpu.txt")
 	if modelo == "":
 		_status("Erro: o app esta sem o modelo do script.")
