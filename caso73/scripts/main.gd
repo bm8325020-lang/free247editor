@@ -1900,6 +1900,10 @@ func _estado_pos_ato2() -> void:
 	casa.porta_guarda.rotation_degrees.y = casa.porta_guarda.get_meta("base", 0.0)
 	casa.interagiveis["guarda_roupa"].set_meta("rotulo", "ABRIR")
 	jog.lanterna.visible = true
+	# a casa conhecida mudou um pouco (o jogador repara, ou nao): sem texto, sem som
+	casa.abajur_luz.light_energy = 0.35                     # o abajur da sala aceso sozinho
+	casa.porta_banheiro2.rotation_degrees.y = 0.0           # a porta do banheiro de cima, que ficava aberta, fechada
+	casa.porta_quarto_pais2.rotation_degrees.y = -105.0     # e a do quarto dos pais escancarada
 
 
 func _luz_comodo(c: String) -> OmniLight3D:

@@ -88,6 +88,7 @@ var luz_corredor2: OmniLight3D
 var luz_pais2: OmniLight3D
 var luz_trancado: OmniLight3D
 var vulto_janela: Node3D       # quase humano parado na janela de cima (visto da rua)
+var abajur_luz: OmniLight3D
 var vulto_corredor2: Node3D    # quase humano no fim do corredor de cima (vislumbre)
 
 var _t := 0.0
@@ -1443,6 +1444,13 @@ func _moveis() -> void:
 		caixa(Vector3(0.4, 0, 0.4), Vector3(0.45, 1.5, 0.45), aj, false)
 		caixa(Vector3(0.25, 0, 0.25), Vector3(0.6, 0.04, 0.6), aj)
 		caixa(Vector3(0.22, 1.45, 0.22), Vector3(0.63, 1.75, 0.63), PS1.liso(Color(1.0, 0.75, 0.45), 1.2), false)
+	# a luz do abajur: apagado no comeco; no ato 3 aparece aceso, e ninguem acendeu
+	abajur_luz = OmniLight3D.new()
+	abajur_luz.light_color = Color(1.0, 0.7, 0.4)
+	abajur_luz.light_energy = 0.0
+	abajur_luz.omni_range = 2.6
+	abajur_luz.position = Vector3(0.45, 1.45, 0.45)
+	add_child(abajur_luz)
 	interagivel("sofa", "SENTAR", Vector3(0.75, 0.6, 2.2), Vector3(0.7, 0.5, 1.7))
 	rasgo_sofa = Node3D.new()
 	rasgo_sofa.position = Vector3(0.72, 0.5, 2.45)
