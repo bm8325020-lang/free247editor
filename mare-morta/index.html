@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARÉ MORTA — protótipo</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="danger"></div>
+<div id="grain"></div>
+<div id="locker"><div class="slats"></div><div class="hint">Escondido. Não acenda a lanterna. [E] sair · mouse olha pelas frestas</div></div>
+
+<div id="hud">
+  <div id="objective"></div>
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="gauge" style="display:none"></div>
+  <div id="message"></div>
+  <div id="subtitles"></div>
+  <div id="bars">
+    <div id="battery" style="display:none"><span>LANTERNA</span><div class="bar"><div id="battery-fill"></div></div></div>
+    <div id="stamina"><span>FÔLEGO</span><div class="bar"><div id="stamina-fill"></div></div></div>
+    <div id="items"></div>
+  </div>
+  <pre id="debug" style="display:none"></pre>
+</div>
+
+<div id="menu" class="screen show">
+  <div class="panel">
+    <h1>MARÉ MORTA</h1>
+    <p class="tag">Estação BENTOS-4 · 2.300 m · Setor C</p>
+    <p>Algo vive na água da estação. Ele mal enxerga. Ele escuta — e repete o que ouve.</p>
+    <button id="btn-start">Começar</button>
+    <button id="btn-continue" style="display:none">Continuar do checkpoint</button>
+    <div class="controls">
+      <b>WASD</b> mover · <b>Mouse</b> olhar · <b>Shift</b> correr · <b>C/Ctrl</b> agachar<br>
+      <b>E</b> interagir · <b>F</b> lanterna · <b>R</b> rádio · <b>G</b> sinalizador · <b>Esc</b> pausa<br>
+      Use fones de ouvido. O som diz de onde ele vem.
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen">
+  <div class="panel"><h2>Pausado</h2><button id="btn-resume">Voltar</button><p class="small">F3 mostra o estado da criatura (depuração).</p></div>
+</div>
+
+<div id="doc" class="screen">
+  <div class="paper"><h2 id="doc-title"></h2><p id="doc-body"></p><button id="btn-doc">Fechar [E]</button></div>
+</div>
+
+<div id="death" class="screen">
+  <div class="panel"><h1>—</h1><p id="death-text"></p><button id="btn-checkpoint">Voltar ao checkpoint</button><button id="btn-restart">Recomeçar do início</button></div>
+</div>
+
+<div id="win" class="screen">
+  <div class="panel"><h1>EVACUADO</h1><p id="win-text"></p><p class="small">Fim do protótipo.</p><button id="btn-again">Jogar de novo</button></div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
