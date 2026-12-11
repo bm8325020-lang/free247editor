@@ -114,3 +114,22 @@ def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 
                                                roughnessFactor=1.0)
     malha.visual = trimesh.visual.TextureVisuals(uv=uv, material=mat)
     return malha
+
+
+def mapa_gradiente(img, paradas, mistura: float = 0.85):
+    """Recolore uma imagem pelo brilho (gradient map): cada nivel de luz vira uma cor.
+    `paradas` = lista de (brilho 0..1, (r, g, b) 0..255). Serve para tirar o bege de
+    "escultura de catalogo" das criaturas: o escuro (boca, dobras) vira vermelho de
+    carne, o meio vira a cor da pele, o claro vira o brilho da pele.
+    `mistura` = quanto da cor nova entra (o resto guarda um pouco da cor original)."""
+    from PIL import Image
+    a = np.asarray(img.convert("RGB")).astype(np.float32) / 255.0
+    lum = a @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    # estica o contraste para usar a paleta toda
+    lo, hi = np.percentile(lum, 3), np.percentile(lum, 97)
+    lum = np.clip((lum - lo) / max(hi - lo, 1e-3), 0, 1)
+    xs = np.array([p[0] for p in paradas], dtype=np.float32)
+    cs = np.array([p[1] for p in paradas], dtype=np.float32) / 255.0
+    nova = np.stack([np.interp(lum, xs, cs[:, k]) for k in range(3)], -1)
+    out = nova * mistura + a * (1 - mistura)
+    return Image.fromarray(np.clip(out * 255, 0, 255).astype(np.uint8))

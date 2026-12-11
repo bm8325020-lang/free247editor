@@ -172,6 +172,45 @@ func _iniciar() -> void:
 			_estado_pos_ato1()
 			await ato2()
 			await final_parcial("FIM DO ATO 2", "O ATO 3 VEM AÍ  —  A MADRUGADA")
+		"teste-vizinha-tour":
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			luz_geral(false)
+			jog.controle = false
+			jog.lanterna.visible = true
+			casa.moto.visible = true
+			rafa.visible = true
+			rafa.position = casa.rafa_rua.position
+			npc_virar_para(rafa, Vector3(13.6, 0, 9.0), 0.05)
+			casa.porta_viz.rotation_degrees.y = 80.0
+			casa.porta_quarto_viz.rotation_degrees.y = 80.0
+			casa.portao_viz.rotation_degrees.y = -95.0
+			_amb_dentro(false)
+			var vistas := [
+				[Vector3(8.5, 0, 12.5), Vector3(12.6, 1.4, 13.4)],     # rua: Rafa, moto, casas
+				[Vector3(8.0, 0, 15.0), Vector3(12.0, 1.5, 6.0)],      # frente da casa da vizinha
+				[Vector3(12.6, 0, 1.6), Vector3(9.4, 1.4, 2.0)],       # sala: parede de fotos
+				[Vector3(10.4, 0, 3.6), Vector3(12.8, 0.6, 2.5)],      # sala: velas e jornais
+				[Vector3(14.4, 0, 1.6), Vector3(15.2, 1.6, 4.4)],      # cozinha: janela
+				[Vector3(11.0, 0, -4.0), Vector3(9.85, 1.1, -5.55)],   # quarto: ela no canto
+			]
+			for i in vistas.size():
+				casa.vulto_viz.visible = i == 4
+				jog.position = vistas[i][0]
+				await get_tree().physics_frame
+				await jog.virar_para(vistas[i][1], 0.05)
+				await espera(1.5)
+				print("TOUR ", i)
+				await espera(2.0)
+		"teste-vizinha", "teste-vizinha-auto":
+			if _teste.ends_with("auto"):
+				Engine.time_scale = 3.0
+				_auto_toque()
+			hud.preto(1.0)
+			_estado_pos_ato2()
+			await vizinha()
+			await ato3()
+			await forro()
 		"teste-ato3", "teste-ato3-auto":
 			if _teste.ends_with("auto"):
 				Engine.time_scale = 3.0
@@ -286,12 +325,14 @@ func _iniciar() -> void:
 					hud.preto(1.0)
 					await ato1()
 					await ato2()
+					await vizinha()
 					await ato3()
 					await forro()
 				2:
 					hud.preto(1.0)
 					_estado_pos_ato1()
 					await ato2()
+					await vizinha()
 					await ato3()
 					await forro()
 				3:
@@ -903,6 +944,7 @@ func prologo() -> void:
 	await susto_entregador()
 	await ato1()
 	await ato2()
+	await vizinha()
 	await ato3()
 	await forro()
 
@@ -1012,11 +1054,11 @@ func impacto_coisa(jeito: int = -1) -> void:
 	# no susto ela tem que ser VISTA: pele clara, contorno forte e luz dura de baixo
 	PS1.tingir(susto_rosto, Color(0.72, 0.74, 0.66), 0.03)
 	# a Coisa tem textura clara; as criaturas da ia3d ja tem cor de pele escura
-	PS1.parametro(susto_rosto, "escuro", 0.5 if _rosto_ultimo == 0 else 1.7)
+	PS1.parametro(susto_rosto, "escuro", 0.5 if _rosto_ultimo == 0 else 0.6)
 	if _rosto_ultimo != 0:
-		PS1.parametro(susto_rosto, "emissao", 0.3)
-		PS1.parametro(susto_rosto, "contraste", 2.1)
-		PS1.parametro(susto_rosto, "cor", Color(0.78, 0.74, 0.66))
+		PS1.parametro(susto_rosto, "emissao", 0.5)
+		PS1.parametro(susto_rosto, "contraste", 1.35)
+		PS1.parametro(susto_rosto, "cor", Color(1.0, 0.97, 0.95))
 	PS1.parametro(susto_rosto, "borda_cor", Vector3(0.38, 0.44, 0.42))
 	PS1.parametro(susto_rosto, "tremor", 0.03)
 	var luz := OmniLight3D.new()
@@ -1838,6 +1880,243 @@ func _acesas() -> int:
 	return n
 
 
+# ---------------------------------------------------------------- A VIZINHA
+
+var _veio_da_vizinha := false
+
+
+## Entre o Ato 2 e o Ato 3: o Rafa some, a voz dele chama da rua, e a casa da
+## Dona Zuleica, que morava ali em 1973. Ela entrega as fitas 4 e 5.
+func vizinha() -> void:
+	jog.controle = false
+	diretor_ativo = false
+	hud.objetivo("")
+	hud.preto(1.0)
+	_estado_pos_ato2()
+	luz_geral(false)
+	jog.lanterna.visible = false
+	volume(musica, -60.0, 0.5)
+	volume(tensao, -60.0, 0.5)
+	await hud.cartao("A VIZINHA", "MADRUGADA  —  00:52", 2.0)
+	print("VIZINHA")
+	rafa.visible = false
+	jog.position = Vector3(4.25, 0, -3.0)
+	jog.cabeca.position.y = 0.35
+	jog.definir_direcao(0, 60)
+	await espera(0.5)
+	var resp := _player("respiracao", "Sfx", -10)
+	await hud.fade(0.0, 2.5)
+	await fala("VOCÊ", "...Rafa?")
+	await jog.virar_para(Vector3(4.25, 0.3, -5.2), 1.2)
+	var tw := create_tween()
+	tw.tween_property(jog.cabeca, "position:y", Jogador.ALTURA_OLHO, 1.2).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	som("lanterna_click", -4)
+	jog.lanterna.visible = true
+	await espera(0.3)
+	jog.lanterna.visible = false
+	await espera(0.2)
+	som("lanterna_click", -4)
+	jog.lanterna.visible = true
+	resp.stop()
+	resp.queue_free()
+	await fala("", "A lanterna voltou. Fraca. O Rafa não está mais ali.")
+	# a porta da frente bate e a voz dele chama la de fora
+	som3d("batida_porta", Vector3(1.45, 1.0, 4.5), 4)
+	jog.tremer(0.2)
+	_abrir_porta(true)
+	await espera(1.2)
+	await fala("RAFA (lá fora)", "Mano... vem cá fora. Rápido.")
+	hud.controles_visiveis = true
+	jog.controle = true
+	await esperar_chegar(Vector3(1.6, 0, 8.8), 0.9, "Siga a voz do Rafa até o portão")
+	som3d("portao", Vector3(1.7, 1.0, 10.1), 0)
+	await _abrir_portao(true)
+	_amb_dentro(false)
+
+	# 1. a rua: o Rafa parado no meio dela, de costas, olhando a casa da vizinha
+	jog.controle = false
+	casa.moto.visible = true
+	rafa.visible = true
+	rafa.rotation_degrees = Vector3.ZERO
+	rafa.position = casa.rafa_rua.position
+	npc_virar_para(rafa, Vector3(13.6, 0, 9.0), 0.05)
+	anim(rafa, "idle")
+	await esperar_chegar(Vector3(1.7, 0, 11.0), 0.8, "Saia para a rua")
+	jog.controle = false
+	await jog.virar_para(rafa.position + Vector3(0, 1.5, 0), 0.8)
+	await fala("", "Ele está no meio da rua. Parado. De costas, olhando pra casa da vizinha.")
+	await fala("", "A moto do entregador está caída no asfalto. O farol ainda aceso.")
+	som3d("uivo", Vector3(-6.0, 1.0, 20.0), -6)
+	jog.controle = true
+	hud.objetivo("Vá até o Rafa", rafa.position + Vector3(0, 1.0, 0))
+	print("OBJETIVO Vá até o Rafa")
+	if _teste.ends_with("auto"):
+		await _auto_ir(rafa.position, 3.6)
+	while jog.global_position.distance_to(rafa.position) > 4.0:
+		await get_tree().process_frame
+	jog.controle = false
+	hud.objetivo("")
+	# os cachorros calam de uma vez e os postes apagam
+	await jog.virar_para(rafa.position + Vector3(0, 1.5, 0), 0.4)
+	await fala("VOCÊ", "Rafa. Rafa, olha pra mim.")
+	_silencio(true)
+	await espera(1.2)
+	som("pisca", -2, "Susto")
+	var e1: float = casa.luz_poste.light_energy
+	var e2: float = casa.luz_poste2.light_energy
+	casa.luz_poste.light_energy = 0.0
+	casa.luz_poste2.light_energy = 0.0
+	jog.lanterna.visible = false
+	await espera(1.3)
+	rafa.visible = false
+	casa.luz_poste.light_energy = e1
+	casa.luz_poste2.light_energy = e2
+	jog.lanterna.visible = true
+	_silencio(false)
+	som3d("portao", Vector3(13.65, 1.0, 10.1), 2)
+	var twp := create_tween().set_trans(Tween.TRANS_SINE)
+	twp.tween_property(casa.portao_viz, "rotation_degrees:y", -95.0, 1.8)
+	await fala("VOCÊ", "...Rafa?!")
+	await jog.virar_para(Vector3(13.65, 1.0, 10.1), 0.6)
+	await fala("", "O portão da vizinha abriu sozinho. Tem luz de vela lá dentro.")
+	casa.porta_viz.rotation_degrees.y = 180.0 - 35.0
+	jog.controle = true
+	_piscar(casa.luz_poste2, 2.5)
+	await esperar_usar("porta_viz", "Entre na casa da Dona Zuleica", "ENTRAR")
+	jog.controle = false
+	som3d("porta_abre", Vector3(11.45, 1.0, 4.4), -2)
+	var twd := create_tween().set_trans(Tween.TRANS_SINE)
+	twd.tween_property(casa.porta_viz, "rotation_degrees:y", 180.0 - 100.0, 1.0)
+	await twd.finished
+	_amb_dentro(true)
+
+	# 2. a sala da vizinha: velas, fotos de 1973, jornais
+	await fala("VOCÊ", "Dona Zuleica? A porta tava aberta...")
+	await espera(0.8)
+	await fala("", "Ninguém responde. Só o relógio parado e as velas.")
+	volume(tensao, -28.0, 4.0)
+	jog.controle = true
+	await esperar_usar("fotos_viz", "Olhe as fotos na parede", "OLHAR")
+	jog.controle = false
+	await hud.mostrar_imagem(load("res://texturas/foto1973.png"), "1973. A casa do Rafa, do outro lado do muro. Na janela, aquela figura de novo.")
+	await fala("VOCÊ", "Ela guardou tudo. Ela tava aqui.")
+	jog.controle = true
+	await esperar_usar("jornais_viz", "Leia os jornais na mesinha", "LER")
+	jog.controle = false
+	som("clique", -8)
+	await fala("JORNAL (1973)", "PEDRAS CAEM DO NADA SOBRE CASA EM GUARULHOS")
+	await fala("JORNAL (1973)", "FOGO SEM EXPLICAÇÃO. MÓVEIS AMANHECEM CORTADOS. FAMÍLIA NÃO DORME HÁ SEMANAS.")
+	await fala("", "Embaixo, escrito à caneta: \"ele voltou em 84\".")
+	# 3. barulho na cozinha (falso susto) e ela na janela
+	som3d("prato_quebra", Vector3(15.5, 1.0, 2.0), 2)
+	jog.tremer(0.15)
+	await espera(0.6)
+	jog.controle = true
+	await esperar_chegar(Vector3(14.5, 0, 2.0), 0.9, "Veja o que caiu na cozinha")
+	jog.controle = false
+	await fala("", "Uma caneca no chão. Mais nada.")
+	await espera(0.8)
+	jog.controle = true
+	await _relance_janela_viz()
+	await espera(1.5)
+	som3d("sussurro", Vector3(10.2, 1.4, -5.0), 0)
+	await fala("", "Um sussurro. Vem do quarto.")
+	casa.porta_quarto_viz.rotation_degrees.y = 180.0 - 100.0
+	await esperar_chegar(Vector3(12.6, 0, -1.2), 0.8, "Siga o sussurro até o quarto")
+
+	# 4. ela, de pe, virada para o canto
+	jog.controle = false
+	await jog.virar_para(casa.zuleica.global_position + Vector3(0, 1.3, 0), 0.8)
+	await fala("", "Ela está de pé no canto do quarto. De costas. Rezando baixinho.")
+	jog.controle = true
+	await esperar_usar("zuleica", "Chame a Dona Zuleica", "CHAMAR")
+	jog.controle = false
+	await jog.virar_para(casa.zuleica.global_position + Vector3(0, 1.3, 0), 0.5)
+	await fala("VOCÊ", "Dona Zuleica...?")
+	await fala("ZULEICA (de costas)", "Não acende a luz. Ele tá olhando pela janela.")
+	await fala("VOCÊ", "O Rafa sumiu. Eu vi ele na rua e ele... sumiu.")
+	await fala("ZULEICA (de costas)", "Sumiu igual a menina sumia. Em setenta e três.")
+	await fala("ZULEICA (de costas)", "Eu era moça. Morava aqui mesmo, nessa casa. Vi tudo pelo muro.")
+	await fala("ZULEICA (de costas)", "Primeiro foram as pedras no telhado. Depois o dinheiro sumindo da mesa.")
+	await fala("ZULEICA (de costas)", "Depois o fogo. Os móveis amanheciam cortados, e ninguém tinha encostado neles.")
+	await fala("ZULEICA (de costas)", "Veio um moço com um gravador. Gravou tudo. Ninguém acreditou nele.")
+	som3d("rangido", casa.zuleica.global_position, -2)
+	var twz := create_tween().set_trans(Tween.TRANS_SINE)
+	twz.tween_property(casa.zuleica, "rotation_degrees:y", casa.zuleica.rotation_degrees.y - 170.0, 2.2)
+	await twz.finished
+	await fala("ZULEICA", "Em oitenta e quatro ele voltou. O moço deixou duas fitas comigo.")
+	await fala("ZULEICA", "Disse que um dia alguém daquela casa ia precisar.")
+	som("clique", -6)
+	await hud.cartao("FITAS 4 E 5", "12/05/1973  —  1984", 1.5)
+	await fala("ZULEICA", "Ouve no gravador. E não deixa nenhuma luz apagada naquela casa até o sol nascer.")
+	await fala("ZULEICA", "Agora vai. Ele não gosta que eu fale dele.")
+	jog.controle = true
+	hud.objetivo("Volte para a casa do Rafa", Vector3(1.7, 1.0, 10.6))
+
+	# 5. as velas apagam no caminho: o susto forte da vizinha
+	if _teste.ends_with("auto"):
+		await _auto_ir(Vector3(12.3, 0, 1.4), 0.0)
+	while _zona(jog.global_position) == "quarto_viz":
+		await get_tree().process_frame
+	jog.controle = false
+	casa.velas.clear()
+	var tv := create_tween().set_parallel(true)
+	for v in casa.velas_todas():
+		tv.tween_property(v, "light_energy", 0.0, 0.25)
+	som("apagar", -6)
+	await espera(1.6)
+	await impacto_coisa()
+	casa.zuleica.visible = false
+	casa.interagiveis["zuleica"].set_meta("ativo", false)
+	await espera(1.5)
+	await fala("", "As velas apagaram. Do quarto, nenhum som. Nem reza, nem respiração.")
+	jog.controle = true
+	hud.controles_visiveis = true
+
+	# 6. de volta: o entregador de novo no portao, de costas
+	entregador.visible = true
+	entregador.rotation_degrees.y = 0
+	entregador.position = Vector3(1.7, 0, 11.6)
+	await esperar_chegar(Vector3(8.0, 0, 13.0), 2.0, "Volte para a casa do Rafa")
+	if _teste.ends_with("auto"):
+		await _auto_ir(entregador.position, 4.5)
+	while jog.global_position.distance_to(entregador.position) > 5.0:
+		await get_tree().process_frame
+	som("pisca", -4)
+	_piscar(casa.luz_poste, 0.8)
+	await espera(0.35)
+	entregador.visible = false
+	casa.moto.visible = false
+	await esperar_chegar(Vector3(1.45, 0, 3.4), 0.9, "Entre em casa")
+	jog.controle = false
+	som3d("porta_fecha", Vector3(1.45, 1.0, 4.5), -2)
+	await _abrir_porta(false)
+	await _abrir_portao(false)
+	_amb_dentro(true)
+	_veio_da_vizinha = true
+	print("FIM VIZINHA")
+
+
+## A Coisa olhando pela janela da cozinha da vizinha; some quando e vista.
+func _relance_janela_viz() -> void:
+	casa.vulto_viz.visible = true
+	var alvo: Vector3 = casa.vulto_viz.global_position + Vector3(0, 1.7, 0)
+	var t := 0.0
+	var visto := 0.0
+	while t < 10.0 and visto < 0.5:
+		t += get_process_delta_time()
+		if jog.vendo(alvo, 20.0, false):
+			visto += get_process_delta_time()
+		await get_tree().process_frame
+	som3d("recuo", alvo, 0)
+	var tw := create_tween()
+	tw.tween_property(casa.vulto_viz, "position:z", casa.vulto_viz.position.z + 1.5, 0.12).set_trans(Tween.TRANS_EXPO)
+	await tw.finished
+	casa.vulto_viz.visible = false
+	print("RELANCE VIZINHA")
+
+
 ## Ato 3 — "O forro" (parte 1): o Rafa sumiu, fitas 4 e 5, acender a casa inteira
 ## enquanto a Coisa caca, o Rafa no guarda-roupa, e o alcapao que abre.
 func ato3() -> void:
@@ -1855,6 +2134,26 @@ func ato3() -> void:
 	volume(tensao, -60.0, 0.5)
 	await hud.cartao("ATO 3", "O FORRO  —  01:37", 2.0)
 	rafa.visible = false
+	if _veio_da_vizinha:
+		jog.position = Vector3(1.6, 0, 3.0)
+		jog.definir_direcao(-30, -5)
+		jog.lanterna.visible = true
+		await hud.fade(0.0, 2.0)
+		await fala("VOCÊ", "O gravador. Tá no quarto do Rafa.")
+		hud.controles_visiveis = true
+		jog.controle = true
+	else:
+		await _ato3_acordar()
+	if not _veio_da_vizinha:
+		await esperar_usar("fitas45", "Pegue as fitas no chão", "PEGAR")
+		casa.fitas45.visible = false
+		som("clique", -6)
+		await hud.cartao("FITAS 4 E 5", "12/05/1973  —  1984", 1.5)
+	await _ato3_fitas()
+
+
+## Ato 3 sem passar pela vizinha (testes antigos): acorda no corredor, fitas no chao.
+func _ato3_acordar() -> void:
 	jog.position = Vector3(4.25, 0, -3.0)
 	jog.cabeca.position.y = 0.35
 	jog.definir_direcao(0, 60)
@@ -1881,11 +2180,9 @@ func ato3() -> void:
 	hud.controles_visiveis = true
 	jog.controle = true
 
-	# 1. fitas 4 e 5
-	await esperar_usar("fitas45", "Pegue as fitas no chão", "PEGAR")
-	casa.fitas45.visible = false
-	som("clique", -6)
-	await hud.cartao("FITAS 4 E 5", "12/05/1973  —  1984", 1.5)
+
+## Ato 3, depois das fitas na mao: ouvir, acender a casa, o alcapao.
+func _ato3_fitas() -> void:
 	await esperar_usar("gravador", "Ouça as fitas no gravador do quarto", "OUVIR")
 	jog.controle = false
 	await jog.virar_para(Vector3(2.17, 0.8, -0.3), 0.6)
@@ -2837,12 +3134,23 @@ const _PORTAS := {
 	"corredor|banheiro": [Vector3(4.2, 0, -4.6), Vector3(3.0, 0, -4.6)],
 	"corredor|fundos": [Vector3(4.25, 0, -5.4), Vector3(4.25, 0, -6.5)],
 	"fundos|quintal": [Vector3(5.6, 0, -6.5), Vector3(6.2, 0, -5.3)],
+	"rua|frente_viz": [Vector3(13.65, 0, 11.0), Vector3(13.65, 0, 9.3)],
+	"frente_viz|sala_viz": [Vector3(11.45, 0, 5.3), Vector3(11.45, 0, 3.6)],
+	"sala_viz|cozinha_viz": [Vector3(12.9, 0, 1.5), Vector3(13.9, 0, 1.5)],
+	"sala_viz|quarto_viz": [Vector3(12.6, 0, 0.8), Vector3(12.6, 0, -0.9)],
+	"cozinha_viz|costura_viz": [Vector3(14.2, 0, 0.8), Vector3(14.2, 0, -0.9)],
 }
 
 
 func _zona(p: Vector3) -> String:
 	if p.z > 10.1:
 		return "rua"
+	if p.x > 9.3:   # terreno da Dona Zuleica
+		if p.z > 4.4:
+			return "frente_viz"
+		if p.z >= 0.0:
+			return "sala_viz" if p.x < 13.4 else "cozinha_viz"
+		return "quarto_viz" if p.x < 13.4 else "costura_viz"
 	if p.z > 4.5:
 		return "frente"
 	if p.z >= 0.0:
