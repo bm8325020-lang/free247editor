@@ -2,6 +2,19 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 9: preparação para a Play Store (ícone, vibração, versão)
+
+- **Bug corrigido: a vibração do jumpscare não funcionava no celular.** Faltava a permissão de vibrar no export do Android, e o jogo pedia para vibrar sem poder. Conferi que a permissão está no APK novo.
+- **Ícone novo do app:** a Coisa parada na porta do corredor aceso, com os olhos brilhando e "73" em vermelho. A captura vem do próprio jogo, e os olhos continuam visíveis no tamanho pequeno da tela inicial. O ícone antigo era o rosto do esqueleto, ilegível pequeno.
+  - Também fiz as versões do ícone adaptativo do Android (corte redondo) e do ícone monocromático do Android 13. Antes, quem usa ícones com tema via o logo do Godot.
+  - O gerador fica em `ferramentas/gerar_icone.py`, e a cena em `--teste-icone`.
+- **Versão 0.9** (código 2), para o celular aceitar instalar por cima da anterior.
+
+**Decisões que são suas antes de subir na Play Store (eu não decidi por você):**
+- **Nome do pacote:** hoje é `com.caso73.prototipo`. Depois do primeiro envio à Play Store ele **nunca mais muda**. Sugiro algo como `com.seunome.caso73`.
+- **Chave de assinatura (upload key):** não criei, porque ela é sua e precisa ficar guardada fora deste servidor temporário. Se você perder a chave, perde o controle das atualizações. A Play Store também exige o formato AAB, que pede o "Android build template" do Godot. Isso fica para uma sessão com você acordado.
+- **Exigência de API da Play Store:** não verifiquei se o Godot 4.8 já atende ao nível mínimo de API que o Google exige hoje. Preciso conferir antes do envio.
+
 ## Rodada 8: 5 recortes de jornal de 1973 (colecionáveis)
 
 - **Na caçada do Ato 3, há 5 recortes de jornal no chão** (sala, cozinha, corredor, quarto e quintal). Olhe para um deles e aparece "LER RECORTE".

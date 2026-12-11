@@ -216,6 +216,26 @@ func _iniciar() -> void:
 			print("FIM CACA")
 		"teste-ato3-tour":
 			await _teste_ato3_tour()
+		"teste-icone":
+			# cena para o icone do app: a Coisa na porta do corredor aceso
+			hud.preto(0.0)
+			hud.controles_visiveis = false
+			_estado_pos_ato2()
+			jog.controle = false
+			for c in COMODOS:
+				luz_acesa[c] = false
+			luz_geral(false)
+			casa.luz_corredor.light_energy = 0.9
+			jog.lanterna.visible = false
+			_soltar_coisa(Vector3(4.25, 0, -1.0))
+			caca_ativa = false
+			for z in [1.6, 0.9]:
+				jog.position = Vector3(4.25, 0, z)
+				await get_tree().physics_frame
+				await jog.virar_para(Vector3(4.25, 1.75, -1.0), 0.05)
+				await espera(1.5)
+				print("TOUR ", z)
+				await espera(2.0)
 		"teste-ato2-tour":
 			await _teste_ato2_tour()
 		"teste-auto":
