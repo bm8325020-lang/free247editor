@@ -2,7 +2,22 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
-## Rodada 11: IA 3D mais realista e pia nova no jogo
+## Rodada 12: sustos de verdade, monstros novos e a pia antiga de volta
+
+- **A pia do Hunyuan saiu.** Voltou a pia anterior (TripoSR, sem restrição de país). Nunca geramos pia no Tripo; os créditos de lá acabaram.
+- **Respiração repetitiva corrigida:** o som não fica mais em loop depois do susto do motoboy. Agora é uma respiração só, de 14 s, que vai de pânico a calma e some.
+- **Três jeitos de susto, sorteados sem repetir:**
+  - direto, colado na cara;
+  - a luz pisca, ela aparece no escuro e, quando a luz volta, está em cima de você;
+  - você ouve a respiração atrás de você, a câmera vira sozinha e ela está lá.
+  - Nos três, o som ambiente corta antes do grito. Há três gritos novos, mais sujos e graves, e depois do susto fica um zumbido grave no lugar do apito agudo.
+- **O susto não fica mais escuro:** a criatura ganha luz própria e contorno claro, e dá para ver o corpo inteiro.
+- **Monstros novos gerados pela nossa IA 3D (ia3d):** "boca", "sorriso" e "esqueleto". O susto sorteia uma criatura diferente da última. Medi a parede com um raio, e a criatura não atravessa mais.
+- **Susto novo, "espia":** a Coisa fica espiando da porta da cozinha. Se você olhar pra ela, ela recua rápido para o escuro.
+- **Fraco ainda:** o monstro "esqueleto", quando aparece atrás de você colado na parede, enche a tela e fica azulado. Os modelos da IA são borrados; o Tripo faria melhor, mas não tem crédito.
+- Os bugs das suas capturas estão anotados em `BUGS.md` e ainda não foram corrigidos. A casa maior também fica para depois.
+
+## Rodada 11: IA 3D mais realista (a pia dessa rodada foi removida na 12)
 - **IA 3D (ia3d/):** motor novo Hunyuan3D-2mini rodando na CPU em ~2,5 min, gerador de imagem SDXL-Turbo e escolha automática da melhor imagem. Detalhes em `ia3d/documentation/README.md`.
 - **Pia da cozinha:** o gabinete agora é o do motor novo, com portas, puxadores e pés. O tampo de inox, a cuba e a torneira que abre continuam feitos no jogo.
 - **Licença (importante):** modelos do Hunyuan3D não podem ser usados nem mostrados na União Europeia, no Reino Unido e na Coreia do Sul. Com essa pia no jogo, esses países têm que ficar de fora na Play Store. A alternativa é voltar à pia antiga (TripoSR, sem restrição).

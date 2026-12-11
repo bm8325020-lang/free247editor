@@ -11,7 +11,9 @@ uniform float escuro = 0.26;   // quanto da textura aparece
 uniform float tremor = 0.012;  // metros (antes da escala do modelo)
 uniform vec3 borda_cor = vec3(0.16, 0.17, 0.19);  // luz de contorno (mais forte no susto)
 
+uniform bool cor_vertice = false;
 varying vec2 uv_v;
+varying vec4 cor_v;
 
 void vertex() {
 	float f = sin(TIME * 9.0 + VERTEX.y * 31.0 + VERTEX.x * 17.0)
@@ -26,6 +28,7 @@ void vertex() {
 	}
 	POSITION = clip;
 	uv_v = UV;
+	cor_v = COLOR;
 }
 
 void fragment() {
@@ -34,6 +37,9 @@ void fragment() {
 		discard;
 	}
 	float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	if (cor_vertice) {
+		c.rgb *= pow(cor_v.rgb, vec3(2.2));
+	}
 	vec3 base = c.rgb * cor.rgb * escuro;
 	ALBEDO = base + borda_cor * borda;
 	EMISSION = c.rgb * cor.rgb * emissao;

@@ -46,7 +46,8 @@ static func liso(cor: Color, emissao: float = 0.0) -> ShaderMaterial:
 
 
 ## Modelos do Tripo cuja frente aponta para +x (os outros apontam para +z).
-const FRENTE_X := ["rafa", "rafa_anim", "entregador", "coisa", "coisa2", "tv", "telefone"]
+const FRENTE_X := ["rafa", "rafa_anim", "entregador", "coisa", "coisa2", "tv", "telefone",
+	"criatura_esqueleto", "criatura_rastejante", "criatura_sorriso", "criatura_boca"]   # saidas do TripoSR (ia3d)
 
 
 ## Carrega um modelo GLB do Tripo, troca os materiais pelo shader PS1
@@ -59,7 +60,10 @@ static func modelo(caminho: String, altura: float) -> Node3D:
 	raiz.add_child(interno)
 	if caminho.get_file().get_basename() in FRENTE_X:
 		interno.rotation_degrees.y = -90
-	var e_coisa := caminho.get_file().get_basename().begins_with("coisa")
+
+	var nome := caminho.get_file().get_basename()
+	# criaturas geradas pela nossa IA 3D (ia3d) usam o mesmo shader da Coisa
+	var e_coisa := nome.begins_with("coisa") or nome.begins_with("criatura")
 	for mi in _malhas(raiz):
 		var malha: Mesh = mi.mesh
 		for i in malha.get_surface_count():
@@ -82,7 +86,7 @@ static func modelo(caminho: String, altura: float) -> Node3D:
 		var s := altura / caixa.size.y
 		interno.scale = Vector3.ONE * s
 		interno.position *= s
-	if e_coisa:
+	if nome in ["coisa", "coisa2"]:   # olhos medidos na malha da Coisa
 		_olhos(raiz, altura)
 	return raiz
 

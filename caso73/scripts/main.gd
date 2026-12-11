@@ -13,6 +13,9 @@ var hud: CanvasLayer
 var rafa: Node3D
 var entregador: Node3D
 var susto_rosto: Node3D
+var susto_rostos: Array[Node3D] = []
+var _rosto_ultimo := 0
+var _rosto_forcado := -1   # so nos testes
 var coisa_tv: Node3D
 var chuveiro: AudioStreamPlayer3D
 var diretor_ativo := false
@@ -103,6 +106,21 @@ func _iniciar() -> void:
 			await espera(2.5)
 			print("TOUR 2")
 			await espera(2.0)
+		"teste-espia":
+			# fica olhando cada vao de porta com a Coisa la
+			hud.preto(0.0)
+			var vistas := [[Vector3(4.25, 0, -3.6), Vector3(3.3, 1.6, -1.45)],
+				[Vector3(2.0, 0, 3.4), Vector3(5.2, 1.6, 3.22)], [Vector3(2.4, 0, 2.6), Vector3(3.62, 1.6, -0.2)]]
+			_espia_teste = true
+			for k in 3:
+				jog.position = vistas[k][0]
+				await jog.virar_para(vistas[k][1], 0.01)
+				_espiar(k)
+				await espera(0.3)
+				print("TOUR ", k)
+				await espera(3.0)
+				_espia.visible = false
+			print("FIM ESPIA")
 		"teste-sustos":
 			# os 3 jeitos do susto forte, com captura no meio de cada um
 			hud.preto(0.0)
@@ -110,6 +128,7 @@ func _iniciar() -> void:
 			jog.definir_direcao(0)
 			_susto_congela = 3.5
 			for k in 3:
+				_rosto_forcado = k + 1
 				await impacto_coisa(k)
 				await espera(0.5)
 				hud.preto(0.0)
@@ -407,9 +426,14 @@ func _personagens() -> void:
 	entregador = casa.modelo("entregador", "res://modelos/entregador.glb", 1.78, Vector3(1.7, 0, 11.2), 180)
 	entregador.visible = false
 	# rosto do susto: a Coisa bem perto da camera (fica escondida)
-	susto_rosto = PS1.modelo(casa.COISA, 2.0) if ResourceLoader.exists(casa.COISA) else Node3D.new()
-	susto_rosto.visible = false
-	jog.camera.add_child(susto_rosto)
+	# varias criaturas: cada susto forte sorteia uma (a Coisa e as geradas pela ia3d)
+	for c in [casa.COISA, "res://modelos/criatura_boca.glb", "res://modelos/criatura_sorriso.glb",
+			"res://modelos/criatura_esqueleto.glb"]:
+		var r: Node3D = PS1.modelo(c, 2.0) if ResourceLoader.exists(c) else Node3D.new()
+		r.visible = false
+		jog.camera.add_child(r)
+		susto_rostos.append(r)
+	susto_rosto = susto_rostos[0]
 	# a Coisa que aparece na imagem da TV (atras do sofa)
 	coisa_tv = casa.modelo("coisa_tv", casa.COISA, 2.25, Vector3(0.25, 0, 2.3), 90)
 	PS1.tingir(coisa_tv, Color(0.5, 0.5, 0.52))
@@ -962,17 +986,30 @@ func impacto_coisa(jeito: int = -1) -> void:
 		var op := [0, 1, 2].filter(func(j: int) -> bool: return j != _susto_ultimo)
 		jeito = op[randi() % op.size()]
 	_susto_ultimo = jeito
-	print("SUSTO ", jeito)
+	# criatura diferente da ultima
+	var k := randi() % susto_rostos.size()
+	if k == _rosto_ultimo:
+		k = (k + 1) % susto_rostos.size()
+	if _rosto_forcado >= 0:
+		k = _rosto_forcado
+	_rosto_ultimo = k
+	susto_rosto = susto_rostos[k]
+	# as criaturas da ia3d sao corcundas e de bracos abertos: ficam um pouco mais longe
+	var perto := Vector3(0, -1.72, -0.78) if k == 0 else Vector3(0, -1.45, -2.0)
+	print("SUSTO ", jeito, " criatura ", k)
 	_silencio(true)
 	# no susto ela tem que ser VISTA: pele clara, contorno forte e luz dura de baixo
 	PS1.tingir(susto_rosto, Color(0.72, 0.74, 0.66), 0.03)
-	PS1.parametro(susto_rosto, "escuro", 0.5)
+	# a Coisa tem textura clara; as criaturas da ia3d ja tem cor de pele escura
+	PS1.parametro(susto_rosto, "escuro", 0.5 if _rosto_ultimo == 0 else 1.7)
+	if _rosto_ultimo != 0:
+		PS1.parametro(susto_rosto, "emissao", 0.25)
 	PS1.parametro(susto_rosto, "borda_cor", Vector3(0.38, 0.44, 0.42))
 	PS1.parametro(susto_rosto, "tremor", 0.03)
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(0.85, 0.95, 0.85)
 	luz.light_energy = 1.7
-	luz.omni_range = 2.5
+	luz.omni_range = 3.5
 	luz.position = Vector3(0.15, -0.75, -0.15)
 	jog.camera.add_child(luz)
 	match jeito:
@@ -1010,7 +1047,16 @@ func impacto_coisa(jeito: int = -1) -> void:
 	jog.tremer(1.8)
 	Input.vibrate_handheld(800)
 	var tw := create_tween()
-	tw.tween_property(susto_rosto, "position", Vector3(0, -1.72, -0.78), 0.1).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	if k != 0:
+		# nao deixar a criatura atravessar a parede: encosta antes dela
+		var cam: Camera3D = jog.camera
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position - cam.global_transform.basis.z * 3.0)
+		q.exclude = [jog.get_rid()]
+		var hit: Dictionary = cam.get_world_3d().direct_space_state.intersect_ray(q)
+		if hit:
+			var d: float = cam.global_position.distance_to(hit.position)
+			perto.z = -clampf(d - 1.0, 0.8, 2.0)
+	tw.tween_property(susto_rosto, "position", perto, 0.1).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	var fov: float = jog.camera.fov
 	jog.camera.fov = fov - 16
 	var t := 0.0
@@ -2580,7 +2626,8 @@ func diretor() -> void:
 
 const _EVENTOS := ["batida_parede", "passos_forro", "pisca", "rangido", "tv_chiado", "telefone",
 	"sussurro_lado", "porta_bate", "prato_cai", "passos_atras", "relance_corredor", "cadeira",
-	"uivo", "respiracao_nuca", "falso", "quadro_torto", "torneira", "chuveiro_liga", "pedra"]
+	"uivo", "respiracao_nuca", "falso", "quadro_torto", "torneira", "chuveiro_liga", "pedra",
+	"espia"]
 
 
 func _sortear_evento() -> String:
@@ -2633,6 +2680,8 @@ func _evento(ev: String) -> void:
 			som3d("passos_atras", atras + Vector3(0, -1.2, 0), 0)
 		"relance_corredor":
 			await _relance_corredor()
+		"espia":
+			await _espiar()
 		"cadeira":
 			som3d("cadeira", Vector3(7.0, 0.4, 2.5), 2)
 		"uivo":
@@ -2666,6 +2715,60 @@ func _evento(ev: String) -> void:
 
 
 ## Relance: a silhueta aparece no fim do corredor por um instante; some quando voce olha.
+## A Coisa espiando pelo batente de uma porta, com so um pedaco do corpo a mostra.
+## Fica parada te olhando; quando voce repara nela, ela se esconde num zas.
+## Se voce nunca olhar, ela vai embora sozinha (e voce nem fica sabendo).
+## Cada ponto: [posicao do corpo (atras da parede), giro y, ponto da cabeca no vao]
+const _ESPIAS := [
+	[Vector3(5.32, 0, 3.0), -90.0, Vector3(5.2, 1.85, 3.22)],       # porta da cozinha, vista da sala
+	# TODO: mais pontos quando a casa crescer (as portas do corredor ficam fechadas)
+]
+var _espia: Node3D
+var _espia_teste := false   # so no teste: ela nao se esconde (para a captura)
+
+
+func _espiar(ponto: int = -1) -> void:
+	if _espia == null:
+		_espia = casa.modelo("coisa_espia", casa.COISA, 2.15, Vector3.ZERO, 0)
+		PS1.tingir(_espia, Color(0.6, 0.6, 0.58), 0.02)
+		PS1.parametro(_espia, "escuro", 0.4)
+		PS1.parametro(_espia, "borda_cor", Vector3(0.3, 0.34, 0.33))
+	var op: Array = []
+	for i in _ESPIAS.size():
+		var cab: Vector3 = _ESPIAS[i][2]
+		var d := jog.global_position.distance_to(Vector3(cab.x, 0, cab.z))
+		# longe o bastante para nao esbarrar, perto o bastante para ver; e fora da vista agora
+		if (ponto < 0 and d > 2.0 and d < 9.0 and not jog.vendo(cab, 40.0)) or i == ponto:
+			op.append(i)
+	if op.is_empty():
+		return
+	var e: Array = _ESPIAS[op[randi() % op.size()]]
+	_espia.position = e[0]
+	_espia.rotation_degrees = Vector3(0, e[1], 6.0)   # cabeca levemente inclinada
+	_espia.visible = true
+	print("ESPIA ", e[0])
+	var visto := 0.0
+	var t := 0.0
+	while t < 9.0:
+		var dt := get_process_delta_time()
+		t += dt
+		if jog.vendo(e[2], 16.0):
+			visto += dt
+			if visto > 0.45 and not _espia_teste:
+				break
+		await get_tree().process_frame
+	if visto > 0.45 and not _espia_teste:
+		# ela se esconde num zas
+		som3d("recuo", e[2], 2.0)
+		jog.tremer(0.25)
+		var fora: Vector3 = e[0] - Basis(Vector3.UP, deg_to_rad(e[1])) * Vector3(0, 0, 0.6)
+		var tw := create_tween()
+		tw.tween_property(_espia, "position", fora, 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		await tw.finished
+		print("ESPIA VISTA")
+	_espia.visible = false
+
+
 func _relance_corredor() -> void:
 	var v: Node3D = casa.vulto_corredor
 	if v.visible:
