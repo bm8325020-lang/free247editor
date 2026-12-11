@@ -1,0 +1,54 @@
+# IA 3D: geração de modelos 3D com modelos abertos, na nossa máquina
+
+Texto em português → modelo 3D GLB. Não usa API de terceiros e não gasta créditos.
+
+## Como usar
+
+```bash
+cd ia3d
+python3 -m venv .venv && . .venv/bin/activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install diffusers transformers accelerate trimesh huggingface_hub rembg onnxruntime omegaconf einops pillow scikit-image fast-simplification
+
+python -m frontend.interface "cadeira de madeira velha" --estilo ps1 --faces 4000   # linha de comando
+python -m frontend.interface --historico
+python -m backend.server        # interface web em http://localhost:8730
+```
+
+Na primeira geração ele baixa uns 4 GB de modelos. Depois disso, cada geração leva uns **50 segundos em CPU** (4 núcleos), e o processo usa até ~11 GB de RAM.
+
+## Como funciona
+
+1. `backend/prompt_parser.py`: interpreta o texto em português (categoria, altura, estilo) e monta o pedido em inglês, que o modelo de imagem entende melhor. Roda local, sem API. As palavras fora do dicionário passam como estão e aparecem na interface como "sem tradução".
+2. `engines/texto_imagem`: texto → imagem de referência (SD-Turbo, 1 passo).
+3. Remoção de fundo (rembg) e enquadramento.
+4. `engines/triposr`: imagem → malha 3D com cor por vértice (TripoSR, MIT). Duas mudanças no código original: o `torchmcubes` foi trocado pelo scikit-image, que não precisa compilar, e os pesos são convertidos para o transformers 5.
+5. `processing/`: conserto de malha (`mesh_repair`), redução de polígonos com a cor preservada e níveis de detalhe (`optimization`), orientação Y para cima, escala em metros e paleta PS1 (`texture`), miniatura sem GPU (`preview`).
+6. `backend/generation_manager.py`: fila (uma geração por vez) e registro de tudo em `database/geracoes.db`. A saída fica em `exports/NNNNN/`: `modelo.glb`, `referencia.png`, `objeto.png`, `miniatura.png`.
+
+## Motores
+
+| Motor | Licença | Roda aqui? |
+|---|---|---|
+| TripoSR | MIT | Sim, em CPU |
+| TRELLIS | MIT, mas depende do nvdiffrast (licença da NVIDIA só para pesquisa) | Não, precisa de GPU (~16 GB). Fase 2, no Kaggle |
+| TRELLIS.2 | MIT, com a mesma dependência | Não, precisa de GPU (relatos de 24 GB). Fase 2 |
+| Hunyuan3D 2.1 | Tencent Hunyuan Community License (licença própria) | Não, precisa de GPU. Fase 2 |
+
+O texto → imagem usa o **SD-Turbo**, e a licença dele ainda está **a verificar**: o repositório já teve licença só não comercial, e a Stability hoje fala em Community License (grátis abaixo de US$ 1 mi/ano). Conferir antes de usar qualquer modelo gerado num produto vendido.
+
+## MVP 0.1: critérios
+
+- [x] Gerar um objeto a partir de texto
+- [x] Exportar um GLB válido (o arquivo é reaberto pelo trimesh e carregado no visualizador web)
+- [x] Visualizar o modelo em 3D (interface web com model-viewer)
+- [x] Gerar sem comprar créditos (tudo local, em CPU)
+- [x] Registrar os resultados (SQLite: texto, interpretação, motor, tempo, faces, arquivos, erro)
+- [x] Testar três categorias: móvel (cadeira), criatura (monstro) e objeto (abajur)
+
+## Limites honestos
+
+- A qualidade é bem menor que a do Tripo pago. Partes finas (braços, dedos, pernas de cadeira) somem ou engrossam, e a parte de trás do objeto é inventada, porque o modelo só vê uma imagem.
+- Ainda não há textura UV, só cor por vértice. Para o visual PS1 do CASO 73 isso combina, mas não serve para close.
+- Às vezes o modelo de imagem põe coisas junto do objeto, como a mesa do abajur, e elas viram malha.
+- Não existe treino próprio: são modelos abertos rodando no nosso código e na nossa máquina.

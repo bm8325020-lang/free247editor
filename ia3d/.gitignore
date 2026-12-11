@@ -1,3 +1,7 @@
 .venv/
 *.log
-saidas/
+exports/*
+!exports/.gitkeep
+database/*
+!database/.gitkeep
+__pycache__/

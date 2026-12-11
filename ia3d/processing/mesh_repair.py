@@ -1,0 +1,18 @@
+"""Conserto de malha: junta vertices, tira faces quebradas e pedacos soltos, acerta normais."""
+import trimesh
+
+
+def consertar(malha: trimesh.Trimesh, fracao_min: float = 0.10) -> trimesh.Trimesh:
+    malha.merge_vertices()
+    malha.update_faces(malha.nondegenerate_faces())
+    malha.update_faces(malha.unique_faces())
+    malha.remove_unreferenced_vertices()
+    # pedacos soltos pequenos (poeira do marching cubes)
+    partes = malha.split(only_watertight=False)
+    if len(partes) > 1:
+        maior = max(len(p.faces) for p in partes)
+        partes = [p for p in partes if len(p.faces) >= maior * fracao_min]
+        malha = trimesh.util.concatenate(partes)
+    trimesh.repair.fix_normals(malha)
+    trimesh.repair.fill_holes(malha)
+    return malha

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IA 3D</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+  :root { color-scheme: dark; --fundo:#141416; --cartao:#1e1e22; --borda:#2e2e34; --texto:#e8e6e1; --fraco:#9a978f; --acento:#c8402e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--fundo); color:var(--texto); }
+  header { padding:16px 20px; border-bottom:1px solid var(--borda); }
+  h1 { margin:0; font-size:18px; }
+  main { display:grid; grid-template-columns: 340px 1fr; gap:16px; padding:16px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  form, .lista { background:var(--cartao); border:1px solid var(--borda); border-radius:10px; padding:14px; }
+  textarea, select, input { width:100%; background:#111; color:var(--texto); border:1px solid var(--borda); border-radius:6px; padding:8px; font:inherit; }
+  label { display:block; margin:10px 0 4px; color:var(--fraco); font-size:13px; }
+  button { margin-top:12px; width:100%; padding:10px; border:0; border-radius:6px; background:var(--acento); color:#fff; font-weight:600; cursor:pointer; }
+  model-viewer { width:100%; height:460px; background:#0c0c0e; border-radius:10px; border:1px solid var(--borda); }
+  .item { display:flex; gap:10px; padding:8px; border-radius:8px; cursor:pointer; align-items:center; }
+  .item:hover, .item.ativo { background:#26262b; }
+  .item img { width:56px; height:56px; border-radius:6px; background:#0c0c0e; object-fit:cover; }
+  .meta { color:var(--fraco); font-size:12px; }
+  .erro { color:#e0806f; }
+  a { color:#e8a08f; }
+</style>
+</head>
+<body>
+<header><h1>IA 3D <span class="meta">— geração local, modelos abertos</span></h1></header>
+<main>
+  <div>
+    <form id="f">
+      <label for="texto">Descreva o objeto</label>
+      <textarea id="texto" rows="3" required placeholder="ex.: cadeira de madeira velha"></textarea>
+      <label for="estilo">Estilo</label>
+      <select id="estilo"><option value="realista">Realista</option><option value="ps1">PS1 (paleta reduzida)</option><option value="cartoon">Cartoon</option></select>
+      <label for="motor">Motor</label>
+      <select id="motor">
+        <option value="triposr">TripoSR (CPU, MIT)</option>
+        <option value="trellis">TRELLIS (precisa GPU)</option>
+        <option value="trellis2">TRELLIS.2 (precisa GPU)</option>
+        <option value="hunyuan3d">Hunyuan3D 2.1 (precisa GPU)</option>
+      </select>
+      <label for="faces">Máximo de faces</label>
+      <input id="faces" type="number" value="6000" min="200" max="100000" step="100">
+      <button>Gerar</button>
+    </form>
+    <div class="lista" style="margin-top:16px"><div id="lista"></div></div>
+  </div>
+  <div>
+    <model-viewer id="mv" camera-controls auto-rotate shadow-intensity="1" exposure="1.1"></model-viewer>
+    <p id="info" class="meta"></p>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let ativo = null;
+$('#f').onsubmit = async e => {
+  e.preventDefault();
+  const corpo = { texto: $('#texto').value, estilo: $('#estilo').value, motor: $('#motor').value, faces: +$('#faces').value };
+  const r = await fetch('/api/gerar', { method: 'POST', body: JSON.stringify(corpo) });
+  const j = await r.json();
+  ativo = j.id; atualizar();
+};
+function mostrar(g) {
+  ativo = g.id;
+  if (g.arquivo) $('#mv').src = '/' + g.arquivo;
+  const spec = JSON.parse(g.spec || '{}');
+  $('#info').innerHTML = `#${g.id} — ${g.texto} · ${g.status}` + (g.segundos ? ` · ${g.segundos}s` : '') +
+    (g.faces ? ` · ${g.faces} faces` : '') + (g.arquivo ? ` · <a href="/${g.arquivo}" download>baixar GLB</a>` : '') +
+    (g.imagem ? ` · <a href="/${g.imagem}" target="_blank">imagem de referência</a>` : '') +
+    (spec.palavras_sem_traducao && spec.palavras_sem_traducao.length ? `<br>Palavras sem tradução: ${spec.palavras_sem_traducao.join(', ')}` : '') +
+    (g.erro ? `<br><span class="erro">${g.erro}</span>` : '');
+  desenhar(ultimas);
+}
+let ultimas = [];
+function desenhar(gs) {
+  const l = $('#lista'); l.replaceChildren();
+  for (const g of gs) {
+    const d = document.createElement('div'); d.className = 'item' + (g.id === ativo ? ' ativo' : '');
+    const img = document.createElement('img'); if (g.miniatura) img.src = '/' + g.miniatura; img.alt = '';
+    const t = document.createElement('div');
+    t.innerHTML = `<div></div><div class="meta"></div>`;
+    t.children[0].textContent = g.texto;
+    t.children[1].textContent = `#${g.id} · ${g.motor} · ${g.status}` + (g.segundos ? ` · ${g.segundos}s` : '');
+    if (g.status === 'erro') t.children[1].classList.add('erro');
+    d.append(img, t); d.onclick = () => mostrar(g); l.append(d);
+  }
+}
+async function atualizar() {
+  ultimas = await (await fetch('/api/geracoes')).json();
+  desenhar(ultimas);
+  const g = ultimas.find(x => x.id === ativo);
+  if (g) mostrar(g);
+}
+atualizar(); setInterval(atualizar, 3000);
+</script>
+</body>
+</html>
