@@ -28,6 +28,7 @@ from processing import imagem, mesh_repair, optimization, preview, texture
 T0 = time.time()
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 NEGATIVO = ("cropped, out of frame, cut off, close-up, head only, bust, multiple objects, "
+            "two, pair, group, crowd, collection, set, many, duplicate, pattern, collage, "
             "text, watermark, blurry, scenery, room, landscape, frame, border")
 
 

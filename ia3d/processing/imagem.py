@@ -21,17 +21,44 @@ def nota_isolamento(img) -> float:
     # conta quantos lados da imagem o objeto encosta (fundo = quase branco)
     lados = lados_tocados(img)
     cortes = sum(1.0 for f in lados if f > 0.04) + sum(f for f in lados)
-    return float(limpo * 0.75 + tem_objeto * 0.25 - 0.3 * cortes)
+    # duas ou mais coisas separadas na foto (2 baldes, uma multidao atras, varios carros):
+    # o 3D junta tudo num bolo so. Pesa muito.
+    extra = max(0, objetos_separados(img) - 1)
+    return float(limpo * 0.75 + tem_objeto * 0.25 - 0.3 * cortes - 0.45 * min(extra, 3))
+
+
+def objetos_separados(img, fundo_dif: float = 28.0, minimo: float = 0.12) -> int:
+    """Quantos objetos separados ha na foto (fundo de estudio liso). Conta as manchas
+    que nao sao fundo com area de pelo menos `minimo` da maior (sombras e migalhas nao contam)."""
+    import cv2
+    import numpy as np
+    a = np.asarray(img.convert("RGB").resize((256, 256))).astype(np.float32)
+    cantos = np.concatenate([a[:6, :6].reshape(-1, 3), a[:6, -6:].reshape(-1, 3),
+                             a[-6:, :6].reshape(-1, 3), a[-6:, -6:].reshape(-1, 3)])
+    fundo = np.median(cantos, 0)
+    m = (np.abs(a - fundo).max(2) > fundo_dif).astype(np.uint8)
+    # sombra no chao liga objetos vizinhos: so a parte bem diferente do fundo, e fecha buracos pequenos
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, _, est, _ = cv2.connectedComponentsWithStats(m)
+    areas = sorted((est[i, cv2.CC_STAT_AREA] for i in range(1, n)), reverse=True)
+    if not areas:
+        return 0
+    return int(sum(1 for x in areas if x >= minimo * areas[0]))
 
 
 def lados_tocados(img):
     """Fracao de pixels de objeto (nao-branco) em cada faixa da borda: cima, baixo, esq, dir."""
     import numpy as np
     rgb = np.asarray(img.convert("RGB")).astype(np.int16)
-    objeto = (255 - rgb.min(2)) > 40
     t = max(3, rgb.shape[0] // 50)
-    return [float(objeto[:t].mean()), float(objeto[-t:].mean()),
-            float(objeto[:, :t].mean()), float(objeto[:, -t:].mean())]
+    # o fundo de estudio do SDXL quase nunca e branco (cinza, degrade): cada faixa da
+    # borda e comparada com a cor mais comum DELA, nao com o branco
+    def frac(faixa):
+        px = faixa.reshape(-1, 3)
+        fundo = np.median(px, 0)
+        return float((np.abs(px - fundo).max(1) > 34).mean())
+    return [frac(rgb[:t]), frac(rgb[-t:]), frac(rgb[:, :t]), frac(rgb[:, -t:])]
 
 
 def quadrar(img):

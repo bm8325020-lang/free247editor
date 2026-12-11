@@ -1,26 +1,142 @@
 [
- {"nome": "criatura_boca", "altura": 2.2, "texto": "very tall thin pale man in old brown 1970s suit, arms too long, mouth stretched too wide open, empty black eyes, standing"},
- {"nome": "criatura_sorriso", "altura": 1.8, "texto": "ordinary middle aged man in white shirt and grey pants standing still, unnaturally wide smile with too many teeth, eyes too far apart"},
- {"nome": "criatura_esqueleto", "altura": 1.9, "texto": "emaciated grey naked man standing hunched, skin tight over ribs, head tilted sideways, sunken eyeless face"},
- {"nome": "zuleica", "altura": 1.55, "texto": "very old thin brazilian woman, long messy white hair, long white nightgown, barefoot, hunched, wrinkled face"},
- {"nome": "poste", "altura": 7.5, "faces": 6000, "texto": "tall grey concrete electricity pole of a brazilian street with a street lamp on a curved metal arm"},
- {"nome": "abajur", "altura": 1.6, "faces": 6000, "texto": "1970s floor lamp, straight wooden pole with a big beige fabric lampshade on top, round base"},
- {"nome": "guarda_roupa", "altura": 1.9, "faces": 8000, "texto": "old 1970s brown wooden wardrobe with two doors and small mirror"},
- {"nome": "cama_casal", "altura": 0.95, "faces": 8000, "texto": "old wooden double bed with white sheets, pillows and tall wooden headboard"},
- {"nome": "cama_solteiro", "altura": 0.9, "faces": 8000, "texto": "old single bed with wooden headboard, blue blanket and pillow"},
- {"nome": "comoda", "altura": 0.9, "faces": 6000, "texto": "small old wooden nightstand with two drawers"},
- {"nome": "fusca", "altura": 1.5, "faces": 12000, "texto": "old faded red volkswagen beetle car, 1970s"},
- {"nome": "moto", "altura": 1.1, "faces": 10000, "texto": "red delivery motorcycle with a box on the back"},
- {"nome": "cadeira_balanco", "altura": 1.0, "faces": 6000, "texto": "old wooden rocking chair with woven straw seat"},
- {"nome": "oratorio", "altura": 0.6, "faces": 6000, "texto": "small wooden catholic home altar cabinet with saint statues and candles"},
- {"nome": "filtro_barro", "altura": 0.45, "faces": 4000, "texto": "brazilian terracotta clay water filter with two stacked pots"},
- {"nome": "maquina_costura", "altura": 0.85, "faces": 8000, "texto": "antique black sewing machine on a wooden table with iron legs"},
- {"nome": "mesinha", "altura": 0.45, "faces": 4000, "texto": "small 1970s wooden coffee table"},
- {"nome": "sofa", "altura": 0.85, "faces": 8000, "texto": "old 1970s brown fabric three seat sofa"},
- {"nome": "geladeira", "altura": 1.7, "faces": 6000, "texto": "old 1970s rounded white refrigerator with chrome handle"},
- {"nome": "fogao", "altura": 0.85, "faces": 6000, "texto": "old 1970s white four burner gas stove with oven"},
- {"nome": "tv", "altura": 1.15, "faces": 6000, "texto": "1970s wooden cabinet television set on four legs"},
- {"nome": "telefone", "altura": 0.14, "faces": 4000, "texto": "1970s black rotary dial telephone"},
- {"nome": "mesa", "altura": 0.78, "faces": 6000, "texto": "old wooden kitchen table"},
- {"nome": "balde", "altura": 0.32, "faces": 3000, "texto": "old metal bucket"}
+ {
+  "nome": "criatura_boca",
+  "altura": 2.2,
+  "texto": "very tall thin pale man in old brown 1970s suit, arms too long, mouth stretched too wide open, empty black eyes, standing"
+ },
+ {
+  "nome": "criatura_sorriso",
+  "altura": 1.8,
+  "texto": "one ordinary middle aged man in white shirt and grey pants standing alone, stiff pose, unnaturally wide smile with too many teeth, eyes too far apart, pale skin"
+ },
+ {
+  "nome": "criatura_esqueleto",
+  "altura": 1.9,
+  "texto": "emaciated grey naked man standing hunched, skin tight over ribs, head tilted sideways, sunken eyeless face"
+ },
+ {
+  "nome": "zuleica",
+  "altura": 1.55,
+  "texto": "very old thin brazilian woman, long messy white hair, long white nightgown, barefoot, hunched, wrinkled face"
+ },
+ {
+  "nome": "poste",
+  "altura": 7.5,
+  "faces": 6000,
+  "texto": "one single tall grey concrete electricity pole with a street lamp on a curved metal arm"
+ },
+ {
+  "nome": "abajur",
+  "altura": 1.6,
+  "faces": 6000,
+  "texto": "1970s floor lamp, straight wooden pole with a big beige fabric lampshade on top, round base"
+ },
+ {
+  "nome": "guarda_roupa",
+  "altura": 1.9,
+  "faces": 8000,
+  "texto": "old 1970s brown wooden wardrobe with two doors and small mirror"
+ },
+ {
+  "nome": "cama_casal",
+  "altura": 0.95,
+  "faces": 8000,
+  "texto": "old wooden double bed with white sheets, pillows and tall wooden headboard"
+ },
+ {
+  "nome": "cama_solteiro",
+  "altura": 0.9,
+  "faces": 8000,
+  "texto": "old single bed with wooden headboard, blue blanket and pillow"
+ },
+ {
+  "nome": "comoda",
+  "altura": 0.9,
+  "faces": 6000,
+  "texto": "small old wooden nightstand with two drawers"
+ },
+ {
+  "nome": "fusca",
+  "altura": 1.5,
+  "faces": 12000,
+  "texto": "old faded red 1970s small round-shaped compact car with round headlights, one single car"
+ },
+ {
+  "nome": "moto",
+  "altura": 1.1,
+  "faces": 10000,
+  "texto": "small old 1970s motorcycle with round headlight, spoked wheels and a delivery box on the back, faded red paint"
+ },
+ {
+  "nome": "cadeira_balanco",
+  "altura": 1.0,
+  "faces": 6000,
+  "texto": "old wooden rocking chair with woven straw seat"
+ },
+ {
+  "nome": "oratorio",
+  "altura": 0.6,
+  "faces": 6000,
+  "texto": "small wooden catholic home altar cabinet with saint statues and candles"
+ },
+ {
+  "nome": "filtro_barro",
+  "altura": 0.45,
+  "faces": 4000,
+  "texto": "brazilian terracotta clay water filter with two stacked pots"
+ },
+ {
+  "nome": "maquina_costura",
+  "altura": 0.85,
+  "faces": 8000,
+  "texto": "antique black sewing machine on a wooden table with iron legs"
+ },
+ {
+  "nome": "mesinha",
+  "altura": 0.45,
+  "faces": 4000,
+  "texto": "small 1970s wooden coffee table"
+ },
+ {
+  "nome": "sofa",
+  "altura": 0.85,
+  "faces": 8000,
+  "texto": "old 1970s brown fabric three seat sofa"
+ },
+ {
+  "nome": "geladeira",
+  "altura": 1.7,
+  "faces": 6000,
+  "texto": "old 1970s rounded white refrigerator with chrome handle"
+ },
+ {
+  "nome": "fogao",
+  "altura": 0.85,
+  "faces": 6000,
+  "texto": "old 1970s white four burner gas stove with oven"
+ },
+ {
+  "nome": "tv",
+  "altura": 1.15,
+  "faces": 6000,
+  "texto": "1970s wooden cabinet television set on four legs"
+ },
+ {
+  "nome": "telefone",
+  "altura": 0.14,
+  "faces": 4000,
+  "texto": "1970s black rotary dial telephone"
+ },
+ {
+  "nome": "mesa",
+  "altura": 0.78,
+  "faces": 6000,
+  "texto": "old wooden kitchen table"
+ },
+ {
+  "nome": "balde",
+  "altura": 0.32,
+  "faces": 3000,
+  "texto": "old metal bucket"
+ }
 ]

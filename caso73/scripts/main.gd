@@ -3369,6 +3369,8 @@ func _teste_modelos() -> void:
 	jog.controle = false
 	jog.set_physics_process(false)
 	var nomes := ["coisa2"]
+	if OS.get_environment("CASO73_MODELOS") != "":
+		nomes.assign(OS.get_environment("CASO73_MODELOS").split(","))
 	var centro := Vector3(0, 0, 30)
 	var ms: Array[Node3D] = []
 	for i in nomes.size():
@@ -3384,10 +3386,11 @@ func _teste_modelos() -> void:
 	add_child(l)
 	# camera vinda de +z, +x, -z, -x
 	var lados := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)]
+	var n_lados := int(OS.get_environment("CASO73_LADOS")) if OS.get_environment("CASO73_LADOS") != "" else 4
 	for k in nomes.size():
 		for j in ms.size():
 			ms[j].visible = j == k
-		for i in 4:
+		for i in n_lados:
 			var d: Vector3 = lados[i]
 			jog.position = centro + d * 1.6 + Vector3(0, -1.05, 0)
 			jog.cabeca.rotation = Vector3(-0.05, atan2(d.x, d.z), 0)

@@ -1,0 +1,76 @@
+[
+ {
+  "nome": "balde",
+  "altura": 0.32,
+  "faces": 3000,
+  "texto": "old metal bucket",
+  "candidatas": 6
+ },
+ {
+  "nome": "fusca",
+  "altura": 1.5,
+  "faces": 12000,
+  "texto": "old faded red 1970s small round-shaped compact car with round headlights, one single car",
+  "candidatas": 6
+ },
+ {
+  "nome": "criatura_boca",
+  "altura": 2.2,
+  "texto": "very tall thin pale man in old brown 1970s suit, arms too long, mouth stretched too wide open, empty black eyes, standing",
+  "candidatas": 6
+ },
+ {
+  "nome": "criatura_sorriso",
+  "altura": 1.8,
+  "texto": "one ordinary middle aged man in white shirt and grey pants standing alone, stiff pose, unnaturally wide smile with too many teeth, eyes too far apart, pale skin",
+  "candidatas": 6
+ },
+ {
+  "nome": "filtro_barro",
+  "altura": 0.45,
+  "faces": 4000,
+  "texto": "brazilian terracotta clay water filter with two stacked pots",
+  "candidatas": 6
+ },
+ {
+  "nome": "mesa",
+  "altura": 0.78,
+  "faces": 6000,
+  "texto": "old wooden kitchen table",
+  "candidatas": 6
+ },
+ {
+  "nome": "mesinha",
+  "altura": 0.45,
+  "faces": 4000,
+  "texto": "small 1970s wooden coffee table",
+  "candidatas": 6
+ },
+ {
+  "nome": "oratorio",
+  "altura": 0.6,
+  "faces": 6000,
+  "texto": "small wooden catholic home altar cabinet with saint statues and candles",
+  "candidatas": 6
+ },
+ {
+  "nome": "poste",
+  "altura": 7.5,
+  "faces": 6000,
+  "texto": "one single tall grey concrete electricity pole with a street lamp on a curved metal arm",
+  "candidatas": 6
+ },
+ {
+  "nome": "moto",
+  "altura": 1.1,
+  "faces": 10000,
+  "texto": "small old 1970s motorcycle with round headlight, spoked wheels and a delivery box on the back, faded red paint",
+  "candidatas": 6
+ },
+ {
+  "nome": "zuleica",
+  "altura": 1.55,
+  "texto": "very old thin brazilian woman, long messy white hair, long white nightgown, barefoot, hunched, wrinkled face",
+  "candidatas": 6
+ }
+]
