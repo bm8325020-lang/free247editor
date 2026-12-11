@@ -2,6 +2,18 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 7: a Coisa deixou de parecer um esqueleto
+
+O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parecer um esqueleto genérico. Resolvi sem gastar crédito do Tripo:
+- **Shader próprio:** o corpo ficou quase preto (uma sombra). Só a borda pega um pouco de luz, então a silhueta aparece contra o fundo, mas as costelas sumiram.
+- **Tremor:** a malha "respira" o tempo todo, então ela não parece um boneco parado.
+- **Dois olhos brancos brilhando** dentro das órbitas. No corredor escuro e no forro, a primeira coisa que você vê são os olhos.
+- Vale para todas as aparições: corredor, quintal, TV, teto, caçada, forro e o jumpscare.
+- Teste visual novo, `teste-coisa-tour` (retrato da Coisa de perto e de longe), conferido no build web junto com as capturas do Ato 2, do Ato 3 e do jumpscare.
+- Conferi que o APK da rodada 6 tinha mesmo o código novo: abri o script compilado dentro do APK.
+
+**Ainda é o mesmo modelo por baixo.** De muito perto, no jumpscare, dá para notar o formato de costela. Um modelo próprio continua sendo o melhor investimento quando você tiver crédito.
+
 ## Rodada 6: opções no menu de pausa
 
 - **SENSIBILIDADE** do olhar: 0.5x, 0.75x, 1x, 1.5x ou 2x. Cada jogador gosta de uma.

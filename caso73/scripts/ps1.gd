@@ -2,6 +2,7 @@ class_name PS1
 ## Materiais e modelos no estilo PS1.
 
 const SHADER := preload("res://shaders/ps1.gdshader")
+const SHADER_COISA := preload("res://shaders/coisa.gdshader")
 
 static var _cache: Dictionary = {}
 
@@ -58,12 +59,13 @@ static func modelo(caminho: String, altura: float) -> Node3D:
 	raiz.add_child(interno)
 	if caminho.get_file().get_basename() in FRENTE_X:
 		interno.rotation_degrees.y = -90
+	var e_coisa := caminho.get_file().get_basename().begins_with("coisa")
 	for mi in _malhas(raiz):
 		var malha: Mesh = mi.mesh
 		for i in malha.get_surface_count():
 			var orig: Material = mi.get_active_material(i)
 			var m := ShaderMaterial.new()
-			m.shader = SHADER
+			m.shader = SHADER_COISA if e_coisa else SHADER
 			var tex: Texture2D = null
 			if orig is BaseMaterial3D:
 				tex = (orig as BaseMaterial3D).albedo_texture
@@ -78,7 +80,29 @@ static func modelo(caminho: String, altura: float) -> Node3D:
 		var s := altura / caixa.size.y
 		interno.scale = Vector3.ONE * s
 		interno.position *= s
+	if e_coisa:
+		_olhos(raiz, altura)
 	return raiz
+
+
+## Onde fica a frente da cabeca, em fracao da altura (medido nos vertices
+## do coisa2.glb: media do topo, vertice mais a frente).
+const OLHOS := Vector3(0.0, 0.905, 0.09)
+
+## Dois pontos brancos na cabeca da Coisa.
+static func _olhos(raiz: Node3D, altura: float) -> void:
+	var centro := OLHOS * altura
+	var olho_mat := liso(Color(1, 1, 0.92), 6.0)
+	for lado in [-1.0, 1.0]:
+		var mi := MeshInstance3D.new()
+		var q := BoxMesh.new()
+		q.size = Vector3(0.014, 0.011, 0.01) * altura / 2.0
+		mi.mesh = q
+		mi.material_override = olho_mat
+		mi.position = centro + Vector3(lado * 0.034 * altura / 2.0, 0, 0.004)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.name = "olho"
+		raiz.add_child(mi)
 
 
 ## Caixa envolvente de todas as malhas, no espaco do no raiz.

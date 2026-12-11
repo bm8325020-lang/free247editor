@@ -96,7 +96,7 @@ func _iniciar() -> void:
 			jog.definir_direcao(0)
 			susto_rosto.visible = true
 			susto_rosto.position = Vector3(0, -1.76, -0.62)
-			PS1.tingir(susto_rosto, Color(0.8, 0.76, 0.74), 0.06)
+			PS1.tingir(susto_rosto, Color(0.8, 0.76, 0.74), 0.07)
 			print("TOUR 0")
 			await espera(3.0)
 			susto_rosto.position = Vector3(0, -1.8, -1.4)
@@ -155,6 +155,8 @@ func _iniciar() -> void:
 			await forro()
 		"teste-forro-tour":
 			await _teste_forro_tour()
+		"teste-coisa-tour":
+			await _teste_coisa_tour()
 		"teste-esconder":
 			# escondido debaixo do beliche: a Coisa vem, fareja e vai embora sem pegar
 			Engine.time_scale = 3.0
@@ -825,7 +827,7 @@ func impacto_coisa() -> void:
 	susto_rosto.visible = true
 	susto_rosto.position = Vector3(0, -1.8, -1.4)
 	susto_rosto.rotation_degrees = Vector3(0, 0, 0)
-	PS1.tingir(susto_rosto, Color(0.8, 0.76, 0.74), 0.06)
+	PS1.tingir(susto_rosto, Color(0.8, 0.76, 0.74), 0.07)
 	som("susto_forte", 6.0, "Susto")
 	hud.flash_vermelho()
 	jog.tremer(1.6)
@@ -2217,6 +2219,27 @@ func _teste_forro_tour() -> void:
 		print("TOUR ", i)
 		await espera(2.0)
 	await hud.mostrar_imagem(load("res://texturas/foto1973.png"), "Abril de 1973. A família na frente da casa. E na janela da sala...")
+
+
+## Retrato da Coisa de perto (frente, lado, longe), para conferir o visual.
+func _teste_coisa_tour() -> void:
+	hud.preto(0.0)
+	jog.controle = false
+	jog.lanterna.visible = true
+	casa.frestas_casa(true)
+	coisa_forro = casa.modelo("coisa_forro", casa.COISA, 2.1, _f(Vector3(6.9, 0, 0)), -90)
+	PS1.tingir(coisa_forro, Color(0.42, 0.4, 0.39))
+	var vistas := [
+		_f(Vector3(5.2, 0, 0)), _f(Vector3(5.9, 0, 0.2)), _f(Vector3(6.9, 0, 1.6)), _f(Vector3(2.5, 0, 0)),
+	]
+	for i in vistas.size():
+		jog.position = vistas[i]
+		await get_tree().physics_frame
+		await jog.virar_para(_f(Vector3(6.9, 1.6, 0)), 0.05)
+		await espera(1.5)
+		print("TOUR ", i)
+		await espera(2.0)
+	print("FIM COISA TOUR")
 
 
 ## Senta (ou levanta) no sofa, de frente para a TV.
