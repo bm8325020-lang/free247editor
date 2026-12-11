@@ -23,6 +23,9 @@ def _motor(nome: str):
     if nome == "triposr":
         from engines.triposr.engine import TripoSR
         return TripoSR()
+    if nome == "triposg":
+        from engines.triposg.engine import TripoSG
+        return TripoSG()
     if nome == "trellis":
         from engines.trellis.engine import Trellis
         return Trellis()

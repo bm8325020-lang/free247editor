@@ -86,7 +86,10 @@ def find_candidates_band(occupancy_grid: torch.Tensor, band_threshold: float, n_
     """
     core_grid = occupancy_grid[1:-1, 1:-1, 1:-1]  
     # logits to sdf
-    core_grid = torch.sigmoid(core_grid) * 2 - 1  
+    # o original rodava em float16, onde sigmoid satura em 1.0 longe da superficie e a
+    # faixa fica fina; em float32 nada satura e TODO o volume caia na faixa (16M consultas).
+    # Reproduz a saturacao do float16 em qualquer precisao:
+    core_grid = torch.sigmoid(core_grid.float()).half().float() * 2 - 1
     # Create a boolean mask for all cells in the band
     in_band = torch.abs(core_grid) < band_threshold
 
@@ -160,7 +163,7 @@ def hierarchical_extract_geometry(geometric_func: Callable,
         indexing="ij"
     )
     
-    print(f'step 1 query num: {xyz_samples.shape[0]}')
+    print(f'step 1 query num: {xyz_samples.shape[0]}', flush=True)
     grid_logits = geometric_func(xyz_samples.unsqueeze(0)).to(torch.float32).view(grid_size[0], grid_size[1], grid_size[2])
     # print(f'step 1 grid_logits shape: {grid_logits.shape}')
     for i in range(hierarchical_octree_depth - dense_octree_depth):
