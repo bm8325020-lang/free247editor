@@ -74,6 +74,8 @@ static func modelo(caminho: String, altura: float) -> Node3D:
 				img.fill(Color.WHITE)
 				tex = ImageTexture.create_from_image(img)
 			m.set_shader_parameter("tex", tex)
+			if malha is ArrayMesh and (malha as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR:
+				m.set_shader_parameter("cor_vertice", true)
 			mi.set_surface_override_material(i, m)
 	var caixa := aabb(raiz)
 	if caixa.size.y > 0.0:

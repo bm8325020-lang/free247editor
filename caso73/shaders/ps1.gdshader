@@ -10,8 +10,10 @@ uniform bool uv_mundo = false;      // textura por metro (paredes e chao feitos 
 uniform float tile_m = 1.0;          // quantos metros por repeticao da textura
 uniform float grade = 240.0;         // resolucao do "tremido" dos vertices
 uniform float emissao = 0.0;
+uniform bool cor_vertice = false;    // modelos da IA 3D: cor pintada nos vertices (sRGB)
 
 varying vec2 uv_v;
+varying vec4 cor_v;
 
 void vertex() {
 	vec2 uv = UV * escala_uv;
@@ -36,10 +38,14 @@ void vertex() {
 	}
 	POSITION = clip;
 	uv_v = uv;
+	cor_v = COLOR;
 }
 
 void fragment() {
 	vec4 c = texture(tex, uv_v) * cor;
+	if (cor_vertice) {
+		c.rgb *= pow(cor_v.rgb, vec3(2.2));
+	}
 	if (c.a < 0.5) {
 		discard;
 	}

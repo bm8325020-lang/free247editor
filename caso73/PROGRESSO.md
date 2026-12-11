@@ -2,6 +2,18 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 10: pia nova da cozinha, feita com a IA 3D, e a torneira abre
+
+- **O gabinete da pia foi gerado pela nossa IA 3D** (`ia3d/`): portas de madeira e pés. Gerei 4 versões e escolhi a melhor.
+- A IA não sabe fazer a cuba funda nem a torneira: a cuba saiu cheia de calombos, e a torneira veio grudada no resto da malha, sem poder se mexer. O script `ferramentas/preparar_pia_ia.py` corta essas partes, gira o modelo e ajusta as medidas à bancada.
+- **Tampo de inox, cuba funda e torneira foram feitos à mão no jogo.** A torneira abre de verdade: o registro gira, a água desce do bico, respinga, faz barulho de água correndo e vai enchendo o fundo da cuba. Fechada, a cuba esvazia.
+- Depois do prólogo dá para **abrir e fechar a torneira quando quiser** ("ABRIR TORNEIRA" / "FECHAR TORNEIRA").
+- No prólogo, "PEGAR ÁGUA" agora abre a torneira de verdade, enquanto o vulto aparece na janela.
+- **O susto aleatório "torneira" ficou mais assustador:** ela abre sozinha e fica aberta até você ir lá fechar.
+- O shader do jogo passou a ler a cor pintada nos vértices, que é como a IA colore os modelos.
+- O escorredor e os pratos do Ato 2 mudaram para a bancada da esquerda.
+- Teste novo, `teste-pia-tour`: fotos da pia de 6 ângulos, fechada e aberta.
+
 ## Rodada 9: preparação para a Play Store (ícone, vibração, versão)
 
 - **Bug corrigido: a vibração do jumpscare não funcionava no celular.** Faltava a permissão de vibrar no export do Android, e o jogo pedia para vibrar sem poder. Conferi que a permissão está no APK novo.

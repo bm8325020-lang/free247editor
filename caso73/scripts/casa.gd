@@ -198,41 +198,156 @@ func porta_giratoria(dobradica: Vector3, rot_base: float, larg: float = 0.8,
 
 func _pia_cozinha(banc: Material) -> void:
 	var mad := PS1.mat("madeira", 0.6, Color(0.7, 0.6, 0.5))
-	# armario embaixo (vai so ate o fundo da cuba)
-	caixa(Vector3(5.2, 0, 0.1), Vector3(7.9, 0.7, 0.7), mad)
-	# tampo de azulejo com o buraco da cuba (x 6.6..7.4, z 0.2..0.6)
-	caixa(Vector3(5.15, 0.7, 0.08), Vector3(6.6, 0.92, 0.72), banc)
-	caixa(Vector3(7.4, 0.7, 0.08), Vector3(7.95, 0.92, 0.72), banc)
-	caixa(Vector3(6.6, 0.7, 0.08), Vector3(7.4, 0.92, 0.2), banc)
-	caixa(Vector3(6.6, 0.7, 0.6), Vector3(7.4, 0.92, 0.72), banc)
-	# cuba de inox: fundo, paredes e ralo
-	var inox := PS1.liso(Color(0.62, 0.64, 0.68))
-	var inox_esc := PS1.liso(Color(0.42, 0.44, 0.48))
-	caixa(Vector3(6.6, 0.7, 0.2), Vector3(7.4, 0.72, 0.6), inox_esc, false)
-	caixa(Vector3(6.6, 0.72, 0.2), Vector3(6.62, 0.92, 0.6), inox, false)
-	caixa(Vector3(7.38, 0.72, 0.2), Vector3(7.4, 0.92, 0.6), inox, false)
-	caixa(Vector3(6.6, 0.72, 0.2), Vector3(7.4, 0.92, 0.22), inox, false)
-	caixa(Vector3(6.6, 0.72, 0.58), Vector3(7.4, 0.92, 0.6), inox, false)
-	caixa(Vector3(6.97, 0.72, 0.37), Vector3(7.03, 0.725, 0.43), PS1.liso(Color(0.05, 0.05, 0.05)), false)
-	# prato sujo e copo dentro da cuba
-	caixa(Vector3(6.75, 0.72, 0.28), Vector3(6.97, 0.735, 0.5), PS1.liso(Color(0.85, 0.83, 0.78)), false)
-	# torneira: cano, bico e registros
-	var metal := PS1.liso(Color(0.7, 0.7, 0.72))
-	caixa(Vector3(6.98, 0.92, 0.12), Vector3(7.02, 1.2, 0.16), metal, false)
-	caixa(Vector3(6.98, 1.16, 0.12), Vector3(7.02, 1.2, 0.34), metal, false)
-	caixa(Vector3(6.98, 1.12, 0.31), Vector3(7.02, 1.16, 0.34), metal, false)
-	caixa(Vector3(6.88, 1.02, 0.12), Vector3(6.94, 1.06, 0.17), PS1.liso(Color(0.8, 0.2, 0.15)), false)
-	caixa(Vector3(7.06, 1.02, 0.12), Vector3(7.12, 1.06, 0.17), PS1.liso(Color(0.2, 0.35, 0.8)), false)
-	# escorredor com copos
+	# bancada da esquerda (armario de madeira + tampo de azulejo) e sobra da direita
+	caixa(Vector3(5.2, 0, 0.1), Vector3(6.4, 0.7, 0.7), mad)
+	caixa(Vector3(5.15, 0.7, 0.08), Vector3(6.4, 0.92, 0.72), banc)
+	caixa(Vector3(7.6, 0, 0.1), Vector3(7.95, 0.7, 0.7), mad)
+	caixa(Vector3(7.6, 0.7, 0.08), Vector3(7.95, 0.92, 0.72), banc)
+	# gabinete gerado pela IA 3D (ia3d/): portas de madeira e pes
+	modelo("pia_gabinete", "res://modelos/pia_ia.glb", 0.9, Vector3(7.0, 0, 0.4), 0)
+	colisor(Vector3(7.0, 0.45, 0.4), Vector3(1.2, 0.9, 0.64))
+	# tampo de inox com a cuba (x 6.7..7.3, z 0.2..0.6)
+	var inox := PS1.liso(Color(0.66, 0.68, 0.72))
+	var inox_esc := PS1.liso(Color(0.4, 0.42, 0.46))
+	caixa(Vector3(6.4, 0.9, 0.08), Vector3(6.7, 0.93, 0.72), inox)
+	caixa(Vector3(7.3, 0.9, 0.08), Vector3(7.6, 0.93, 0.72), inox)
+	caixa(Vector3(6.7, 0.9, 0.08), Vector3(7.3, 0.93, 0.2), inox)
+	caixa(Vector3(6.7, 0.9, 0.6), Vector3(7.3, 0.93, 0.72), inox)
+	# saia de inox na frente e nos lados do tampo: cobre a emenda com o gabinete
+	caixa(Vector3(6.4, 0.84, 0.72), Vector3(7.6, 0.93, 0.735), inox, false)
+	caixa(Vector3(6.385, 0.84, 0.08), Vector3(6.4, 0.93, 0.735), inox, false)
+	caixa(Vector3(7.6, 0.84, 0.08), Vector3(7.615, 0.93, 0.735), inox, false)
+	# borda levantada em volta da cuba
+	caixa(Vector3(6.68, 0.93, 0.18), Vector3(7.32, 0.938, 0.2), inox, false)
+	caixa(Vector3(6.68, 0.93, 0.6), Vector3(7.32, 0.938, 0.62), inox, false)
+	caixa(Vector3(6.68, 0.93, 0.2), Vector3(6.7, 0.938, 0.6), inox, false)
+	caixa(Vector3(7.3, 0.93, 0.2), Vector3(7.32, 0.938, 0.6), inox, false)
+	# cuba funda: fundo, paredes (mais escuras la dentro) e ralo
+	caixa(Vector3(6.7, 0.72, 0.2), Vector3(7.3, 0.74, 0.6), inox_esc, false)
+	caixa(Vector3(6.7, 0.74, 0.2), Vector3(6.715, 0.9, 0.6), inox_esc, false)
+	caixa(Vector3(7.285, 0.74, 0.2), Vector3(7.3, 0.9, 0.6), inox_esc, false)
+	caixa(Vector3(6.7, 0.74, 0.2), Vector3(7.3, 0.9, 0.215), inox_esc, false)
+	caixa(Vector3(6.7, 0.74, 0.585), Vector3(7.3, 0.9, 0.6), inox_esc, false)
+	_cilindro(Vector3(7.0, 0.741, 0.4), 0.025, 0.004, PS1.liso(Color(0.08, 0.08, 0.08)))
+	# prato sujo dentro da cuba
+	_cilindro(Vector3(6.86, 0.745, 0.33), 0.1, 0.01, PS1.liso(Color(0.85, 0.83, 0.78)))
+	_torneira()
+	# escorredor com copos (agora na bancada da esquerda)
 	var arame := PS1.liso(Color(0.75, 0.75, 0.7))
-	caixa(Vector3(7.45, 0.92, 0.2), Vector3(7.9, 0.94, 0.6), arame, false)
-	caixa(Vector3(7.45, 0.94, 0.2), Vector3(7.47, 1.08, 0.6), arame, false)
-	caixa(Vector3(7.88, 0.94, 0.2), Vector3(7.9, 1.08, 0.6), arame, false)
+	caixa(Vector3(5.9, 0.92, 0.2), Vector3(6.35, 0.94, 0.6), arame, false)
+	caixa(Vector3(5.9, 0.94, 0.2), Vector3(5.92, 1.08, 0.6), arame, false)
+	caixa(Vector3(6.33, 0.94, 0.2), Vector3(6.35, 1.08, 0.6), arame, false)
 	var vidro := PS1.liso(Color(0.65, 0.75, 0.72))
 	for i in 3:
 		var z := 0.26 + i * 0.12
-		caixa(Vector3(7.55, 0.94, z), Vector3(7.63, 1.06, z + 0.08), vidro, false)
+		caixa(Vector3(6.0, 0.94, z), Vector3(6.08, 1.06, z + 0.08), vidro, false)
 	interagivel("pia", "PEGAR ÁGUA", Vector3(7.0, 1.0, 0.4), Vector3(0.8, 0.4, 0.5))
+
+
+func _cilindro(pos: Vector3, raio: float, altura: float, m: Material, pai: Node3D = self, deitado := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = raio
+	cm.bottom_radius = raio
+	cm.height = altura
+	cm.radial_segments = 10
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = m
+	mi.position = pos
+	if deitado:
+		mi.rotation_degrees.x = 90
+	pai.add_child(mi)
+	return mi
+
+
+# ---------------------------------------------------------------- torneira que abre
+
+var torneira_aberta := false
+var registro: Node3D          # alavanca que gira ao abrir
+var agua_jato: Node3D         # filete de agua (cresce de cima para baixo)
+var agua_respingo: CPUParticles3D
+var agua_cuba: MeshInstance3D # lamina de agua que sobe no fundo da cuba
+const BICO := Vector3(7.0, 1.135, 0.36)
+const FUNDO_CUBA := 0.742
+
+
+func _torneira() -> void:
+	var metal := PS1.liso(Color(0.78, 0.79, 0.82))
+	# base, cano em pe, cano deitado (bica) e o bico virado para baixo
+	_cilindro(Vector3(7.0, 0.95, 0.14), 0.028, 0.04, metal)
+	_cilindro(Vector3(7.0, 1.06, 0.14), 0.012, 0.2, metal)
+	_cilindro(Vector3(7.0, 1.16, 0.25), 0.011, 0.24, metal, self, true)
+	_cilindro(Vector3(7.0, 1.148, 0.36), 0.013, 0.03, metal)
+	# registro: alavanca em cima do cano, com o pino vermelho
+	registro = Node3D.new()
+	registro.position = Vector3(7.0, 1.17, 0.14)
+	add_child(registro)
+	_cilindro(Vector3.ZERO, 0.02, 0.025, metal, registro)
+	caixa(Vector3(-0.008, 0.008, -0.075), Vector3(0.008, 0.022, 0.0), metal, false, registro)
+	_cilindro(Vector3(0, 0.027, 0), 0.008, 0.008, PS1.liso(Color(0.8, 0.18, 0.14)), registro)
+	# agua (material transparente, sem luz: brilha um pouco no escuro)
+	var agua_mat := StandardMaterial3D.new()
+	agua_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	agua_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	agua_mat.albedo_color = Color(0.72, 0.82, 0.9, 0.55)
+	agua_jato = Node3D.new()
+	agua_jato.position = BICO
+	add_child(agua_jato)
+	var jato := _cilindro(Vector3(0, -(BICO.y - FUNDO_CUBA) / 2.0, 0), 0.006, BICO.y - FUNDO_CUBA, agua_mat, agua_jato)
+	jato.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	agua_jato.scale = Vector3(1, 0.001, 1)
+	agua_jato.visible = false
+	agua_respingo = CPUParticles3D.new()
+	agua_respingo.position = Vector3(BICO.x, FUNDO_CUBA + 0.005, BICO.z)
+	agua_respingo.emitting = false
+	agua_respingo.amount = 28
+	agua_respingo.lifetime = 0.35
+	agua_respingo.direction = Vector3.UP
+	agua_respingo.spread = 70.0
+	agua_respingo.initial_velocity_min = 0.25
+	agua_respingo.initial_velocity_max = 0.6
+	agua_respingo.gravity = Vector3(0, -6.0, 0)
+	var gota := QuadMesh.new()
+	gota.size = Vector2(0.008, 0.008)
+	agua_respingo.mesh = gota
+	agua_respingo.material_override = agua_mat
+	add_child(agua_respingo)
+	agua_cuba = MeshInstance3D.new()
+	var lamina := PlaneMesh.new()
+	lamina.size = Vector2(0.57, 0.37)
+	agua_cuba.mesh = lamina
+	agua_cuba.material_override = agua_mat
+	agua_cuba.position = Vector3(7.0, FUNDO_CUBA + 0.002, 0.4)
+	agua_cuba.visible = false
+	add_child(agua_cuba)
+
+
+## Abre ou fecha a torneira: gira o registro, a agua desce do bico, respinga
+## e vai enchendo o fundo da cuba (ate uns 3 cm). Fechada, a cuba esvazia.
+func abrir_torneira(aberta: bool) -> void:
+	if aberta == torneira_aberta:
+		return
+	torneira_aberta = aberta
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(registro, "rotation_degrees:y", 75.0 if aberta else 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+	if aberta:
+		agua_jato.position = BICO
+		agua_jato.visible = true
+		agua_cuba.visible = true
+		tw.tween_property(agua_jato, "scale:y", 1.0, 0.18).set_delay(0.2)
+		tw.tween_callback(func() -> void: agua_respingo.emitting = torneira_aberta).set_delay(0.38)
+		tw.tween_property(agua_cuba, "position:y", FUNDO_CUBA + 0.03, 9.0).set_delay(0.4)
+	else:
+		agua_respingo.emitting = false
+		tw.tween_property(agua_jato, "position:y", FUNDO_CUBA, 0.15)
+		tw.tween_property(agua_jato, "scale:y", 0.001, 0.15)
+		tw.tween_property(agua_cuba, "position:y", FUNDO_CUBA + 0.002, 4.0)
+		await tw.finished
+		if not torneira_aberta:
+			agua_jato.visible = false
+			agua_jato.position = BICO
+			agua_cuba.visible = false
 
 
 # ---------------------------------------------------------------- ala dos quartos (Ato 1)
@@ -498,7 +613,7 @@ func _ato2_moveis() -> void:
 	# pratos no escorredor (voam no Ato 2)
 	for i in 4:
 		var pr := Node3D.new()
-		pr.position = Vector3(7.68, 1.0, 0.25 + i * 0.1)
+		pr.position = Vector3(6.2, 1.02, 0.25 + i * 0.1)
 		add_child(pr)
 		caixa(Vector3(-0.01, -0.09, -0.09), Vector3(0.01, 0.09, 0.09), PS1.liso(Color(0.88, 0.86, 0.8)), false, pr)
 		pratos.append(pr)

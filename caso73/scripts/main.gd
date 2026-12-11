@@ -34,6 +34,8 @@ var _pego := false
 var fita_extra_achada := false
 var escondido := false
 var lendo := false
+var pia_livre := false          # depois do prologo a torneira abre e fecha quando quiser
+var _som_torneira: AudioStreamPlayer3D
 var recortes_lidos := {}   # indice -> true (nesta partida)
 
 ## Recortes de jornal de 1973 (opcionais). Jornal e nomes ficticios.
@@ -166,6 +168,8 @@ func _iniciar() -> void:
 			await forro()
 		"teste-forro-tour":
 			await _teste_forro_tour()
+		"teste-pia-tour":
+			await _teste_pia_tour()
 		"teste-coisa-tour":
 			await _teste_coisa_tour()
 		"teste-recortes":
@@ -470,6 +474,9 @@ func npc_virar_para(npc: Node3D, alvo: Vector3, tempo: float = 0.4) -> void:
 # ---------------------------------------------------------------- fluxo
 
 func _on_interagiu(acao: String) -> void:
+	if acao == "pia" and pia_livre:
+		torneira(not casa.torneira_aberta)
+		return
 	if acao.begins_with("recorte_"):
 		_ler_recorte(int(acao.trim_prefix("recorte_")))
 		return
@@ -522,6 +529,25 @@ func _esconder(onde: String) -> void:
 	escondido = false
 	jog.controle = true
 	print("SAIU DO ESCONDERIJO")
+
+
+## Abre/fecha a torneira da cozinha com som: rangido do registro + agua correndo em loop.
+func torneira(aberta: bool) -> void:
+	if aberta == casa.torneira_aberta:
+		return
+	som3d("torneira", casa.BICO, -10)
+	casa.abrir_torneira(aberta)
+	if aberta:
+		if _som_torneira == null:
+			_som_torneira = _player3d("agua", casa.BICO, -6, 7.0)
+			_som_torneira.finished.connect(func() -> void:
+				if casa.torneira_aberta:
+					_som_torneira.play())
+		_som_torneira.play()
+	elif _som_torneira != null:
+		_som_torneira.stop()
+	casa.interagiveis["pia"].set_meta("rotulo", "FECHAR TORNEIRA" if aberta else "ABRIR TORNEIRA")
+	print("TORNEIRA ", aberta)
 
 
 ## Le um recorte de jornal. Durante a leitura a Coisa para (nao e justo morrer lendo).
@@ -770,8 +796,7 @@ func prologo() -> void:
 	await esperar_usar("pia", "Pegue água na pia da cozinha", "PEGAR ÁGUA")
 	jog.controle = false
 	await jog.virar_para(Vector3(7.05, 1.45, -2.0), 0.7)
-	var agua := _player3d("agua", Vector3(7.0, 1.0, 0.4), -8)
-	agua.play()
+	torneira(true)
 	await espera(1.5)
 	casa.vulto_quintal.visible = true
 	await espera(0.7)
@@ -779,8 +804,11 @@ func prologo() -> void:
 	volume(musica, -30.0, 0.5)
 	jog.tremer(0.25)
 	await espera(1.2)
-	agua.stop()
-	agua.queue_free()
+	torneira(false)
+	# daqui para frente a torneira abre e fecha quando o jogador quiser
+	pia_livre = true
+	casa.interagiveis["pia"].set_meta("ativo", true)
+	casa.interagiveis["pia"].set_meta("rotulo", "ABRIR TORNEIRA")
 	jog.controle = true
 	# some quando o jogador desvia o olhar (ou depois de um tempo)
 	var t := 0.0
@@ -2337,6 +2365,34 @@ func _teste_recortes() -> void:
 	print("FIM RECORTES lidos=", recortes_lidos.size(), " controle=", jog.controle)
 
 
+## Fotos da pia nova de todos os angulos, fechada e aberta.
+func _teste_pia_tour() -> void:
+	hud.preto(0.0)
+	jog.controle = false
+	casa.luz_cozinha.light_energy = 1.4
+	var alvo := Vector3(7.0, 0.75, 0.4)
+	var vistas := [
+		[Vector3(7.0, 0, 1.9), alvo, false],
+		[Vector3(5.7, 0, 1.5), alvo, false],
+		[Vector3(8.1, 0, 1.4), alvo, false],
+		[Vector3(7.0, 0, 1.15), Vector3(7.0, 0.8, 0.35), false],
+		[Vector3(7.0, 0, 1.15), Vector3(7.0, 0.8, 0.35), true],
+		[Vector3(6.55, 0, 0.95), Vector3(7.0, 0.95, 0.35), true],
+	]
+	pia_livre = true
+	for i in vistas.size():
+		jog.position = vistas[i][0]
+		await get_tree().physics_frame
+		await jog.virar_para(vistas[i][1], 0.05)
+		torneira(vistas[i][2])
+		await espera(2.5 if vistas[i][2] else 1.2)
+		print("TOUR ", i, " torneira=", casa.torneira_aberta)
+		await espera(2.0)
+	torneira(false)
+	await espera(1.0)
+	print("FIM PIA TOUR")
+
+
 ## Retrato da Coisa de perto (frente, lado, longe), para conferir o visual.
 func _teste_coisa_tour() -> void:
 	hud.preto(0.0)
@@ -2516,7 +2572,8 @@ func _evento(ev: String) -> void:
 			var tw := create_tween()
 			tw.tween_property(casa.quadro_corredor, "rotation_degrees:x", casa.quadro_corredor.rotation_degrees.x - 14.0, 0.3)
 		"torneira":
-			som3d("torneira", Vector3(7.0, 1.0, 0.4), 0)
+			# a torneira abre sozinha e fica aberta ate alguem fechar
+			torneira(true)
 		"chuveiro_liga":
 			var ch := _player3d("chuveiro", Vector3(0.7, 1.6, -5.6), -2, 8)
 			ch.play()
