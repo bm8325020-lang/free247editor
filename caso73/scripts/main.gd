@@ -494,6 +494,7 @@ func _process(_dt: float) -> void:
 # ---------------------------------------------------------------- personagens
 
 var _rosto_altura: Array[float] = []
+var _vela_forro: OmniLight3D
 
 
 func _personagens() -> void:
@@ -736,7 +737,9 @@ func esperar_usar(acao: String, texto: String, rotulo: String = "") -> void:
 	print("OBJETIVO ", texto)
 	_ultima_acao = ""
 	if _teste.ends_with("auto"):
-		if sb.has_meta("auto_pos"):
+		if sb.has_meta("auto_pos") and _teste.begins_with("video") and acao == "rafa_forro":
+			jog.global_position = sb.get_meta("auto_pos")   # o video pula a caminhada (as caixas travam o boneco)
+		elif sb.has_meta("auto_pos"):
 			await _auto_ir(sb.get_meta("auto_pos"), 0.0)
 		else:
 			await _auto_ir(sb.global_position)
@@ -1133,8 +1136,8 @@ func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 			await jog.virar_para(Vector3(atras.x, jog.camera.global_position.y, atras.z), 0.16)
 			susto_rosto.position = Vector3(0, -1.78, -0.9)
 		3:
-			# o jogador virou sozinho: ela ja esta ali, sem espera nenhuma
-			susto_rosto.position = Vector3(0, perto.y, -0.75)
+			# o jogador virou: ela ja esta ali, e avanca ate colar o rosto na camera
+			susto_rosto.position = Vector3(0, perto.y, -1.1)
 		_:
 			await espera(0.35)
 			susto_rosto.position = Vector3(0, -1.8, -1.4)
@@ -1149,7 +1152,10 @@ func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 	jog.tremer(1.8)
 	Input.vibrate_handheld(800)
 	var tw := create_tween()
-	if k != 0:
+	if jeito == 3:
+		perto.z = -0.5        # na cara: so o rosto enche a tela
+		perto.x = -0.1        # a cabeca dela fica fora do eixo do corpo: centraliza o rosto
+	elif k != 0:
 		# nao deixar a criatura atravessar a parede: encosta antes dela
 		var cam: Camera3D = jog.camera
 		var q := PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position - cam.global_transform.basis.z * 3.0)
@@ -1164,7 +1170,8 @@ func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 	var t := 0.0
 	while t < 0.95:
 		t += get_process_delta_time()
-		susto_rosto.rotation_degrees = Vector3(randf_range(-5, 5), randf_range(-6, 6), randf_range(-9, 9))
+		var tr := 0.3 if jeito == 3 else 1.0     # colada na camera, tremer muito vira borrao
+		susto_rosto.rotation_degrees = Vector3(randf_range(-5, 5), randf_range(-6, 6), randf_range(-9, 9)) * tr
 		await get_tree().process_frame
 	if _susto_congela > 0.0:
 		print("TOUR ", jeito)
@@ -2558,7 +2565,18 @@ func forro() -> void:
 	jog.definir_direcao(-90, -5)
 	rafa.visible = true
 	rafa.position = _f(Vector3(11.3, -0.5, 0))
-	rafa.rotation_degrees = Vector3(0, 90, 0)
+	# uma vela acesa perto do Rafa: o unico ponto de luz, no fim do tunel escuro
+	if _vela_forro == null:
+		_vela_forro = OmniLight3D.new()
+		_vela_forro.light_color = Color(1.0, 0.62, 0.3)
+		_vela_forro.light_energy = 0.9
+		_vela_forro.omni_range = 5.5
+		casa.add_child(_vela_forro)
+		_vela_forro.global_position = _f(Vector3(12.1, 0.5, 0.35))   # atras dele: so a silhueta
+		var tw_v := create_tween().set_loops()
+		tw_v.tween_property(_vela_forro, "light_energy", 0.65, 0.4)
+		tw_v.tween_property(_vela_forro, "light_energy", 0.95, 0.5)
+	rafa.rotation_degrees = Vector3(0, 90, 0)   # de costas para quem chega
 	anim(rafa, "idle")
 	PS1.tingir(rafa, Color(0.8, 0.8, 0.85))
 	if coisa_forro == null:
@@ -2601,7 +2619,7 @@ func forro() -> void:
 		if absf(angle_difference(deg_to_rad(jog.yaw_graus()), deg_to_rad(yaw0))) > deg_to_rad(110):
 			virou = true
 			break
-		if _teste.ends_with("auto") and t0 > 1.0:
+		if _teste.ends_with("auto") and not _teste.begins_with("video") and t0 > 1.0:
 			break
 		await get_tree().process_frame
 	jog.controle = false
@@ -2622,8 +2640,9 @@ func forro() -> void:
 	som("lanterna_click", -4)
 	await fala("", "Sumiu. Mas a respiração continua. Lá no fundo do forro.")
 	# ela fica no escuro, no comeco do forro, e vem chegando a cada vez que voce chama
+	# depois do susto, nada: ela so volta a ser vista quando voce chama o Rafa
 	coisa_forro.position = _f(Vector3(3.0, 0, 0))
-	coisa_forro.visible = true
+	coisa_forro.visible = false
 	coisa_forro.look_at(Vector3(jog.global_position.x, coisa_forro.global_position.y, jog.global_position.z), Vector3.UP)
 	coisa_forro.rotate_y(PI)
 	coisa_forro.get_child(coisa_forro.get_child_count() - 1).play()
@@ -2637,6 +2656,7 @@ func forro() -> void:
 		jog.controle = false
 		await fala("VOCÊ", gritos[i])
 		coisa_forro.position.x += 1.5
+		coisa_forro.visible = i >= 1
 		som3d("rangido", coisa_forro.global_position, -8)
 		casa.amanhecer((i + 1) / 5.0)
 		jog.tremer(0.15)
@@ -2816,6 +2836,17 @@ func _teste_forro_tour() -> void:
 	casa.frestas_casa(true)
 	rafa.visible = true
 	rafa.position = _f(Vector3(11.3, -0.5, 0))
+	# uma vela acesa perto do Rafa: o unico ponto de luz, no fim do tunel escuro
+	if _vela_forro == null:
+		_vela_forro = OmniLight3D.new()
+		_vela_forro.light_color = Color(1.0, 0.62, 0.3)
+		_vela_forro.light_energy = 0.9
+		_vela_forro.omni_range = 5.5
+		casa.add_child(_vela_forro)
+		_vela_forro.global_position = _f(Vector3(12.1, 0.5, 0.35))   # atras dele: so a silhueta
+		var tw_v := create_tween().set_loops()
+		tw_v.tween_property(_vela_forro, "light_energy", 0.65, 0.4)
+		tw_v.tween_property(_vela_forro, "light_energy", 0.95, 0.5)
 	rafa.rotation_degrees = Vector3(0, 90, 0)
 	coisa_forro = casa.modelo("coisa_forro", casa.COISA, 2.1, _f(Vector3(6.9, 0, 0)), -90)
 	PS1.tingir(coisa_forro, Color(0.42, 0.4, 0.39))
