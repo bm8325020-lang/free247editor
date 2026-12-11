@@ -693,6 +693,8 @@ func _ato3_moveis() -> void:
 	_interruptor("corredor", Vector3(5.0 - m, 1.3, -0.9), Vector3(-1, 0, 0), Vector3(4.2, 0, -0.9))
 	_interruptor("quarto", Vector3(3.5 - m, 1.3, -0.8), Vector3(-1, 0, 0), Vector3(2.7, 0, -0.9))
 	_interruptor("banheiro", Vector3(3.5 - m, 1.3, -5.35), Vector3(-1, 0, 0), Vector3(2.8, 0, -5.25))
+	# o corredor de cima: tem que subir a escada no escuro (no alto, na parede dos quartos)
+	_interruptor("cima", Vector3(0.7, Y2 + 1.3, 2.0 - m), Vector3(0, 0, -1), Vector3(0.7, Y2, 1.35))
 	# alcapao do forro: tampa que abre para baixo + escada
 	alcapao = Node3D.new()
 	alcapao.position = Vector3(3.84, H - 0.025, -4.0)

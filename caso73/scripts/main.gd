@@ -22,8 +22,8 @@ var diretor_ativo := false
 var _eventos_usados: Array = []
 var _ultimo_susto_ms := -100000
 # Ato 3: a cacada
-const COMODOS := ["sala", "cozinha", "corredor", "quarto", "banheiro"]
-const _ENERGIA_COMODO := {"sala": 1.6, "cozinha": 0.85, "corredor": 0.6, "quarto": 0.75, "banheiro": 0.8}
+const COMODOS := ["sala", "cozinha", "corredor", "quarto", "banheiro", "cima"]
+const _ENERGIA_COMODO := {"sala": 1.6, "cozinha": 0.85, "corredor": 0.6, "quarto": 0.75, "banheiro": 0.8, "cima": 0.6}
 const VEL_COISA := 1.15
 var caca_ativa := false
 var coisa_caca: Node3D
@@ -751,8 +751,14 @@ func esperar_usar(acao: String, texto: String, rotulo: String = "") -> void:
 	print("OBJETIVO ", texto)
 	_ultima_acao = ""
 	if _teste.ends_with("auto"):
-		if sb.has_meta("auto_pos") and _teste.begins_with("video") and acao == "rafa_forro":
-			jog.global_position = sb.get_meta("auto_pos")   # o video pula a caminhada (as caixas travam o boneco)
+		if acao == "rafa_forro" and _zona(jog.global_position) != "cima" and jog.global_position.x > casa.FORRO.x - 1.0:
+			# no forro as caixas fazem zigue-zague: passa por entre elas
+			var zz := 0.9
+			for x in [3.0, 5.6, 8.2, 10.8, 13.4]:
+				if jog.global_position.x < casa.FORRO.x + x:
+					await jog.andar_ate(_f(Vector3(x, 0, zz)), 2.2)
+				zz = -zz
+			await jog.andar_ate(sb.get_meta("auto_pos"), 2.2)
 		elif sb.has_meta("auto_pos"):
 			await _auto_ir(sb.get_meta("auto_pos"), 0.0)
 		else:
@@ -1912,6 +1918,7 @@ func _luz_comodo(c: String) -> OmniLight3D:
 		"cozinha": return casa.luz_cozinha
 		"corredor": return casa.luz_corredor
 		"quarto": return casa.luz_quarto
+		"cima": return casa.luz_corredor2
 	return casa.luz_banheiro
 
 
@@ -1927,7 +1934,7 @@ func acender(c: String) -> void:
 	var l := _luz_comodo(c)
 	som3d("lampada", l.global_position, -8)
 	l.light_energy = _ENERGIA_COMODO[c]
-	print("LUZ ", c, " ", _acesas(), "/5")
+	print("LUZ ", c, " ", _acesas(), "/", COMODOS.size())
 	if caca_ativa and coisa_caca.visible and _zona(coisa_caca.global_position) == c:
 		_coisa_foge()
 
@@ -2202,6 +2209,7 @@ func ato3() -> void:
 	for c in COMODOS:
 		luz_acesa[c] = false
 		casa.interruptores[c].rotation_degrees.x = -20
+		_luz_comodo(c).light_energy = 0.0
 	volume(musica, -60.0, 0.5)
 	volume(tensao, -60.0, 0.5)
 	await hud.cartao("ATO 3", "O FORRO  —  01:37", 2.0)
@@ -2322,7 +2330,7 @@ func _acender_casa() -> void:
 	_recortes_ativos(true)
 	casa.interagiveis["esconder_beliche"].set_meta("ativo", true)
 	casa.interagiveis["esconder_box"].set_meta("ativo", true)
-	while _acesas() < 5:
+	while _acesas() < COMODOS.size():
 		var versao := _versao_luzes
 		var mais_perto := ""
 		var dmin := 1e9
@@ -2335,8 +2343,8 @@ func _acender_casa() -> void:
 					dmin = d
 					mais_perto = c
 		var alvo_sb: StaticBody3D = casa.interagiveis["luz_" + mais_perto]
-		hud.objetivo("Acenda todas as luzes da casa (%d/5)" % _acesas(), alvo_sb.global_position)
-		print("OBJETIVO luzes ", _acesas(), "/5")
+		hud.objetivo("Acenda todas as luzes da casa (%d/%d)" % [_acesas(), COMODOS.size()], alvo_sb.global_position)
+		print("OBJETIVO luzes ", _acesas(), "/", COMODOS.size())
 		_ultima_acao = ""
 		if _teste.ends_with("auto"):
 			await _auto_ir(alvo_sb.get_meta("auto_pos"), 0.0)
@@ -2571,7 +2579,7 @@ func _f(v: Vector3) -> Vector3:
 ## Ato 3, parte 2: o forro. A Coisa aparece inteira, a perseguicao pelas vigas,
 ## e chamar o Rafa pelo nome ate o dia nascer. O final depende das luzes.
 func forro() -> void:
-	var todas := _acesas() == 5
+	var todas := _acesas() == COMODOS.size()
 	print("FORRO todas_acesas=", todas, " fita_extra=", fita_extra_achada)
 	jog.controle = false
 	hud.objetivo("")
@@ -3285,6 +3293,7 @@ const _PORTAS := {
 	"corredor|quarto": [Vector3(4.2, 0, -1.8), Vector3(3.0, 0, -1.8)],
 	"corredor|banheiro": [Vector3(4.2, 0, -4.6), Vector3(3.0, 0, -4.6)],
 	"corredor|fundos": [Vector3(4.25, 0, -5.4), Vector3(4.25, 0, -6.5)],
+	"sala|cima": [Vector3(4.1, 0, 0.5), Vector3(3.6, 0, 0.5), Vector3(0.45, 0, 0.5)],
 	"fundos|quintal": [Vector3(5.6, 0, -6.5), Vector3(6.2, 0, -5.3)],
 	"rua|frente_viz": [Vector3(13.65, 0, 11.0), Vector3(13.65, 0, 9.3)],
 	"frente_viz|sala_viz": [Vector3(11.45, 0, 5.3), Vector3(11.45, 0, 3.6)],
