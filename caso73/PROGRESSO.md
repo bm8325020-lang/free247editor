@@ -2,6 +2,44 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 14: segundo andar, susto do sótão novo, sótão maior e app da IA 3D
+
+- **Segundo andar (sobrado):**
+  - escada de verdade;
+  - corredor de cima;
+  - quarto dos pais;
+  - banheiro;
+  - quarto trancado com luz por baixo da porta;
+  - alçapão do sótão.
+- **O andar de cima entra na história.** O diretor de sustos sorteia três eventos novos:
+  - um vulto no alto da escada, que some quando você olha;
+  - passos em cima da sua cabeça e uma porta que fecha;
+  - três batidas de dentro do quarto trancado.
+- **Susto do sótão novo:**
+  - o Rafa fica de costas;
+  - silêncio e ele diz "...tá atrás de você";
+  - você vira (ou a cabeça vira sozinha em 6 s) e a criatura está colada na sua cara, com rugido.
+  - Depois disso, ela some de verdade.
+- **Sótão maior:** de 12,5 m para 18 m, com mais caixas antigas e uma vela atrás do Rafa como único ponto de luz.
+- **No ato 3 a casa mudou:**
+  - o abajur da sala aparece aceso sozinho;
+  - as portas do andar de cima estão trocadas.
+  - Não aparece texto, você repara ou não.
+- **Modelos humanoides novos feitos pela IA 3D (TripoSG):**
+  - quatro criaturas: rastejante, boca, sorriso e esqueleto;
+  - móveis: abajur, guarda-roupa, cama de casal e cômoda;
+  - o poste.
+- **App da IA 3D (APK):**
+  - gera o modelo na GPU do Kaggle pelo celular;
+  - você vê o modelo em 3D e salva o GLB;
+  - a tela foi ajustada para caber no celular.
+- **IA 3D:**
+  - pipeline na GPU com SDXL e TripoSG em 512³;
+  - nas costas da cabeça, a textura usa a cor das bordas da silhueta, então não aparece mais o rosto borrado na nuca.
+- **Ainda falta:**
+  - revisar o lote de 24 modelos que está na GPU e colocar no jogo;
+  - um APK do jogo com tudo isso (o último APK ainda não tem o segundo andar).
+
 ## Rodada 13: parte nova "A VIZINHA", monstros com textura e IA 3D com mais detalhe
 
 - **Parte nova: "A VIZINHA"**, entre o Ato 2 e o Ato 3. Dá uns 8 a 10 minutos a mais.
