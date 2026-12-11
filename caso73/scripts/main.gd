@@ -204,6 +204,37 @@ func _iniciar() -> void:
 				await espera(1.5)
 				print("TOUR ", i)
 				await espera(2.0)
+		"teste-sobrado-tour":
+			hud.preto(0.0)
+			jog.controle = false
+			jog.lanterna.visible = true
+			_amb_dentro(true)
+			# fisica da escada: anda do pe da escada ate o patamar de cima
+			jog.position = Vector3(4.1, 0.05, 0.5)
+			await get_tree().physics_frame
+			await jog.andar_ate(Vector3(3.6, 0, 0.5), 2.2)
+			await jog.andar_ate(Vector3(0.45, 0, 0.5), 2.2)
+			print("ESCADA y=", snappedf(jog.global_position.y, 0.01), " (esperado ~", casa.Y2, ")")
+			var y2: float = casa.Y2
+			var vistas := [
+				[Vector3(3.2, 0, 3.6), Vector3(2.0, 1.6, 0.4)],          # sala: a escada
+				[Vector3(4.3, 0, 0.6), Vector3(1.0, 3.6, 0.5)],          # pe da escada olhando para cima
+				[Vector3(0.45, y2, 1.4), Vector3(9.0, y2 + 1.3, 1.0)],   # corredor de cima (vulto no fim)
+				[Vector3(1.6, y2, 1.4), Vector3(1.2, y2 + 0.9, 4.0)],    # porta do quarto dos pais
+				[Vector3(2.6, y2, 2.4), Vector3(0.5, y2 + 0.9, 3.6)],    # quarto dos pais
+				[Vector3(7.4, y2, 2.0), Vector3(7.4, y2 + 2.6, 1.0)],    # alcapao do sotao
+				[Vector3(6.0, 0, 13.0), Vector3(7.3, 4.3, 4.5)],         # fachada vista da rua (vulto na janela)
+			]
+			for i in vistas.size():
+				casa.vulto_corredor2.visible = i == 2
+				casa.vulto_janela.visible = i == 6
+				_amb_dentro(i != 6)
+				jog.position = vistas[i][0]
+				await get_tree().physics_frame
+				await jog.virar_para(vistas[i][1], 0.05)
+				await espera(1.5)
+				print("TOUR ", i)
+				await espera(2.0)
 		"teste-vizinha", "teste-vizinha-auto":
 			if _teste.ends_with("auto"):
 				Engine.time_scale = 3.0
@@ -1031,7 +1062,7 @@ var _susto_ultimo := -1
 var _susto_congela := 0.0   # so nos testes: segura o quadro do susto para a captura
 
 
-func impacto_coisa(jeito: int = -1) -> void:
+func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 	_ultimo_susto_ms = Time.get_ticks_msec()
 	jog.controle = false
 	if jeito < 0:
@@ -1101,12 +1132,19 @@ func impacto_coisa(jeito: int = -1) -> void:
 			r.queue_free()
 			await jog.virar_para(Vector3(atras.x, jog.camera.global_position.y, atras.z), 0.16)
 			susto_rosto.position = Vector3(0, -1.78, -0.9)
+		3:
+			# o jogador virou sozinho: ela ja esta ali, sem espera nenhuma
+			susto_rosto.position = Vector3(0, perto.y, -0.75)
 		_:
 			await espera(0.35)
 			susto_rosto.position = Vector3(0, -1.8, -1.4)
 	susto_rosto.visible = true
 	susto_rosto.rotation_degrees = Vector3.ZERO
-	som(["susto_forte", "susto_forte2", "susto_forte3"][jeito], 6.0, "Susto")
+	if som_nome != "":
+		som(som_nome, 9.0, "Susto")
+		som("susto_forte2", 2.0, "Susto")
+	else:
+		som(["susto_forte", "susto_forte2", "susto_forte3"][jeito], 6.0, "Susto")
 	hud.flash_vermelho()
 	jog.tremer(1.8)
 	Input.vibrate_handheld(800)
@@ -2539,49 +2577,58 @@ func forro() -> void:
 	await fala("", "Lá no fundo, ajoelhado de costas, o Rafa.")
 	jog.controle = true
 
-	# 1. [SUSTO] a Coisa inteira, pela primeira vez, entre voce e o Rafa
-	await esperar_chegar(_f(Vector3(4.2, 0, 0.9)), 0.9, "Vá até o Rafa")
+	# 1. [SUSTO] o Rafa de costas. Silencio. Ele avisa. VOCE vira... e ela esta na sua cara.
+	#    (estudo: a espera assusta mais; o "olhe para tras" do P.T.; o jogador vira sozinho)
+	volume(amb_dentro, -60.0, 3.0)
+	volume(tensao, -60.0, 2.0)
+	var resp := som("respiracao", -10.0)
+	await esperar_usar("rafa_forro", "Vá até o Rafa", "TOCAR NO OMBRO")
 	jog.controle = false
-	volume(amb_dentro, -60.0, 0.4)
-	await espera(1.2)
-	coisa_forro.position = _f(Vector3(6.9, 0, 0))
-	coisa_forro.rotation_degrees.y = -90
-	coisa_forro.visible = true
-	await jog.virar_para(coisa_forro.global_position + Vector3(0, 1.5, 0), 0.35)
-	print("SUSTO")
-	som("susto_forte", 6.0, "Susto")
-	som3d("grito_coisa", coisa_forro.global_position + Vector3(0, 1.6, 0), 6)
-	hud.flash_vermelho()
-	jog.tremer(1.5)
-	Input.vibrate_handheld(700)
-	var tw := create_tween()
-	tw.tween_property(coisa_forro, "position", _f(Vector3(5.2, 0, 0.4)), 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	await espera(1.0)
+	await espera(1.4)       # nada. so a respiracao.
+	if is_instance_valid(resp):
+		resp.stop()
+	await espera(1.2)       # silencio total
+	som("sussurro", -2.0)
+	await fala("RAFA", "(sem virar)  ...tá atrás de você.")
+	await espera(0.6)
+	jog.controle = true
+	hud.objetivo("")
+	var yaw0: float = jog.yaw_graus()
+	var t0 := 0.0
+	var virou := false
+	while t0 < 6.0:
+		t0 += get_process_delta_time()
+		if absf(angle_difference(deg_to_rad(jog.yaw_graus()), deg_to_rad(yaw0))) > deg_to_rad(110):
+			virou = true
+			break
+		if _teste.ends_with("auto") and t0 > 1.0:
+			break
+		await get_tree().process_frame
+	jog.controle = false
+	if not virou:
+		# demorou: o bafo no pescoco, e a cabeca vira sozinha
+		var atras: Vector3 = jog.camera.global_position + jog.camera.global_transform.basis.z * 1.2
+		som3d("respiracao_coisa", atras, 6)
+		await espera(0.9)
+		await jog.virar_para(Vector3(atras.x, jog.camera.global_position.y, atras.z), 0.14)
+	print("SUSTO FORRO virou=", virou)
+	_rosto_forcado = 1          # o alto de boca esticada
+	await impacto_coisa(3, "rugido")
+	_rosto_forcado = -1
 	jog.lanterna.visible = false
-	som("lanterna_morre", -4)
-	await espera(1.0)
-	coisa_forro.visible = false
+	await espera(1.2)
+	hud.preto(0.0)
 	jog.lanterna.visible = true
 	som("lanterna_click", -4)
-	await fala("", "Sumiu. Mas a respiração continua. Atrás de mim.")
-
-	# 2. a perseguicao pelas vigas
-	coisa_forro.position = _f(Vector3(0.3, 0, 0))
+	await fala("", "Sumiu. Mas a respiração continua. Lá no fundo do forro.")
+	# ela fica no escuro, no comeco do forro, e vem chegando a cada vez que voce chama
+	coisa_forro.position = _f(Vector3(3.0, 0, 0))
 	coisa_forro.visible = true
-	coisa_forro.get_child(coisa_forro.get_child_count() - 1).play()
-	volume(tensao, -14.0, 1.0)
-	jog.controle = true
-	_forro_caca = true
-	if _teste.ends_with("auto"):
-		await esperar_chegar_rota([_f(Vector3(4.2, 0, 0.9)), _f(Vector3(5.6, 0, -0.9)), _f(Vector3(7.0, 0, -0.9)), _f(Vector3(8.2, 0, 0.9)), _f(Vector3(9.6, 0, 0.6))])
-	await esperar_chegar(_f(Vector3(10.2, 0, 0)), 0.9, "Corra até o Rafa!")
-	_forro_caca = false
-	volume(tensao, -30.0, 2.0)
-	# ela para, a uns passos atras
-	coisa_forro.position = _f(Vector3(6.6, 0, 0))
-	coisa_forro.rotation_degrees.y = -90 + 180
 	coisa_forro.look_at(Vector3(jog.global_position.x, coisa_forro.global_position.y, jog.global_position.z), Vector3.UP)
 	coisa_forro.rotate_y(PI)
+	coisa_forro.get_child(coisa_forro.get_child_count() - 1).play()
+	volume(tensao, -22.0, 2.0)
+	jog.controle = true
 
 	# 3. chamar o Rafa pelo nome ate o sol nascer
 	var gritos := ["Rafa.", "Rafa! Acorda!", "RAFAEL! Olha pra mim!", "RAFA! Volta, mano!"]
@@ -2589,7 +2636,7 @@ func forro() -> void:
 		await esperar_usar("rafa_forro", "Chame o Rafa pelo nome (%d/4)" % (i + 1), "CHAMAR")
 		jog.controle = false
 		await fala("VOCÊ", gritos[i])
-		coisa_forro.position.x += 0.75
+		coisa_forro.position.x += 1.5
 		som3d("rangido", coisa_forro.global_position, -8)
 		casa.amanhecer((i + 1) / 5.0)
 		jog.tremer(0.15)

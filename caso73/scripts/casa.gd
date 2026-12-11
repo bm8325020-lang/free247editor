@@ -6,6 +6,10 @@ extends Node3D
 const H := 2.7        # pe-direito
 const E := 0.15       # espessura das paredes
 const COISA := "res://modelos/coisa2.glb"
+const Y2 := H + 0.15  # piso do andar de cima (sobrado)
+const H2 := 2.6       # pe-direito do andar de cima
+const ESC_X0 := 0.9   # escada: sobe de x = 3.5 (embaixo) ate x = 0.9 (em cima), z 0..1
+const ESC_X1 := 3.5
 
 var luz_sala: OmniLight3D
 var luz_cozinha: OmniLight3D
@@ -75,6 +79,15 @@ var vulto_viz: Node3D          # a Coisa na janela da cozinha da vizinha
 var moto: Node3D
 var rafa_rua: Node3D           # marcador de onde o Rafa aparece na rua   # so acende quando a energia cai (ninguem fica no breu total)
 var modelos: Dictionary = {}        # nome -> Node3D
+# andar de cima
+var porta_quarto_pais2: Node3D
+var porta_banheiro2: Node3D
+var porta_trancado: Node3D
+var luz_corredor2: OmniLight3D
+var luz_pais2: OmniLight3D
+var luz_trancado: OmniLight3D
+var vulto_janela: Node3D       # quase humano parado na janela de cima (visto da rua)
+var vulto_corredor2: Node3D    # quase humano no fim do corredor de cima (vislumbre)
 
 var _t := 0.0
 var tv_ligada := true
@@ -1085,14 +1098,137 @@ func _tremer_velas(t: float) -> void:
 		velas[i].light_energy = (1.1 if i == 0 else 0.5) * (0.85 + 0.15 * sin(t * 13.0 + i * 2.0) * sin(t * 7.3 + i))
 
 
+# ---------------------------------------------------------------- sobrado (andar de cima)
+# Em cima da sala e da cozinha (x 0..9, z 0..4.5), piso em y = Y2:
+#   corredor z 0..2 (x 0..9), com o vao da escada (x 0.9..3.5, z 0..1) e o alcapao do sotao;
+#   quarto dos pais x 0..3.5, banheiro x 3.5..5, quarto trancado x 5..9 (todos z 2..4.5).
+
+## Parede de altura alt a partir de y = base, com vaos [v0, v1, y0, y1] (y relativo a base).
+func parede_alta(eixo: String, fixo: float, de: float, ate: float, base: float, alt: float,
+		m_dentro: Material, m_fora: Material, dentro: int, vaos: Array = []) -> void:
+	var x := de
+	var ordenados := vaos.duplicate()
+	ordenados.sort_custom(func(a, b): return a[0] < b[0])
+	for v in ordenados:
+		if v[0] > x:
+			parede(eixo, fixo, x, v[0], base, base + alt, m_dentro, m_fora, dentro)
+		if v[2] > 0.0:
+			parede(eixo, fixo, v[0], v[1], base, base + v[2], m_dentro, m_fora, dentro)
+		if v[3] < alt:
+			parede(eixo, fixo, v[0], v[1], base + v[3], base + alt, m_dentro, m_fora, dentro)
+		x = v[1]
+	if ate > x:
+		parede(eixo, fixo, x, ate, base, base + alt, m_dentro, m_fora, dentro)
+
+
+func _segundo_andar() -> void:
+	var papel := PS1.mat("parede_sala", 1.2, Color(0.82, 0.78, 0.7))
+	var papel_p := PS1.mat("parede_sala", 1.2, Color(0.78, 0.7, 0.75))
+	var azul := PS1.mat("azulejo", 0.6, Color(0.7, 0.8, 0.85))
+	var reboco := PS1.mat("reboco", 1.5)
+	var mad := PS1.mat("madeira", 0.6, Color(0.42, 0.3, 0.2))
+	var top := Y2 + H2
+	# --- escada (15 degraus de x = 3.5 ate x = 0.9) + rampa invisivel para o jogador subir
+	var n := 15
+	var passo := (ESC_X1 - ESC_X0) / n
+	for i in n:
+		var x1 := ESC_X1 - i * passo
+		var x0 := x1 - passo
+		var yt := (i + 1) * Y2 / n
+		caixa(Vector3(x0, yt - 0.05, 0.08), Vector3(x1, yt, 0.98), mad, false)
+		caixa(Vector3(x0, 0.0, 0.96), Vector3(x1, yt, 1.04), reboco)     # lateral fechada
+	var comp := sqrt(pow(ESC_X1 - ESC_X0, 2) + Y2 * Y2)
+	var ang := atan2(Y2, ESC_X1 - ESC_X0)
+	var rampa := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(comp + 0.1, 0.08, 0.9)
+	cs.shape = bs
+	rampa.add_child(cs)
+	rampa.position = Vector3((ESC_X0 + ESC_X1) * 0.5, Y2 * 0.5 - 0.02, 0.53)
+	rampa.rotation.z = -ang
+	add_child(rampa)
+	# corrimao de cima, em volta do vao
+	var ferro := PS1.liso(Color(0.15, 0.12, 0.1))
+	caixa(Vector3(ESC_X0, Y2, 1.0), Vector3(ESC_X1, Y2 + 0.95, 1.05), ferro)
+	caixa(Vector3(ESC_X1, Y2, 0.0), Vector3(ESC_X1 + 0.05, Y2 + 0.95, 1.05), ferro)
+	for i in 12:
+		var xb := ESC_X0 + 0.2 + i * 0.22
+		caixa(Vector3(xb, Y2, 1.0), Vector3(xb + 0.03, Y2 + 0.95, 1.03), ferro, false)
+	# --- paredes externas (fachada de dois andares)
+	parede_alta("x", 4.5, 0.0, 9.0, Y2, H2, papel_p, reboco, -1,
+		[[0.9, 2.4, 1.0, 2.1], [6.6, 8.0, 1.0, 2.1]])
+	parede_alta("x", 0.0, 0.0, 9.0, Y2, H2, papel, reboco, 1, [[4.0, 4.8, 1.2, 2.0]])
+	parede_alta("z", 0.0, 0.0, 4.5, Y2, H2, papel, reboco, 1)
+	parede_alta("z", 9.0, 0.0, 4.5, Y2, H2, papel, reboco, -1, [[0.5, 1.5, 0.9, 2.0]])
+	# corredor x quartos (z = 2), portas: pais x 1.2..2.0, banheiro x 3.95..4.75, trancado x 6.2..7.0
+	parede_alta("x", 2.0, 0.0, 9.0, Y2, H2, papel, papel_p, -1,
+		[[1.2, 2.0, 0.0, 2.1], [3.95, 4.75, 0.0, 2.1], [6.2, 7.0, 0.0, 2.1]])
+	parede_alta("z", 3.5, 2.0, 4.5, Y2, H2, papel_p, azul, -1)
+	parede_alta("z", 5.0, 2.0, 4.5, Y2, H2, azul, papel, -1)
+	# chao do banheiro de cima e teto / telhado
+	caixa(Vector3(3.5, Y2, 2.0), Vector3(5.0, Y2 + 0.01, 4.5), PS1.mat("lajota", 0.5, Color(0.8, 0.85, 0.82)), false)
+	for r in [[Vector3(-0.2, 0, 1.4), Vector3(9.2, 0, 4.7)], [Vector3(-0.2, 0, -0.2), Vector3(7.0, 0, 1.4)],
+			[Vector3(7.8, 0, -0.2), Vector3(9.2, 0, 1.4)], [Vector3(7.0, 0, -0.2), Vector3(7.8, 0, 0.6)]]:
+		var a: Vector3 = r[0]
+		var b: Vector3 = r[1]
+		caixa(Vector3(a.x, top, a.z), Vector3(b.x, top + 0.1, b.z), PS1.mat("teto", 2.0), false)
+	caixa(Vector3(-0.5, top + 0.1, -0.5), Vector3(9.5, top + 0.3, 5.0), PS1.liso(Color(0.12, 0.08, 0.07)), false)
+	# alcapao do sotao no teto do corredor de cima (x 7.0..7.8, z 0.6..1.4)
+	for r in [[7.0, 0.6, 7.8, 0.64], [7.0, 1.36, 7.8, 1.4], [7.0, 0.6, 7.04, 1.4], [7.76, 0.6, 7.8, 1.4]]:
+		caixa(Vector3(r[0], top - 0.02, r[1]), Vector3(r[2], top, r[3]), mad, false)
+	caixa(Vector3(7.04, top + 0.08, 0.64), Vector3(7.76, top + 0.1, 1.36), PS1.liso(Color(0.02, 0.02, 0.02)), false)
+	# --- portas
+	porta_quarto_pais2 = porta_giratoria(Vector3(1.2, Y2, 2.0), 0.0, 0.8, Color(0.7, 0.62, 0.55))
+	porta_banheiro2 = porta_giratoria(Vector3(3.95, Y2, 2.0), 0.0, 0.8, Color(0.95, 0.95, 0.9))
+	porta_trancado = porta_giratoria(Vector3(6.2, Y2, 2.0), 0.0, 0.8, Color(0.5, 0.45, 0.4))
+	porta_quarto_pais2.rotation_degrees.y = -70.0      # entreaberta
+	porta_banheiro2.rotation_degrees.y = -100.0
+	interagivel("porta_trancado", "TRANCADA", Vector3(6.6, Y2 + 1.0, 1.95), Vector3(0.8, 2.0, 0.3))
+	# --- moveis (ia3d; se faltar, caixas)
+	if objeto_ia("cama_casal", 0.9, Vector3(1.75, Y2, 3.4), 180):
+		colisor(Vector3(1.75, Y2 + 0.25, 3.4), Vector3(1.6, 0.5, 2.0))
+	else:
+		caixa(Vector3(0.95, Y2, 2.5), Vector3(2.55, Y2 + 0.5, 4.4), PS1.liso(Color(0.78, 0.74, 0.66)))
+	if objeto_ia("guarda_roupa", 1.9, Vector3(0.35, Y2, 3.2), 90):
+		colisor(Vector3(0.35, Y2 + 0.95, 3.2), Vector3(0.6, 1.9, 1.2))
+	else:
+		caixa(Vector3(0.05, Y2, 2.6), Vector3(0.65, Y2 + 1.9, 3.8), mad)
+	if objeto_ia("comoda", 0.9, Vector3(3.15, Y2, 2.6), -90):
+		colisor(Vector3(3.15, Y2 + 0.45, 2.6), Vector3(0.6, 0.9, 0.6))
+	else:
+		caixa(Vector3(2.85, Y2, 2.3), Vector3(3.45, Y2 + 0.9, 2.9), mad)
+	# corredor: comoda com retrato no fim, perto do alcapao
+	if not objeto_ia("comoda", 0.9, Vector3(8.6, Y2, 1.0), -90):
+		caixa(Vector3(8.3, Y2, 0.6), Vector3(8.9, Y2 + 0.9, 1.4), mad)
+	# --- luzes (fracas: em cima e o lado "perigoso" da casa)
+	luz_corredor2 = _omni(Vector3(4.5, top - 0.4, 1.0), Color(1.0, 0.78, 0.5), 0.35, 4.0, false)
+	luz_pais2 = _omni(Vector3(1.8, top - 0.5, 3.2), Color(1.0, 0.7, 0.45), 0.25, 3.5, false)
+	# quarto trancado: uma lampada fraca SEMPRE acesa (ninguem entra la...). Da rua, a janela
+	# acesa recorta a silhueta de quem esta parado nela.
+	luz_trancado = _omni(Vector3(7.3, top - 0.6, 3.0), Color(1.0, 0.62, 0.35), 0.9, 3.2, false)
+	# --- os quase humanos (escondidos; o roteiro mostra em vislumbres)
+	vulto_janela = modelo("vulto_janela", "res://modelos/criatura_rastejante.glb", 1.75, Vector3(7.3, Y2, 4.15), 0)
+	vulto_janela.visible = false
+	vulto_corredor2 = modelo("vulto_corredor2", "res://modelos/criatura_boca.glb", 2.15, Vector3(8.5, Y2, 1.0), -90)
+	vulto_corredor2.visible = false
+
+
 # ---------------------------------------------------------------- estrutura
 
 func _chao_e_teto() -> void:
 	caixa(Vector3(0, -0.1, 0), Vector3(5, 0, 4.5), PS1.mat("taco", 1.0))
 	caixa(Vector3(5, -0.1, 0), Vector3(9, 0, 4.5), PS1.mat("lajota", 0.8))
-	caixa(Vector3(-0.2, H, -0.2), Vector3(9.2, H + 0.1, 4.7), PS1.mat("teto", 2.0), false)
-	# telhado visto de fora (escuro)
-	caixa(Vector3(-0.4, H + 0.1, -0.4), Vector3(9.4, H + 0.25, 4.9), PS1.liso(Color(0.12, 0.08, 0.07)), false)
+	# teto da sala/cozinha = piso do andar de cima, com o vao da escada (x 0.9..3.5, z 0..1)
+	var teto := PS1.mat("teto", 2.0)
+	var taco := PS1.mat("taco", 1.0)
+	for r in [[Vector3(-0.2, 0, 1.0), Vector3(9.2, 0, 4.7)], [Vector3(-0.2, 0, -0.2), Vector3(ESC_X0, 0, 1.0)],
+			[Vector3(ESC_X1, 0, -0.2), Vector3(9.2, 0, 1.0)]]:
+		var a: Vector3 = r[0]
+		var b: Vector3 = r[1]
+		caixa(Vector3(a.x, H, a.z), Vector3(b.x, H + 0.1, b.z), teto, false)
+		caixa(Vector3(a.x, H + 0.1, a.z), Vector3(b.x, Y2, b.z), taco)
+	_segundo_andar()
 	# rodape
 	var rod := PS1.mat("madeira", 0.5, Color(0.6, 0.5, 0.45))
 	caixa(Vector3(0.075, 0, 0.075), Vector3(4.92, 0.08, 0.1), rod, false)

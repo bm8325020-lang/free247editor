@@ -159,7 +159,7 @@ class TripoSGDecoder(nn.Module):
     ):
         logits = model_fn(queries, sample)
         if grad:
-            with torch.autocast(device_type=("cuda" if torch.cuda.is_available() else "cpu"), enabled=torch.cuda.is_available()):
+            with torch.autocast(device_type=("cuda" if torch.cuda.is_available() else "cpu"), dtype=torch.float32, enabled=torch.cuda.is_available()):
                 if self.grad_type == "numerical":
                     interval = self.grad_interval
                     grad_value = []

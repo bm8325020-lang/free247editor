@@ -96,7 +96,35 @@ def recuo():
     return reverb(w, 0.8, 0.2)
 
 
+def rugido():
+    """O susto do forro: ESTRONDO grave + rugido de garganta rasgada colado no ouvido.
+    Camadas: pancada sub (a caixa toracica sente), rugido grave distorcido, guincho por cima
+    entrando 0,15 s depois, e estalos de mandibula."""
+    d = 3.2
+    n = int(d * SR)
+    t = t_axis(d)
+    g = np.random.default_rng(73)
+    boom = np.sin(2 * np.pi * np.cumsum(48 * np.exp(-t * 4) + 28) / SR) * env_exp(n, 0.9) * 2.2
+    boom += lp(g.standard_normal(n), 180) * env_exp(n, 0.25) * 3.0
+    urro = grito(d, 95, 150, 70, (420, 900, 2200, 3300), 46, 9.0, 11)
+    guincho = grito(d, 1100, 1700, 700, (1300, 2300, 3400, 4800), 105, 4.5, 12)
+    m = max(len(urro), len(guincho))
+    pad = lambda a: np.pad(a, (0, m - len(a)))
+    tt = np.arange(m) / SR
+    entra = np.clip((tt - 0.15) / 0.2, 0, 1)
+    y = pad(boom) + pad(urro) * 1.2 + pad(guincho) * entra * 0.55
+    for _ in range(10):
+        k = g.integers(int(0.1 * SR), int(SR * 1.8))
+        m = int(0.01 * SR)
+        y[k:k + m] += hp(g.standard_normal(m), 1800) * np.hanning(m) * 1.5
+    return y
+
+
 if __name__ == "__main__":
+    save("rugido", rugido())
+    import sys
+    if "--so-rugido" in sys.argv:
+        raise SystemExit
     save("susto_forte", susto1())
     save("susto_forte2", susto2())
     save("susto_forte3", susto3())
