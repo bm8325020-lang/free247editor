@@ -55,6 +55,7 @@ func _ready() -> void:
 	lanterna.spot_attenuation = 1.1
 	lanterna.light_specular = 0.0
 	lanterna.shadow_enabled = true
+	lanterna.add_to_group("sombra")
 	lanterna.position = Vector3(0.15, -0.12, 0.0)
 	lanterna.visible = false
 	camera.add_child(lanterna)

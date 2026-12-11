@@ -34,6 +34,10 @@ var _olhar_id := -1
 var _olhar_ult := Vector2.ZERO
 var _btn_rect := Rect2()
 var _pausa_rect := Rect2()
+const _ARQ_CONFIG := "user://config.cfg"
+const _SENS := [0.5, 0.75, 1.0, 1.5, 2.0]
+var sens_mult := 1.0
+var sombras := true
 var _pausa_ui: CanvasLayer
 var _t := 0.0
 # minigame de penalti
@@ -45,6 +49,11 @@ var _glitch: TextureRect
 
 func _ready() -> void:
 	layer = 10
+	var cfg := ConfigFile.new()
+	if cfg.load(_ARQ_CONFIG) == OK:
+		sens_mult = float(cfg.get_value("op", "sens", 1.0))
+		sombras = bool(cfg.get_value("op", "sombras", true))
+	_aplicar_sombras.call_deferred()
 	fonte = load("res://fonts/VT323-Regular.ttf")
 	fonte.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	fonte.hinting = TextServer.HINTING_NONE
@@ -281,15 +290,15 @@ func pausar() -> void:
 	var vb := VBoxContainer.new()
 	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 8)
 	_pausa_ui.add_child(vb)
 	var t := _label(30, Color(0.85, 0.2, 0.15))
 	t.text = "PAUSADO"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	for i in 2:
+	for i in 4:
 		var b := Button.new()
-		b.text = "CONTINUAR" if i == 0 else "SAIR PARA O MENU"
+		b.text = ["CONTINUAR", _txt_sens(), _txt_sombras(), "SAIR PARA O MENU"][i]
 		b.custom_minimum_size = Vector2(240, 34)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.add_theme_font_override("font", fonte)
@@ -300,12 +309,47 @@ func pausar() -> void:
 		sb.set_border_width_all(1)
 		for st in ["normal", "hover", "focus", "pressed"]:
 			b.add_theme_stylebox_override(st, sb)
-		b.pressed.connect(_despausar if i == 0 else _sair_menu)
+		match i:
+			0:
+				b.pressed.connect(_despausar)
+			1:
+				b.pressed.connect(func() -> void:
+					sens_mult = _SENS[(_SENS.find(sens_mult) + 1) % _SENS.size()]
+					b.text = _txt_sens()
+					_salvar_config())
+			2:
+				b.pressed.connect(func() -> void:
+					sombras = not sombras
+					_aplicar_sombras()
+					b.text = _txt_sombras()
+					_salvar_config())
+			3:
+				b.pressed.connect(_sair_menu)
 		vb.add_child(b)
 	var r := _label(12, Color(0.5, 0.5, 0.5))
 	r.text = "O progresso fica salvo no começo de cada ato."
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(r)
+
+
+func _aplicar_sombras() -> void:
+	for l in get_tree().get_nodes_in_group("sombra"):
+		(l as Light3D).shadow_enabled = sombras
+
+
+func _salvar_config() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("op", "sens", sens_mult)
+	cfg.set_value("op", "sombras", sombras)
+	cfg.save(_ARQ_CONFIG)
+
+
+func _txt_sens() -> String:
+	return "SENSIBILIDADE: %sx" % str(sens_mult)
+
+
+func _txt_sombras() -> String:
+	return "SOMBRAS: " + ("LIGADAS" if sombras else "DESLIGADAS (MAIS LEVE)")
 
 
 func _despausar() -> void:
@@ -455,7 +499,7 @@ func _input(e: InputEvent) -> void:
 		elif d.index == _olhar_id and jogador != null:
 			var delta := d.position - _olhar_ult
 			_olhar_ult = d.position
-			jogador.olhar(delta.x * SENS_OLHAR, delta.y * SENS_OLHAR)
+			jogador.olhar(delta.x * SENS_OLHAR * sens_mult, delta.y * SENS_OLHAR * sens_mult)
 
 
 func _process(dt: float) -> void:

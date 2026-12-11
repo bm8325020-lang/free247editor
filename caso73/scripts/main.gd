@@ -1967,7 +1967,7 @@ func forro() -> void:
 	await fala("", "O forro. Quente, apertado, cheiro de poeira e de papel velho.")
 	if not todas:
 		await fala("", "Pelas frestas do assoalho, uma parte da casa lá embaixo está escura.")
-	await fala("", "Lá no fundo, sentado de costas, o Rafa.")
+	await fala("", "Lá no fundo, ajoelhado de costas, o Rafa.")
 	jog.controle = true
 
 	# 1. [SUSTO] a Coisa inteira, pela primeira vez, entre voce e o Rafa

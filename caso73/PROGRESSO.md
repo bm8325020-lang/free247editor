@@ -2,6 +2,14 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 6: opções no menu de pausa
+
+- **SENSIBILIDADE** do olhar: 0.5x, 0.75x, 1x, 1.5x ou 2x. Cada jogador gosta de uma.
+- **SOMBRAS: ligadas / desligadas (mais leve)**: as sombras da lanterna e das lâmpadas são o que mais pesa num celular barato. Quem tiver travada desliga.
+- As duas opções ficam salvas entre partidas. Testei com toque no build web.
+- Texto do forro corrigido: o Rafa agora está "ajoelhado de costas", que é o que o modelo mostra de verdade.
+- O jogo inteiro passou de novo no piloto automático.
+
 ## Rodada 5: esconderijos na caçada do Ato 3
 
 - **ESCONDER embaixo do beliche e atrás da cortina do box**, durante a caçada das luzes. Escondido, a Coisa não te pega: ela vem até o cômodo, para perto, fareja uns 3 segundos e vai embora pelo quintal. Escondido, você ouve só o seu coração.

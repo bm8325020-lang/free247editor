@@ -996,6 +996,8 @@ func _omni(pos: Vector3, cor: Color, energia: float, alcance: float, sombra: boo
 	l.omni_range = alcance
 	l.omni_attenuation = 1.2
 	l.shadow_enabled = sombra
+	if sombra:
+		l.add_to_group("sombra")
 	l.light_specular = 0.0
 	add_child(l)
 	return l
