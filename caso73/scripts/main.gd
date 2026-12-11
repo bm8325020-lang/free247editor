@@ -252,9 +252,9 @@ func _iniciar() -> void:
 			_estado_pos_ato2()
 			await ato3()
 			await forro()
-		"teste-forro", "teste-forro-auto", "teste-fica-auto", "teste-arquivo-auto":
+		"teste-forro", "teste-forro-auto", "teste-fica-auto", "teste-arquivo-auto", "video-forro-auto":
 			if _teste.ends_with("auto"):
-				Engine.time_scale = 3.0
+				Engine.time_scale = 1.0 if _teste.begins_with("video") else 3.0
 				_auto_toque()
 			hud.preto(1.0)
 			_estado_pos_ato2()
