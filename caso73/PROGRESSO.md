@@ -2,6 +2,27 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 13: parte nova "A VIZINHA", monstros com textura e IA 3D com mais detalhe
+
+- **Parte nova: "A VIZINHA"**, entre o Ato 2 e o Ato 3. Dá uns 8 a 10 minutos a mais.
+  - O Rafa some, e a voz dele te chama da rua.
+  - Na rua: o Rafa parado de costas, a moto do entregador caída com o farol aceso, os postes apagam e ele some.
+  - A casa da Dona Zuleica: sala com velas, parede de fotos de 1973, jornais da época e a Coisa na janela da cozinha.
+  - Ela está de pé no canto do quarto, de costas, rezando. Conta o que viu em 73 (pedras, dinheiro sumindo, fogo, móveis cortados, o moço do gravador) e te entrega as fitas 4 e 5.
+  - Ao sair, as velas apagam e vem o susto forte. Na volta, o entregador está de novo no portão.
+- **Monstros:** a imagem de referência agora vira a textura do modelo, e a malha tem 20 mil faces (eram 8 mil). Dentes, olhos e costelas aparecem.
+- **Bugs corrigidos:**
+  - a câmera olhando para o teto ao levantar no banheiro;
+  - o escuro total antes de pegar a lanterna (agora há luar pelas janelas e a lanterna brilha em cima da pia);
+  - o marcador de objetivo pequeno demais (agora é maior e vira seta quando está fora da tela);
+  - as linhas brancas e amarelas no forro.
+- **IA 3D (ia3d):**
+  - pede detalhe e cor de acordo com o tipo de objeto;
+  - projeta a textura em 1024;
+  - entende mais palavras ("camisola", "cabelo", "idosa"...);
+  - gerou a Dona Zuleica.
+- **Em andamento:** a IA está gerando de novo os 4 monstros, com a cor pedida já na imagem, e os objetos do cenário: poste, Fusca, moto, cadeira de balanço, oratório, filtro de barro, máquina de costura e mesinha.
+
 ## Rodada 12: sustos de verdade, monstros novos e a pia antiga de volta
 
 - **A pia do Hunyuan saiu.** Voltou a pia anterior (TripoSR, sem restrição de país). Nunca geramos pia no Tripo; os créditos de lá acabaram.

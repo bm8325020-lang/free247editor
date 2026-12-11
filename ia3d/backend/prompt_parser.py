@@ -9,8 +9,8 @@ from dataclasses import dataclass, field, asdict
 
 # categoria -> (palavras-chave em pt, altura padrao em metros, enquadramento)
 CATEGORIAS = {
-    "criatura": (["monstro", "criatura", "demonio", "fantasma", "zumbi", "esqueleto", "coisa", "bicho"], 2.0, "full body, standing, front view"),
-    "personagem": (["homem", "mulher", "menino", "menina", "garoto", "pessoa", "policial", "padre", "velha", "velho", "crianca"], 1.7, "full body, standing, front view, arms down"),
+    "criatura": (["monstro", "criatura", "demonio", "fantasma", "zumbi", "esqueleto", "coisa", "bicho", "monster", "creature", "ghoul", "demon"], 2.0, "full body, standing, front view"),
+    "personagem": (["homem", "mulher", "menino", "menina", "garoto", "pessoa", "policial", "padre", "velha", "velho", "crianca", "woman", "man", "girl", "boy"], 1.7, "full body, standing, front view, arms down"),
     "animal": (["cachorro", "gato", "cavalo", "rato", "passaro", "corvo", "aranha", "cobra"], 0.6, "full body, side three-quarter view"),
     "movel": (["cadeira", "mesa", "sofa", "cama", "armario", "guarda-roupa", "estante", "banco", "poltrona", "comoda", "beliche", "pia", "fogao", "geladeira", "privada"], 1.0, "whole object, three-quarter view"),
     "veiculo": (["carro", "fusca", "moto", "bicicleta", "caminhao", "onibus", "kombi"], 1.5, "whole vehicle, three-quarter view"),
@@ -74,6 +74,17 @@ ADJETIVOS = {"old", "broken", "rusty", "dirty", "red", "black", "white", "blue",
              "brown", "gray", "tall", "thin", "fat", "creepy", "macabre", "small", "big", "wooden",
              "metal", "torn", "rotten", "stained", "1970s", "brazilian", "simple", "short", "round",
              "square", "glass", "plastic", "stone", "iron", "leather"}
+
+# o que pedir a mais por categoria (detalhe e cor). Sem isso o gerador de imagem faz
+# "escultura de catalogo": tudo bege, liso, sem dente nem olho direito.
+DETALHE = {
+    "criatura": "horror creature, detailed sharp yellow teeth, red gums, sickly wet skin, veins, full color",
+    "personagem": "detailed face and hands, realistic skin and clothes colors",
+    "animal": "detailed fur, natural colors",
+    "movel": "detailed, worn, realistic colors, 1970s",
+    "veiculo": "detailed, worn paint, realistic colors",
+    "objeto": "detailed, worn, realistic colors",
+}
 
 ESTILOS = {
     "ps1": "low poly PS1 style, simple shapes",
@@ -150,6 +161,9 @@ def interpretar(texto: str, estilo: str = "realista", altura_m: float | None = N
         enquadramento = re.sub(r"(side )?three-quarter view|front view", vista, enquadramento)
         if vista not in enquadramento:
             enquadramento += ", " + vista
-    prompt = (f"a single {descricao}, {enquadramento}, {ESTILOS.get(estilo, estilo)}, "
-              "centered, isolated on plain white background, nothing else in the picture, soft studio lighting, product photo")
+    detalhe = DETALHE.get(categoria, "") if estilo != "ps1" else ""
+    foto = "full color photograph" if categoria in ("criatura", "personagem", "animal") else "product photo"
+    # o CLIP le so ~77 tokens: o que importa para o 3D (inteiro, isolado no branco) vem antes do detalhe
+    prompt = (f"a single {descricao}, {enquadramento}, isolated on plain white background, "
+              f"{detalhe + ', ' if detalhe else ''}{ESTILOS.get(estilo, estilo)}, centered, soft studio lighting, {foto}")
     return Especificacao(texto, categoria, round(altura_m, 3), estilo, prompt, faltando)

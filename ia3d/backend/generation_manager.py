@@ -109,8 +109,8 @@ class Gerenciador:
         img_obj.save(pasta / "objeto.png")
         # 3. imagem -> 3D
         banco.atualizar(id_, status="gerando 3D")
+        img_rgba.save(pasta / "objeto_rgba.png")
         if getattr(motor, "entrada", "rgb") == "rgba":
-            img_rgba.save(pasta / "objeto_rgba.png")
             bruto = motor.gerar(img_rgba, pasta / "bruto.glb", semente)
         else:
             bruto = motor.gerar(img_obj, pasta / "bruto.glb")
@@ -120,14 +120,23 @@ class Gerenciador:
         # 4. pos-processamento
         banco.atualizar(id_, status="pos-processando")
         malha = mesh_repair.consertar(malha)
+        if faces == 6000 and spec.categoria in ("criatura", "personagem"):
+            faces = 20000     # personagem precisa de mais forma (rosto, maos)
         malha = optimization.reduzir(malha, faces)
         malha = texture.orientar_e_escalar(malha, spec.altura_m,
                                            0 if getattr(motor, "y_para_cima", False) else -90.0)
         if spec.estilo == "ps1":
             malha = texture.estilo_ps1(malha)
+        elif not getattr(motor, "y_para_cima", False):
+            # TripoSR: troca a cor por vertice (borrada) pela imagem projetada como textura
+            tam = 1024 if spec.categoria in ("criatura", "personagem") else 512
+            malha = texture.textura_frontal(malha, img_rgba, "+x", tam=tam)
         final = pasta / "modelo.glb"
         malha.export(final)
-        preview.miniatura(malha, pasta / "miniatura.png")
+        try:
+            preview.miniatura(malha, pasta / "miniatura.png")
+        except Exception:
+            traceback.print_exc()
         trimesh.load(final, force="mesh")   # confere se o GLB abre
         banco.atualizar(id_, status="pronto", segundos=round(time.time() - t0, 1),
                         faces=len(malha.faces), vertices=len(malha.vertices),
@@ -173,4 +182,5 @@ def _preparar_imagem(img):
     # TripoSR espera fundo cinza 0.5 sem alfa
     fundo = Image.new("RGBA", quadro.size, (127, 127, 127, 255))
     rgb = Image.alpha_composite(fundo, quadro).convert("RGB").resize((512, 512))
-    return rgb, quadro.resize((512, 512))
+    # o RGBA sai em 1024: e dele que vem a textura (o dobro de detalhe do que o motor ve)
+    return rgb, quadro.resize((1024, 1024), Image.LANCZOS)
