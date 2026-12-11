@@ -3,7 +3,8 @@
 - corta tudo acima do tampo (torneira e azulejo fundidos na malha; a torneira do
   jogo e feita a parte, para abrir de verdade)
 - escala para o vao da bancada: 1.2 m x 0.92 m x 0.64 m
-Uso (com o venv do ia3d): python preparar_pia_ia.py entrada.glb saida.glb [fracao_corte]"""
+Uso (com o venv do ia3d): python preparar_pia_ia.py entrada.glb saida.glb [fracao_corte] [giro_y_graus]
+(TripoSR: giro -90; Hunyuan3D ja sai com a frente em +z: giro 0)"""
 import sys
 
 import numpy as np
@@ -11,9 +12,11 @@ import trimesh
 
 ent, sai = sys.argv[1], sys.argv[2]
 corte = float(sys.argv[3]) if len(sys.argv) > 3 else 0.74
+giro = float(sys.argv[4]) if len(sys.argv) > 4 else -90.0
 m = trimesh.load(ent, force="mesh")
-# frente +x -> +z (giro de -90 graus em y)
-m.apply_transform(trimesh.transformations.rotation_matrix(np.radians(-90), [0, 1, 0]))
+# frente para +z
+if giro:
+    m.apply_transform(trimesh.transformations.rotation_matrix(np.radians(giro), [0, 1, 0]))
 y0, y1 = m.bounds[0][1], m.bounds[1][1]
 limite = y0 + (y1 - y0) * corte
 v = m.vertices
