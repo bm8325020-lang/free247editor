@@ -2,65 +2,190 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>MARÉ MORTA — protótipo</title>
-<meta name="claude:search" content="Protótipo jogável de terror e sobrevivência em primeira pessoa numa estação submarina escura e meio alagada. O jogador explora com lanterna e rádio, drena salas, foge e se esconde de uma criatura que escuta e imita vozes. Visual 3D sombrio com luzes de emergência vermelhas, água e áudio espacial. Survival horror no navegador, jogado com teclado e mouse.">
+<meta name="claude:search" content="Protótipo jogável de terror e sobrevivência em primeira pessoa numa estação submarina escura e meio alagada. O jogador explora com lanterna e rádio, drena salas, foge e se esconde de uma criatura que escuta e imita vozes. Visual 3D sombrio com luzes de emergência vermelhas, água e áudio espacial. Survival horror no navegador e no celular, com teclado e mouse ou controles de toque.">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js" } }
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
 </script>
 </head>
 <body>
 <canvas id="view"></canvas>
 
 <div id="danger"></div>
+<div id="hurt"></div>
 <div id="grain"></div>
-<div id="locker"><div class="slats"></div><div class="hint">Escondido. Não acenda a lanterna. [E] sair · mouse olha pelas frestas</div></div>
+<div id="locker"><div class="slats"></div><div class="hint">Escondido. Não acenda a lanterna. <span class="kb">[E] sair</span><span class="tc">USAR para sair</span> · olhe pelas frestas</div></div>
 
 <div id="hud">
-  <div id="objective"></div>
+  <div id="stats">
+    <div class="stat" id="st-health"><i data-icon="heart"></i><b>100%</b><div class="bar"><div></div></div></div>
+    <div class="stat" id="st-stamina"><i data-icon="bolt"></i><b>100%</b><div class="bar"><div></div></div></div>
+    <div class="stat" id="st-battery" style="display:none"><i data-icon="battery"></i><b>100%</b><div class="bar"><div></div></div></div>
+  </div>
+  <div id="objective-panel">
+    <div class="obj-head"><i data-icon="alert"></i><span>Objetivo</span></div>
+    <div id="objective"></div>
+    <div class="obj-progress"><div class="bar"><div id="obj-fill"></div></div><b id="obj-pct">0%</b></div>
+  </div>
+  <div id="compass"><div id="compass-strip"></div><div class="tick"></div></div>
+  <div id="topright">
+    <button class="hudbtn" id="btn-settings-hud" title="Pausa [Esc]"><i data-icon="gear"></i></button>
+    <button class="hudbtn" id="btn-inv-hud" title="Inventário [I]"><i data-icon="bag"></i><small id="inv-count">0</small></button>
+    <button class="hudbtn" id="btn-map-hud" title="Mapa [M]"><i data-icon="map"></i></button>
+  </div>
   <div id="crosshair"></div>
-  <div id="prompt"></div>
+  <div id="prompt"><i></i><span></span><em></em></div>
   <div id="gauge" style="display:none"></div>
+  <div id="alert"><i data-icon="alert"></i><span>INIMIGO POR PERTO!</span></div>
+  <div id="toast"><i></i><span></span></div>
   <div id="message"></div>
   <div id="subtitles"></div>
-  <div id="bars">
-    <div id="battery" style="display:none"><span>LANTERNA</span><div class="bar"><div id="battery-fill"></div></div></div>
-    <div id="stamina"><span>FÔLEGO</span><div class="bar"><div id="stamina-fill"></div></div></div>
-    <div id="items"></div>
-  </div>
   <pre id="debug" style="display:none"></pre>
 </div>
 
+<div id="touch">
+  <div id="lookpad"></div>
+  <div id="stick"><div id="stick-knob"></div></div>
+  <div id="tbtns">
+    <button class="tbtn big" id="t-use"><i data-icon="hand"></i><span>USAR</span></button>
+    <button class="tbtn" id="t-flash" title="Lanterna"><i data-icon="flashlight"></i></button>
+    <button class="tbtn" id="t-run" title="Correr"><i data-icon="run"></i></button>
+    <button class="tbtn" id="t-crouch" title="Agachar"><i data-icon="crouch"></i></button>
+    <button class="tbtn" id="t-radio" title="Rádio"><i data-icon="radio"></i></button>
+    <button class="tbtn" id="t-throw" title="Sinalizador"><i data-icon="flare"></i></button>
+  </div>
+</div>
+
 <div id="menu" class="screen show">
-  <div class="panel">
-    <h1>MARÉ MORTA</h1>
-    <p class="tag">Estação BENTOS-4 · 2.300 m · Setor C</p>
+  <div class="panel title-panel">
+    <h1 class="logo">MARÉ <span>MORTA</span></h1>
+    <p class="tag">TERROR · SOBREVIVÊNCIA · ESCAPE</p>
+    <p class="sub">Estação BENTOS-4 · 2.300 m · Setor C</p>
     <p>Algo vive na água da estação. Ele mal enxerga. Ele escuta — e repete o que ouve.</p>
-    <button id="btn-start">Começar</button>
-    <button id="btn-continue" style="display:none">Continuar do checkpoint</button>
-    <div class="controls">
-      <b>WASD</b> mover · <b>Mouse</b> olhar · <b>Shift</b> correr · <b>C/Ctrl</b> agachar<br>
-      <b>E</b> interagir · <b>F</b> lanterna · <b>R</b> rádio · <b>G</b> sinalizador · <b>Esc</b> pausa<br>
-      Use fones de ouvido. O som diz de onde ele vem.
+    <div class="menu-list">
+      <button id="btn-start" class="primary">Novo jogo</button>
+      <button id="btn-continue" style="display:none">Último checkpoint</button>
+      <button id="btn-settings-menu">Configurações</button>
     </div>
+    <div class="controls kb">
+      <b>WASD</b> mover · <b>Mouse</b> olhar · <b>Shift</b> correr · <b>C</b> agachar · <b>E</b> interagir<br>
+      <b>F</b> lanterna · <b>R</b> rádio · <b>G</b> sinalizador · <b>H</b> kit médico · <b>I</b> inventário · <b>M</b> mapa · <b>Esc</b> pausa
+    </div>
+    <div class="controls tc">Analógico à esquerda move · arraste à direita para olhar · botões à direita agem.</div>
+    <p class="small">Use fones de ouvido. O som diz de onde ele vem.</p>
   </div>
 </div>
 
 <div id="pause" class="screen">
-  <div class="panel"><h2>Pausado</h2><button id="btn-resume">Voltar</button><p class="small">F3 mostra o estado da criatura (depuração).</p></div>
+  <div class="menu-list left">
+    <h1 class="logo">MARÉ <span>MORTA</span></h1>
+    <button id="btn-resume" class="primary">Continuar</button>
+    <button id="btn-pause-inv">Inventário</button>
+    <button id="btn-pause-map">Mapa</button>
+    <button id="btn-pause-settings">Configurações</button>
+    <button id="btn-quit">Sair para o menu</button>
+  </div>
+</div>
+
+<div id="inventory" class="screen">
+  <div class="frame">
+    <h3>Inventário — itens e equipamentos</h3>
+    <div class="inv-body">
+      <div id="inv-grid"></div>
+      <div id="inv-detail">
+        <h4 id="inv-name">—</h4>
+        <p id="inv-desc"></p>
+        <div class="inv-actions">
+          <button id="inv-use" class="primary">Usar</button>
+          <button id="inv-combine" disabled title="Nada para combinar aqui">Combinar</button>
+          <button id="inv-drop">Descartar</button>
+        </div>
+      </div>
+    </div>
+    <button class="close" data-close>Fechar</button>
+  </div>
+</div>
+
+<div id="mapscreen" class="screen">
+  <div class="frame">
+    <h3>Mapa — Setor C</h3>
+    <div class="map-body">
+      <canvas id="mapcanvas" width="640" height="420"></canvas>
+      <div class="legend">
+        <div><i class="lg enemy"></i>Inimigo (último som)</div>
+        <div><i class="lg you"></i>Você</div>
+        <div><i class="lg goal"></i>Objetivo</div>
+        <div><i class="lg item"></i>Item</div>
+        <div><i class="lg door"></i>Porta</div>
+        <div class="zoom"><button id="map-zoom-in">+</button><button id="map-zoom-out">−</button></div>
+      </div>
+    </div>
+    <button class="close" data-close>Fechar</button>
+  </div>
+</div>
+
+<div id="settings" class="screen">
+  <div class="frame">
+    <h3>Configurações</h3>
+    <div class="set-body">
+      <div class="tabs">
+        <button data-tab="play" class="on"><i data-icon="pad"></i>Jogabilidade</button>
+        <button data-tab="gfx"><i data-icon="image"></i>Gráficos</button>
+        <button data-tab="audio"><i data-icon="sound"></i>Áudio</button>
+        <button data-tab="ctrl"><i data-icon="keys"></i>Controles</button>
+        <button data-tab="lang"><i data-icon="globe"></i>Idioma</button>
+      </div>
+      <div class="tabpanes">
+        <div class="pane on" data-pane="play">
+          <label>Sensibilidade <input type="range" id="set-sens" min="10" max="100" value="50"><b id="set-sens-v">50%</b></label>
+          <label>Inverter eixo Y <input type="checkbox" class="toggle" id="set-invert"></label>
+          <label>Vibração <input type="checkbox" class="toggle" id="set-vibrate" checked></label>
+          <label>Legendas <input type="checkbox" class="toggle" id="set-subs" checked></label>
+          <label>Controles de toque <select id="set-touch"><option value="auto">Automático</option><option value="on">Sempre</option><option value="off">Nunca</option></select></label>
+        </div>
+        <div class="pane" data-pane="gfx">
+          <label>Qualidade gráfica <select id="set-quality"><option value="low">Baixa</option><option value="mid">Média</option><option value="high">Alta</option></select></label>
+          <label>Granulado de filme <input type="checkbox" class="toggle" id="set-grain" checked></label>
+          <p class="small">Baixa: sem sombras e resolução reduzida. Recomendado em celulares mais fracos. Muda ao reiniciar a partida.</p>
+        </div>
+        <div class="pane" data-pane="audio">
+          <label>Volume geral <input type="range" id="set-volume" min="0" max="100" value="90"><b id="set-volume-v">90%</b></label>
+          <p class="small">O som é parte do jogo: use fones para saber de que lado ele está.</p>
+        </div>
+        <div class="pane" data-pane="ctrl">
+          <p class="small">Teclado: WASD mover · Shift correr · C agachar · E interagir · F lanterna · R rádio · G sinalizador · H kit médico · I inventário · M mapa · Esc pausa.<br><br>Toque: analógico à esquerda; arraste o lado direito da tela para olhar; botões de usar, lanterna, correr, agachar, rádio e sinalizador.</p>
+        </div>
+        <div class="pane" data-pane="lang">
+          <label>Idioma <select disabled><option>Português (Brasil)</option></select></label>
+          <p class="small">Outros idiomas ainda não existem.</p>
+        </div>
+      </div>
+    </div>
+    <button class="close" data-close>Aplicar</button>
+  </div>
 </div>
 
 <div id="doc" class="screen">
-  <div class="paper"><h2 id="doc-title"></h2><p id="doc-body"></p><button id="btn-doc">Fechar [E]</button></div>
+  <div class="paper"><h2 id="doc-title"></h2><p id="doc-body"></p><button id="btn-doc">Fechar</button></div>
 </div>
 
 <div id="death" class="screen">
-  <div class="panel"><h1>—</h1><p id="death-text"></p><button id="btn-checkpoint">Voltar ao checkpoint</button><button id="btn-restart">Recomeçar do início</button></div>
+  <div class="panel death-panel">
+    <h1 class="dead">VOCÊ MORREU</h1>
+    <p id="death-text"></p>
+    <div class="menu-list">
+      <button id="btn-restart" class="primary">Reiniciar</button>
+      <button id="btn-checkpoint">Último checkpoint</button>
+      <button id="btn-death-menu">Menu principal</button>
+    </div>
+  </div>
 </div>
 
 <div id="win" class="screen">
-  <div class="panel"><h1>EVACUADO</h1><p id="win-text"></p><p class="small">Fim do protótipo.</p><button id="btn-again">Jogar de novo</button></div>
+  <div class="panel"><h1 class="logo">EVACUADO</h1><p id="win-text"></p><p class="small">Fim do protótipo.</p><div class="menu-list"><button id="btn-again" class="primary">Jogar de novo</button></div></div>
 </div>
 
 <script type="module" src="src/main.js"></script>

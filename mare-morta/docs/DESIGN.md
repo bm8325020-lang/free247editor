@@ -260,7 +260,7 @@ Pedido no briefing → estado atual:
 
 ## Próximos passos (em ordem)
 
-1. **Você joga 2–3 vezes** e anota onde ficou entediado, onde morreu sem entender e o que deu
+1. **Você joga 2–3 vezes no celular (APK) e no PC** e anota onde ficou entediado, onde morreu sem entender e o que deu
    medo. Isso vale mais que qualquer item abaixo.
 2. **Vozes reais:** gerar as falas da Inês e dos funcionários. Para a imitação funcionar, a voz
    imitada precisa soar igual à original, só que limpa. Hoje é um murmúrio com legenda.
@@ -271,20 +271,44 @@ Pedido no briefing → estado atual:
 
 ## Lista de assets e licenças
 
-O protótipo não usa **nenhum asset de terceiros** além do three.js (licença MIT, em
-`vendor/THREE_LICENSE`). Texturas, modelos e sons são procedurais, gerados por código deste
-repositório.
+Terceiros: three.js r0.187 (licença MIT, em `vendor/THREE_LICENSE`), incluindo `GLTFLoader`,
+`SkeletonUtils`, `BufferGeometryUtils` e o decodificador Meshopt em `vendor/addons/` (mesma
+licença e mesmo pacote). Texturas de parede, piso e teto, água e sons continuam procedurais,
+gerados por código deste repositório.
 
-Para a produção, as fontes gratuitas abaixo eu conheço, mas **não verifiquei hoje** a licença
-de cada pacote. Confirme a licença na página de cada asset antes de usar:
+### Modelos 3D gerados no Tripo Studio (conta do autor)
+
+Gerados em 11/12/2026 pela conta Tripo do usuário, via MCP: HD v3.1 com textura 2K,
+exportados em GLB com compressão Meshopt (textura de 1024 px nos objetos grandes e de 512 px
+nos itens). Estão em `assets/models/` e somam 2,6 MB. Se algum arquivo faltar, o jogo volta
+para a versão procedural do objeto. **Os termos de uso comercial dependem do plano do Tripo:
+confirme no site antes de vender o jogo.**
+
+| Arquivo | O que é | Extras |
+|---|---|---|
+| `creature.glb` | O Eco | rig bípede do Tripo + animações `walk`, `run`, `look_around` (presets retargetados) |
+| `locker.glb` | armário com frestas | — |
+| `console.glb` | console com CRT (bomba, painel, elevador) | — |
+| `table.glb` | mesa de refeitório com bancos | — |
+| `pressuredoor.glb` | porta estanque com visor e roda (também a comporta) | — |
+| `crate.glb` | caixote de equipamento (base dos itens e documentos) | — |
+| `flashlight.glb`, `radio.glb`, `battery.glb`, `noisemaker.glb`, `component.glb`, `medkit.glb` | itens coletáveis | — |
+
+Créditos gastos, **estimativa pela tabela de referência do Tripo** (o valor real está no
+painel do Tripo): 12 modelos × 25 (HD v3.1 15 + textura 2K 10) = 300; rig 20; 3 animações
+× 10 = 30; exportações sem custo no plano pago. Total ≈ 350 créditos.
+
+Os .glb exportados olham para +X; `src/render/models.js` gira tudo para +Z (a frente no jogo).
+`tools/preview.html?m=nome` mostra um modelo de frente, de lado e de cima, com grade de 1 m.
+
+### Ainda procedural (próximas trocas)
 
 | Necessidade | Onde procurar | Observação |
 |---|---|---|
-| Texturas PBR (metal oxidado, concreto úmido, pintura descascada) | ambientCG, Poly Haven | historicamente CC0 |
-| Modelos de props industriais | Poly Haven, Kenney, Quaternius | historicamente CC0 |
+| Texturas PBR (metal oxidado, concreto úmido, pintura descascada) | ambientCG, Poly Haven | historicamente CC0; confirme cada uma |
 | Efeitos sonoros (metal, água, ventilação) | Freesound | a licença varia por arquivo (CC0, CC-BY, CC-BY-NC): leia cada um |
 | Vozes da Inês e da imitação | ElevenLabs (já conectado nesta sessão) | gasta créditos da sua conta; confirme os termos de uso comercial do seu plano |
-| Modelo esculpido da criatura | Blender (gratuito) com retopologia e rig próprios | não existe pronto, e não deve existir: é a identidade do jogo |
+| Animações próprias da criatura (emergir, rastejar, sair do duto, pegar o jogador) | Tripo `text_to_motion` ou animação manual no Blender | hoje: presets genéricos + trancos de cabeça por código |
 
 Lista completa por categoria (cenário, objetos, criatura, água):
 - **Cenário:** parede modular 2×3 m (4 variações de sujeira), piso de chapa e grade,

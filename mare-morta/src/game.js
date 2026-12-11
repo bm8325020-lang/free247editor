@@ -2,7 +2,7 @@
 // então o jogo inteiro pode ser simulado e testado no Node.
 // Comunicação com áudio/HUD/render: eventos em this.bus.
 
-import { NOISE, PUMP, ELEVATOR_TIME, CLIMAX_HUNT_DELAY, CREATURE } from './config.js';
+import { NOISE, PUMP, ELEVATOR_TIME, CLIMAX_HUNT_DELAY, CREATURE, HEALTH } from './config.js';
 import { buildMap } from './world/map.js';
 import { WaterLevelManager } from './world/water.js';
 import { DoorSystem } from './world/doors.js';
@@ -45,7 +45,9 @@ export class Game {
       { grid: this.grid, water: this.water, doors: this.doors, map: this.map, noise: this.noise },
       { rand: this.rand, initialHidden: opts.creatureDelay ?? 55 },
     );
-    this.inventory = { noisemakers: 0, component: false };
+    this.inventory = { noisemakers: 0, component: false, medkits: 0 };
+    this.health = HEALTH.max;
+    this.hurtT = 999;
     this.taken = new Set();
     this.docsRead = new Set();
     this.time = 0;
@@ -153,6 +155,10 @@ export class Game {
       case 'noisemaker':
         this.inventory.noisemakers++;
         this.message('Sinalizador acústico. [G] arremessa. Ele apita alto onde cair.');
+        break;
+      case 'medkit':
+        this.inventory.medkits++;
+        this.message('Kit médico. [H] ou o inventário para usar.');
         break;
       case 'battery':
         this.flashlight.addBattery();
@@ -334,10 +340,25 @@ export class Game {
   // ---------- loop ----------
 
   // input: { forward, right, sprint, crouch }
+  useMedkit() {
+    if (this.state !== 'playing') return false;
+    if (this.inventory.medkits <= 0) { this.message('Nenhum kit médico.'); return false; }
+    if (this.health >= HEALTH.max) { this.message('Você não está ferido.'); return false; }
+    this.inventory.medkits--;
+    this.health = Math.min(HEALTH.max, this.health + HEALTH.medkit);
+    this.bus.emit('sound', { kind: 'pickup' });
+    this.bus.emit('heal', { health: this.health });
+    this.message('Curativo aplicado.');
+    return true;
+  }
+
   update(dt, input = {}) {
     if (this.state !== 'playing') return;
     this.time += dt;
     const p = this.player;
+    // Ferimentos leves fecham devagar se ele ficar longe por um tempo.
+    this.hurtT += dt;
+    if (this.hurtT > HEALTH.regenDelay && this.health < HEALTH.regenCap) this.health = Math.min(HEALTH.regenCap, this.health + HEALTH.regenRate * dt);
 
     for (const l of this.pendingRadio) l.t -= dt;
     const due = this.pendingRadio.filter((l) => l.t <= 0);
@@ -453,6 +474,15 @@ export class Game {
     switch (e.type) {
       case 'catch':
         if (this.state !== 'playing') return;
+        if (e.how === 'contact' && this.health > HEALTH.hit) {
+          this.health -= HEALTH.hit;
+          this.hurtT = 0;
+          c.stun(HEALTH.stun);
+          this.bus.emit('hurt', { health: this.health, x: c.x, z: c.z });
+          this.bus.emit('creature', { type: 'spotted', x: c.x, z: c.z });
+          return;
+        }
+        this.health = 0;
         this.state = 'dead';
         this.player.alive = false;
         this.bus.emit('death', { how: e.how, x: c.x, z: c.z });
@@ -490,6 +520,7 @@ export class Game {
       pump: { done: this.pump.done || this.pump.running },
       player: { x: this.player.x, z: this.player.z, yaw: this.player.yaw },
       learned: [...this.creature.learned],
+      health: this.health,
     };
   }
 
@@ -505,7 +536,8 @@ export class Game {
 
   restore(s) {
     this.objectives.restore(s.objectives);
-    this.inventory = { ...s.inventory };
+    this.inventory = { medkits: 0, ...s.inventory };
+    this.health = Math.max(HEALTH.regenCap, s.health ?? HEALTH.max);
     this.flashlight.owned = s.flashlight.owned;
     this.flashlight.battery = s.flashlight.battery;
     this.flashlight.on = s.flashlight.owned && s.flashlight.battery > 0;

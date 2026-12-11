@@ -76,6 +76,8 @@ export const PICKUPS = [
   { id: 'bat_res', item: 'battery', c: 9, r: 9, label: 'Bateria' },
   { id: 'bat_elec', item: 'battery', c: 26, r: 9, label: 'Bateria' },
   { id: 'component', item: 'component', c: 10, r: 16, label: 'Bobina de relé de reserva' },
+  { id: 'med_sec', item: 'medkit', c: 18, r: 1, label: 'Kit médico' },
+  { id: 'med_press', item: 'medkit', c: 4, r: 13, label: 'Kit médico' },
 ];
 
 export const DOCS = [

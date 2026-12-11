@@ -3,10 +3,14 @@ import * as THREE from 'three';
 import { TILE, WALL_H } from '../config.js';
 import { wallTextures, floorTextures, ceilingTextures, waterNormal, grateTexture, hazardTexture, paperTexture } from './textures.js';
 import { CreatureView } from './creatureMesh.js';
+import { CreatureModelView } from './creatureModel.js';
+import { placeModel } from './models.js';
 
 export class WorldView {
-  constructor(game, renderer) {
+  constructor(game, renderer, opts = {}) {
     this.game = game;
+    this.models = opts.models || {};
+    this.quality = opts.quality || 'high';
     this.renderer = renderer;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x010304);
@@ -27,7 +31,7 @@ export class WorldView {
     this.buildLights();
     this.buildFlashlight();
 
-    this.creature = new CreatureView();
+    this.creature = this.models.creature ? new CreatureModelView(this.models.creature) : new CreatureView();
     this.scene.add(this.creature.root);
 
     this.scene.add(new THREE.HemisphereLight(0x1d3036, 0x080808, 0.7));
@@ -142,6 +146,23 @@ export class WorldView {
       if (d.axis === 'z') g.rotation.y = Math.PI / 2;
       const leaf = new THREE.Group();
       const mat = d.type === 'normal' ? base : heavy;
+      if (d.type !== 'normal' && this.models.pressuredoor) {
+        // Folha estanque do Tripo, esticada para fechar o vão inteiro da parede.
+        const m = placeModel(this.models.pressuredoor, { h: WALL_H });
+        const sz = m.userData.size;
+        m.scale.set(TILE / sz.x, 1, 0.35 / Math.max(0.05, sz.z));
+        leaf.add(m);
+        g.add(leaf);
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2010 }));
+        led.position.set(0.75, 2.35, 0.26);
+        g.add(led);
+        const led2 = led.clone();
+        led2.position.z = -0.26;
+        g.add(led2);
+        this.scene.add(g);
+        this.doorMeshes.set(d.id, { group: g, leaf, leds: [led, led2] });
+        continue;
+      }
       const panel = new THREE.Mesh(new THREE.BoxGeometry(TILE, WALL_H, d.type === 'normal' ? 0.18 : 0.35), mat);
       panel.position.y = WALL_H / 2;
       panel.castShadow = true;
@@ -187,6 +208,15 @@ export class WorldView {
     for (const l of g.map.lockers) {
       const c = g.grid.center(l.c, l.r);
       const off = offsetToWall(l);
+      if (this.models.locker) {
+        const m = placeModel(this.models.locker, { h: 2.15 });
+        const sz = m.userData.size;
+        m.scale.multiply(new THREE.Vector3(Math.min(1, 1.1 / sz.x), 1, Math.min(1, 0.8 / sz.z)));
+        m.position.set(c.x + off.x, 0, c.z + off.z);
+        faceFront(m, l);
+        this.scene.add(m);
+        continue;
+      }
       const grp = new THREE.Group();
       const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.15, 0.75), metal);
       box.position.y = 1.075;
@@ -205,6 +235,22 @@ export class WorldView {
     for (const k of g.map.consoles) {
       const c = g.grid.center(k.c, k.r);
       const off = offsetToWall(k);
+      if (this.models.console) {
+        const m = placeModel(this.models.console, { h: 1.3 });
+        const sz = m.userData.size;
+        if (sz.x > 1.6) m.scale.multiplyScalar(1.6 / sz.x);
+        m.position.set(c.x + off.x * 0.6, 0, c.z + off.z * 0.6);
+        faceFront(m, k);
+        // luz de estado por cima do console (verde = bomba, vermelho = sem energia)
+        const screenMat = new THREE.MeshBasicMaterial({ color: k.id === 'pump' ? 0x1f6a4a : 0x6a1f14 });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), screenMat);
+        lamp.position.set(0.5, 1.4, 0);
+        m.add(lamp);
+        this.scene.add(m);
+        if (k.id !== 'pump') (this.poweredScreens ||= []).push(screenMat);
+        else this.pumpScreen = screenMat;
+        continue;
+      }
       const grp = new THREE.Group();
       const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 0.7), metal);
       body.position.y = 0.5;
@@ -235,6 +281,12 @@ export class WorldView {
 
     for (const t of g.map.tables) {
       const c = g.grid.center(t.c, t.r);
+      if (this.models.table) {
+        const m = placeModel(this.models.table, { max: 1.9 });
+        m.position.set(c.x, 0, c.z);
+        this.scene.add(m);
+        continue;
+      }
       const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 1.0), metal);
       top.position.set(c.x, 0.78, c.z);
       top.castShadow = true;
@@ -257,8 +309,35 @@ export class WorldView {
     }
 
     const glow = (color) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, roughness: 0.4, metalness: 0.5 });
+    const itemSize = { flashlight: { max: 0.34 }, radio: { h: 0.3 }, battery: { max: 0.2 }, noisemaker: { max: 0.2 }, component: { max: 0.34 }, medkit: { max: 0.36 } };
+    const crateOf = () => {
+      if (this.models.crate) {
+        const m = placeModel(this.models.crate, { w: 0.62 });
+        const sz = m.userData.size;
+        if (sz.y > 0.6) m.scale.y *= 0.5 / sz.y;
+        return m;
+      }
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.5), dark);
+      crate.position.y = 0.25;
+      crate.castShadow = true;
+      return crate;
+    };
+    const crateTop = () => (this.models.crate ? Math.min(0.5, placeModel(this.models.crate, { w: 0.62 }).userData.size.y) : 0.5);
+    const CRATE_TOP = crateTop();
+    this.crateTop = CRATE_TOP;
     const makeItem = (p) => {
       const grp = new THREE.Group();
+      const model = this.models[p.item];
+      if (model) {
+        const m = placeModel(model, itemSize[p.item] || { max: 0.3 });
+        // um leve brilho para o item não sumir no escuro
+        m.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x2a2418); } });
+        grp.add(m);
+        const crate = crateOf();
+        crate.position.y -= CRATE_TOP;
+        grp.add(crate);
+        return grp;
+      }
       switch (p.item) {
         case 'flashlight': {
           const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.32, 10), glow(0x887744));
@@ -281,31 +360,32 @@ export class WorldView {
           grp.add(m);
           break;
         }
+        case 'medkit': grp.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.2), glow(0xaa2222))); break;
         default: break;
       }
       // caixote para não ficar flutuando no chão molhado
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.5), dark);
-      crate.position.y = -0.28;
-      crate.castShadow = true;
+      const crate = crateOf();
+      crate.position.y -= CRATE_TOP + 0.03;
       grp.add(crate);
       return grp;
     };
     for (const p of g.map.pickups) {
       const c = g.grid.center(p.c, p.r);
       const mesh = makeItem(p);
-      mesh.position.set(c.x, 0.55 + (p.item === 'component' ? 0.0 : 0), c.z);
+      mesh.position.set(c.x, CRATE_TOP + 0.03, c.z);
       this.scene.add(mesh);
       this.pickupMeshes.set(p.id, mesh);
     }
     for (const d of g.map.docs) {
       const c = g.grid.center(d.c, d.r);
-      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.5), dark);
-      crate.position.set(c.x, 0.25, c.z);
+      const crate = crateOf();
+      crate.position.x += c.x;
+      crate.position.z += c.z;
       this.scene.add(crate);
       const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.28), new THREE.MeshStandardMaterial({ map: paperTexture(d.title), roughness: 0.9, emissive: 0x222018 }));
       paper.rotation.x = -Math.PI / 2;
       paper.rotation.z = 0.3;
-      paper.position.set(c.x, 0.505, c.z);
+      paper.position.set(c.x, CRATE_TOP + 0.005, c.z);
       this.scene.add(paper);
     }
   }
@@ -350,7 +430,7 @@ export class WorldView {
   buildFlashlight() {
     const spot = new THREE.SpotLight(0xfff1dc, 0, 26, 0.5, 0.8, 1.15);
     spot.castShadow = true;
-    spot.shadow.mapSize.set(1024, 1024);
+    spot.shadow.mapSize.setScalar(this.quality === 'high' ? 1024 : 512);
     spot.shadow.camera.near = 0.2;
     spot.shadow.camera.far = 24;
     spot.shadow.bias = -0.0015;
@@ -459,7 +539,7 @@ export class WorldView {
       if (g.taken.has(id)) mesh.visible = false;
       else {
         const def = g.map.pickups.find((p2) => p2.id === id);
-        mesh.position.y = 0.55 + Math.max(0, g.water.tileHeight(def.c, def.r) - 0.5);
+        mesh.position.y = this.crateTop + 0.03 + Math.max(0, g.water.tileHeight(def.c, def.r) - this.crateTop);
       }
     }
     for (const th of this.thrownMeshes) {
@@ -475,5 +555,13 @@ export class WorldView {
 
   render() {
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // Libera a GPU ao trocar de partida (texturas dos modelos são compartilhadas e ficam).
+  dispose() {
+    this.scene.traverse((o) => {
+      if (o.isSkinnedMesh) return;
+      if (o.geometry && !o.userData.shared) o.geometry.dispose?.();
+    });
   }
 }

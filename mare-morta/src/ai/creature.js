@@ -82,6 +82,13 @@ export class Creature {
     this.speedNow = 0;
     this.learned = [];
     this.events = [];
+    this.stunT = 0;
+  }
+
+  // Depois de ferir o jogador, ele recua um instante (o jogador ganha uma chance de fugir).
+  stun(t) {
+    this.stunT = t;
+    this.path = null;
   }
 
   get tile() {
@@ -181,6 +188,12 @@ export class Creature {
       }
     }
 
+    if (this.stunT > 0) {
+      this.stunT -= dt;
+      this.speedNow = 0;
+      if (this.stunT <= 0 && this.state === S.CHASE) this.lostT = 0;
+      return this.events;
+    }
     this.think(dt, p);
     this.move(dt);
     this.ambient(dt);

@@ -70,3 +70,6 @@ export const FLASH = {
 export const PUMP = { duration: 20, beat: 1.5 };
 export const ELEVATOR_TIME = 8;
 export const CLIMAX_HUNT_DELAY = 5;
+
+// Vida: o contato com o Eco fere; o segundo ataque seguido mata. Dentro do armário é morte direta.
+export const HEALTH = { max: 100, hit: 60, stun: 2.6, medkit: 50, regenDelay: 25, regenRate: 1.2, regenCap: 40 };

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>preview de modelos</title>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
+<style>body{margin:0;background:#333}canvas{display:block}</style></head>
+<body><script type="module">
+// Mostra um .glb visto de frente (+Z), de lado (+X) e de cima, com grade de 1 m. Uso: preview.html?m=locker
+import * as THREE from 'three';
+import { loadModels, placeModel } from '../src/render/models.js';
+const name = new URLSearchParams(location.search).get('m');
+const models = await loadModels('../assets/models/');
+const gltf = models[name];
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setSize(900, 300);
+r.setScissorTest(true);
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x444444);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 2.5));
+const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(2, 4, 5); scene.add(dl);
+scene.add(new THREE.GridHelper(4, 4, 0x00ff00, 0x888888));
+const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.02, 0), 1, 0xff0000); scene.add(arrow);
+const obj = placeModel(gltf, { max: 2 }, { skinned: !!gltf.animations.length });
+scene.add(obj);
+const sz = obj.userData.size;
+document.title = `${name} ${sz.x.toFixed(2)} x ${sz.y.toFixed(2)} x ${sz.z.toFixed(2)}`;
+if (gltf.animations.length) { const mx = new THREE.AnimationMixer(obj.userData.inner); mx.clipAction(gltf.animations[0]).play(); mx.update(0.4); }
+const views = [[0, 1, 5], [5, 1, 0], [0.01, 6, 0]];
+views.forEach((p, i) => {
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  cam.position.set(...p); cam.lookAt(0, 0.8, 0);
+  r.setViewport(i * 300, 0, 300, 300); r.setScissor(i * 300, 0, 300, 300); r.render(scene, cam);
+});
+window.done = true;
+</script></body></html>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone: crânio liso com fenda vertical e leque de membranas (O Eco), em vermelho sobre preto. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#9a1c22" android:strokeWidth="2.5"
+        android:pathData="M54,30 L54,14 M54,30 L42,16 M54,30 L66,16 M54,32 L33,22 M54,32 L75,22 M54,35 L29,31 M54,35 L79,31" />
+    <path android:fillColor="#d8d2c4" android:pathData="M54,28 C66,28 72,38 72,50 C72,64 64,80 54,84 C44,80 36,64 36,50 C36,38 42,28 54,28 Z" />
+    <path android:fillColor="#1a0808" android:pathData="M53,46 L55,46 L55.6,76 L54,79 L52.4,76 Z" />
+</vector>

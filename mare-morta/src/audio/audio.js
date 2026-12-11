@@ -6,6 +6,12 @@
 export class AudioManager {
   constructor() {
     this.ctx = null;
+    this.volume = 0.9;
+  }
+
+  setVolume(v) {
+    this.volume = v;
+    if (this.master) this.master.gain.value = v;
   }
 
   async start() {
@@ -15,7 +21,7 @@ export class AudioManager {
     await this.ctx.resume();
     const ctx = this.ctx;
     this.master = ctx.createGain();
-    this.master.gain.value = 0.9;
+    this.master.gain.value = this.volume;
     this.muffle = ctx.createBiquadFilter();
     this.muffle.type = 'lowpass';
     this.muffle.frequency.value = 20000;

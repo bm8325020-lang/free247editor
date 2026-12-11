@@ -163,3 +163,41 @@ test('pega o caminho por duto e sai pela grade (some e reaparece)', () => {
   assert.ok(events.includes('knock'), 'deveria bater nos canos dentro do duto');
   assert.ok(events.includes('emerge'));
 });
+
+test('contato fere mas não mata com vida cheia; kit médico cura; segundo ataque mata', async () => {
+  const { newGame } = await import('./helpers.mjs');
+  const g = newGame();
+  const hurt = [];
+  g.bus.on('hurt', (h) => hurt.push(h));
+  g.handleCreatureEvent({ type: 'catch', how: 'contact' });
+  assert.equal(g.state, 'playing');
+  assert.equal(g.health, 40);
+  assert.ok(g.creature.stunT > 0, 'criatura recua depois de ferir');
+  assert.equal(hurt.length, 1);
+  g.inventory.medkits = 1;
+  assert.equal(g.useMedkit(), true);
+  assert.equal(g.health, 90);
+  assert.equal(g.inventory.medkits, 0);
+  g.health = 50;
+  g.handleCreatureEvent({ type: 'catch', how: 'contact' });
+  assert.equal(g.state, 'dead');
+});
+
+test('dentro do armário, ser pego é morte direta', async () => {
+  const { newGame } = await import('./helpers.mjs');
+  const g = newGame();
+  g.handleCreatureEvent({ type: 'catch', how: 'locker' });
+  assert.equal(g.state, 'dead');
+});
+
+test('vida volta ao checkpoint', async () => {
+  const { newGame } = await import('./helpers.mjs');
+  const g = newGame();
+  g.health = 55;
+  g.inventory.medkits = 2;
+  const s = g.snapshot();
+  const g2 = newGame();
+  g2.restore(s);
+  assert.equal(g2.health, 55);
+  assert.equal(g2.inventory.medkits, 2);
+});
