@@ -32,6 +32,8 @@ var _caca_espera := 0.0
 var _caca_volta := 0.0
 var _pego := false
 var fita_extra_achada := false
+var escondido := false
+var _caca_perdeu := 0.0
 var coisa_forro: Node3D
 var _forro_caca := false
 
@@ -153,6 +155,26 @@ func _iniciar() -> void:
 			await forro()
 		"teste-forro-tour":
 			await _teste_forro_tour()
+		"teste-esconder":
+			# escondido debaixo do beliche: a Coisa vem, fareja e vai embora sem pegar
+			Engine.time_scale = 3.0
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+			luz_geral(false)
+			jog.position = Vector3(1.6, 0, -2.0)
+			jog.controle = true
+			_soltar_coisa(Vector3(4.25, 0, -3.0))
+			_esconder("box" if OS.has_feature("web") and randf() < 0.0 else "beliche")
+			for i in 12:
+				await espera(2.0)
+				if i < 3:
+					print("TOUR ", i)
+				print("ESC ", coisa_caca.position, " ", _zona(coisa_caca.position), " perdeu ", snappedf(_caca_perdeu, 0.1))
+			hud.toque_tela.emit()
+			await espera(2.0)
+			print("FIM ESCONDER controle=", jog.controle)
 		"teste-diretor":
 			hud.preto(0.0)
 			jog.position = Vector3(4.25, 0, -1.0)
@@ -416,7 +438,52 @@ func _on_interagiu(acao: String) -> void:
 	if acao == "fita_extra":
 		_pegar_fita_extra()
 		return
+	if acao.begins_with("esconder_"):
+		_esconder(acao.trim_prefix("esconder_"))
+		return
 	_ultima_acao = acao
+
+
+## Esconderijos da cacada: debaixo do beliche ou atras da cortina do box.
+## Escondido, ela nao te pega: vem ate o comodo, fareja e vai embora.
+func _esconder(onde: String) -> void:
+	if escondido or not jog.controle:
+		return
+	escondido = true
+	_caca_perdeu = 0.0
+	jog.controle = false
+	hud.controles_visiveis = false
+	var pos_antes := jog.global_position
+	var cab_antes: Vector3 = jog.cabeca.position
+	var yaw_antes: float = jog.yaw_graus()
+	await hud.fade(1.0, 0.3)
+	if onde == "beliche":
+		jog.position = Vector3(1.45, 0, -2.3)
+		jog.cabeca.position = Vector3(-0.85, 0.16, 0)
+		jog.definir_direcao(-90, 4)
+	else:
+		jog.position = Vector3(0.75, 0, -4.6)
+		jog.cabeca.position = Vector3(0, 1.5, -0.95)
+		jog.definir_direcao(180, -4)
+	print("ESCONDIDO ", onde)
+	var cor := _player("coracao", "Sfx", -14)
+	cor.finished.connect(cor.play)
+	await hud.fade(0.0, 0.3)
+	hud.objetivo("Escondido. Toque para sair.")
+	await espera(1.0)
+	await hud.toque_tela
+	cor.queue_free()
+	await hud.fade(1.0, 0.25)
+	jog.cabeca.position = cab_antes
+	jog.position = pos_antes if onde != "beliche" else Vector3(1.45, 0, -2.3)
+	jog.definir_direcao(yaw_antes)
+	await hud.fade(0.0, 0.3)
+	hud.objetivo("")
+	_versao_luzes += 1     # refaz o objetivo das luzes
+	hud.controles_visiveis = true
+	escondido = false
+	jog.controle = true
+	print("SAIU DO ESCONDERIJO")
 
 
 ## A fita secreta (atras do vaso do banheiro): libera o final "Arquivo".
@@ -1570,6 +1637,7 @@ func ato3() -> void:
 	await fala("PESQUISADOR (fita)", "Ele não entra onde tem luz. Acendemos todas as lâmpadas da casa e chamamos a menina pelo nome até o sol nascer.")
 	await fala("PESQUISADOR (fita)", "Gravação cinco. Mil novecentos e oitenta e quatro. Ele voltou. Ele sempre volta pra essa casa.")
 	await fala("PESQUISADOR (fita)", "E ele apaga as luzes. Se uma lâmpada ficar apagada quando o dia nascer... ele fica com a pessoa.")
+	await fala("PESQUISADOR (fita)", "Quando ele vinha, a menina se escondia debaixo da cama ou atrás da cortina do banheiro. Ele passava direto.")
 	await fala("PESQUISADOR (fita)", "A última gravação eu não deixo junto com estas. Escondi atrás do que ninguém dessa casa limpa.")
 	chiado.stop()
 	chiado.queue_free()
@@ -1622,6 +1690,8 @@ func _acender_casa() -> void:
 	var guarda_feito := false
 	if not fita_extra_achada:
 		casa.interagiveis["fita_extra"].set_meta("ativo", true)
+	casa.interagiveis["esconder_beliche"].set_meta("ativo", true)
+	casa.interagiveis["esconder_box"].set_meta("ativo", true)
 	while _acesas() < 5:
 		var versao := _versao_luzes
 		var mais_perto := ""
@@ -1657,6 +1727,8 @@ func _acender_casa() -> void:
 			await _susto_guarda_roupa()
 	for c in COMODOS:
 		casa.interagiveis["luz_" + c].set_meta("ativo", false)
+	casa.interagiveis["esconder_beliche"].set_meta("ativo", false)
+	casa.interagiveis["esconder_box"].set_meta("ativo", false)
 
 
 func _soltar_coisa(pos: Vector3) -> void:
@@ -1709,11 +1781,21 @@ func _cacar(dt: float) -> void:
 	if _aceso(zc):
 		_coisa_foge()
 		return
+	# escondido: ela vem ate perto, fareja uns segundos e vai embora pelo quintal
+	var destino := Vector3(jog.global_position.x, 0, jog.global_position.z)
+	if escondido and dist < 1.3:
+		_caca_perdeu += dt
+	if _caca_perdeu > 0.0 and escondido and _caca_perdeu < 3.5 and dist < 1.3:
+		return
+	if _caca_perdeu >= 3.5 or (_caca_perdeu > 0.0 and escondido):
+		destino = Vector3(7.2, 0, -4.2)
+	if not escondido and _caca_perdeu > 0.0 and _zona(coisa_caca.global_position) == "quintal":
+		_caca_perdeu = 0.0
 	_caca_recalc -= dt
 	if _caca_recalc <= 0.0 or _caca_rota.is_empty():
 		_caca_recalc = 0.8
-		_caca_rota = _rota_portas(zc, zj)
-		_caca_rota.append(Vector3(jog.global_position.x, 0, jog.global_position.z))
+		_caca_rota = _rota_portas(zc, _zona(destino))
+		_caca_rota.append(destino)
 		# nao volta para um ponto de porta que ja ficou para tras
 		while _caca_rota.size() > 1:
 			var p0: Vector3 = _caca_rota[0]

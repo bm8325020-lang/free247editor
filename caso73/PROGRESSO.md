@@ -2,6 +2,15 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 5: esconderijos na caçada do Ato 3
+
+- **ESCONDER embaixo do beliche e atrás da cortina do box**, durante a caçada das luzes. Escondido, a Coisa não te pega: ela vem até o cômodo, para perto, fareja uns 3 segundos e vai embora pelo quintal. Escondido, você ouve só o seu coração.
+- A visão de baixo do beliche ficou o melhor plano do jogo até agora: as pernas dela paradas na porta do quarto. Dá thumbnail de vídeo.
+- Na fita 4, o pesquisador agora ensina: "a menina se escondia debaixo da cama ou atrás da cortina do banheiro. Ele passava direto."
+- **Testes:**
+  - teste novo `teste-esconder`: a Coisa chega a 1 m, desiste e volta para o quintal, sem pegar;
+  - o Ato 3 e o jogo inteiro passaram de novo no piloto automático.
+
 ## Rodada 4: polimento (sustos aleatórios, pausa, dica do final secreto)
 
 - **19 sustos aleatórios no "diretor"** (antes eram 5): telefone tocando duas vezes e parando, sussurro de um lado só do fone, passos chegando atrás de você e parando, prato quebrando na cozinha, cadeira arrastando, cachorro uivando na rua, respiração na nuca, torneira abrindo sozinha, chuveiro ligando, pedra no telhado, quadro do corredor entortando, a silhueta no fim do corredor (some quando você olha) e o **susto falso** (o som some, o coração bate... e nada acontece).

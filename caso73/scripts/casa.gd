@@ -656,6 +656,8 @@ func _forro() -> void:
 	add_child(fita_extra)
 	caixa(Vector3(-0.05, 0, -0.032), Vector3(0.05, 0.015, 0.032), PS1.liso(Color(0.5, 0.1, 0.08)), false, fita_extra)
 	caixa(Vector3(-0.04, 0.015, -0.02), Vector3(0.04, 0.017, 0.02), PS1.img("fita", Color(1, 0.8, 0.8), 0.4), false, fita_extra)
+	interagivel("esconder_beliche", "ESCONDER", Vector3(0.58, 0.35, -2.3), Vector3(0.95, 0.5, 1.8))
+	interagivel("esconder_box", "ESCONDER", Vector3(0.75, 1.2, -5.1), Vector3(1.4, 1.8, 0.2))
 	interagivel("fita_extra", "PEGAR FITA", Vector3(1.75, 0.15, -5.75), Vector3(0.45, 0.35, 0.45))
 
 
