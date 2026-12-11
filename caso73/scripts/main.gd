@@ -462,6 +462,9 @@ func _process(_dt: float) -> void:
 
 # ---------------------------------------------------------------- personagens
 
+var _rosto_altura: Array[float] = []
+
+
 func _personagens() -> void:
 	var arq_rafa := "res://modelos/rafa_anim.glb" if ResourceLoader.exists("res://modelos/rafa_anim.glb") else "res://modelos/rafa.glb"
 	rafa = casa.modelo("rafa", arq_rafa, 1.74, Vector3(1.45, 0, 3.6), 180)
@@ -471,8 +474,11 @@ func _personagens() -> void:
 	# rosto do susto: a Coisa bem perto da camera (fica escondida)
 	# varias criaturas: cada susto forte sorteia uma (a Coisa e as geradas pela ia3d)
 	for c in [casa.COISA, "res://modelos/criatura_boca.glb", "res://modelos/criatura_sorriso.glb",
-			"res://modelos/criatura_esqueleto.glb"]:
-		var r: Node3D = PS1.modelo(c, 2.0) if ResourceLoader.exists(c) else Node3D.new()
+			"res://modelos/criatura_esqueleto.glb", "res://modelos/criatura_rastejante.glb"]:
+		# quase humanos: altura de gente (o da boca e alto demais de proposito)
+		var alt: float = 2.0 if c == casa.COISA else (2.2 if c.ends_with("criatura_boca.glb") else 1.85)
+		var r: Node3D = PS1.modelo(c, alt) if ResourceLoader.exists(c) else Node3D.new()
+		_rosto_altura.append(alt)
 		r.visible = false
 		for mi in r.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1050,7 +1056,8 @@ func impacto_coisa(jeito: int = -1) -> void:
 	_rosto_ultimo = k
 	susto_rosto = susto_rostos[k]
 	# as criaturas da ia3d sao corcundas e de bracos abertos: ficam um pouco mais longe
-	var perto := Vector3(0, -1.72, -0.78) if k == 0 else Vector3(0, -1.45, -2.0)
+	# quase humanos em pe: olho um pouco acima do olho do jogador, a 1,6 m
+	var perto := Vector3(0, -1.72, -0.78) if k == 0 else Vector3(0, 0.08 - 0.93 * _rosto_altura[k], -1.6)
 	print("SUSTO ", jeito, " criatura ", k)
 	_silencio(true)
 	# no susto ela tem que ser VISTA: pele clara, contorno forte e luz dura de baixo

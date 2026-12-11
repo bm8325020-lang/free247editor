@@ -1040,12 +1040,21 @@ func _casa_vizinha() -> void:
 	PS1.tingir(vulto_viz, Color(0.35, 0.33, 0.33))
 	vulto_viz.visible = false
 	# --- quarto dela: cama de casal, oratorio, e ela parada no canto
-	caixa(Vector3(9.6, 0, -2.6), Vector3(11.2, 0.5, -0.4), PS1.liso(Color(0.78, 0.74, 0.66)))
-	caixa(Vector3(9.5, 0, -2.7), Vector3(9.6, 1.0, -0.3), mad)
-	caixa(Vector3(12.6, 0, -5.9), Vector3(13.3, 1.9, -5.3), mad)                    # guarda-roupa
+	if objeto_ia("cama_casal", 0.9, Vector3(10.4, 0, -1.5), 90):
+		colisor(Vector3(10.4, 0.25, -1.5), Vector3(1.6, 0.5, 2.2))
+	else:
+		caixa(Vector3(9.6, 0, -2.6), Vector3(11.2, 0.5, -0.4), PS1.liso(Color(0.78, 0.74, 0.66)))
+		caixa(Vector3(9.5, 0, -2.7), Vector3(9.6, 1.0, -0.3), mad)
+	if objeto_ia("guarda_roupa", 1.9, Vector3(12.95, 0, -5.6), 0):
+		colisor(Vector3(12.95, 0.95, -5.6), Vector3(0.7, 1.9, 0.6))
+	else:
+		caixa(Vector3(12.6, 0, -5.9), Vector3(13.3, 1.9, -5.3), mad)                    # guarda-roupa
 	if not objeto_ia("oratorio", 0.6, Vector3(9.75, 0.9, -3.8), 90):
 		caixa(Vector3(9.5, 0.9, -4.2), Vector3(9.9, 1.0, -3.4), mad, false)             # oratorio
-	caixa(Vector3(9.45, 0, -4.15), Vector3(9.95, 0.9, -3.45), mad)                   # comodinha embaixo
+	if objeto_ia("comoda", 0.9, Vector3(9.7, 0, -3.8), 90):                         # comodinha embaixo
+		colisor(Vector3(9.7, 0.45, -3.8), Vector3(0.5, 0.9, 0.7))
+	else:
+		caixa(Vector3(9.45, 0, -4.15), Vector3(9.95, 0.9, -3.45), mad)
 	caixa(Vector3(9.68, 1.0, -3.82), Vector3(9.72, 1.12, -3.78), PS1.liso(Color(1, 0.7, 0.3), 3.0), false)
 	var lq := _omni(Vector3(9.95, 1.4, -3.8), Color(1.0, 0.55, 0.3), 0.6, 4.0, false)
 	velas.append(lq)
@@ -1289,11 +1298,14 @@ func _moveis() -> void:
 	caixa(Vector3(0.15, 0, 3.6), Vector3(0.65, 0.7, 4.3), PS1.mat("madeira", 0.6))
 	modelo("telefone", "res://modelos/telefone.glb", 0.14, Vector3(0.4, 0.7, 3.95), 90)
 	interagivel("telefone", "USAR TELEFONE", Vector3(0.4, 0.8, 3.95), Vector3(0.5, 0.4, 0.6))
-	# abajur de pe no canto
-	var aj := PS1.liso(Color(0.25, 0.2, 0.15))
-	caixa(Vector3(0.4, 0, 0.4), Vector3(0.45, 1.5, 0.45), aj, false)
-	caixa(Vector3(0.25, 0, 0.25), Vector3(0.6, 0.04, 0.6), aj)
-	caixa(Vector3(0.22, 1.45, 0.22), Vector3(0.63, 1.75, 0.63), PS1.liso(Color(1.0, 0.75, 0.45), 1.2), false)
+	# abajur de pe no canto (ia3d; se faltar, caixas)
+	if objeto_ia("abajur", 1.6, Vector3(0.45, 0, 0.45), 45):
+		colisor(Vector3(0.45, 0.8, 0.45), Vector3(0.35, 1.6, 0.35))
+	else:
+		var aj := PS1.liso(Color(0.25, 0.2, 0.15))
+		caixa(Vector3(0.4, 0, 0.4), Vector3(0.45, 1.5, 0.45), aj, false)
+		caixa(Vector3(0.25, 0, 0.25), Vector3(0.6, 0.04, 0.6), aj)
+		caixa(Vector3(0.22, 1.45, 0.22), Vector3(0.63, 1.75, 0.63), PS1.liso(Color(1.0, 0.75, 0.45), 1.2), false)
 	interagivel("sofa", "SENTAR", Vector3(0.75, 0.6, 2.2), Vector3(0.7, 0.5, 1.7))
 	rasgo_sofa = Node3D.new()
 	rasgo_sofa.position = Vector3(0.72, 0.5, 2.45)
