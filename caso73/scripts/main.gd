@@ -3049,6 +3049,14 @@ func diretor() -> void:
 		_eventos_usados.append(ev)
 		print("DIRETOR ", ev)
 		await _evento(ev)
+		if ev == "falso" and diretor_ativo:
+			# o alivio baixa a guarda: o de verdade vem logo depois (estudo dos sustos)
+			await espera(randf_range(8.0, 12.0))
+			if jog.controle and not hud.falando():
+				var z := _zona(jog.global_position)
+				var seg := "relance_escada" if z == "sala" else ("relance_corredor" if z == "corredor" else "respiracao_nuca")
+				print("DIRETOR depois do falso: ", seg)
+				await _evento(seg)
 
 
 const _EVENTOS := ["batida_parede", "passos_forro", "pisca", "rangido", "tv_chiado", "telefone",
