@@ -1,0 +1,27 @@
+[
+ {
+  "nome": "criatura_boca",
+  "altura": 2.2,
+  "texto": "full body photo of one single very tall thin pale man alone, old brown 1970s suit, arms hanging down past his knees, jaw unhinged with mouth stretched open far too wide, black empty eyes, standing straight facing camera",
+  "candidatas": 6
+ },
+ {
+  "nome": "criatura_sorriso",
+  "altura": 1.8,
+  "texto": "full body photo of one single pale man alone standing stiff facing camera, white shirt and grey pants, grotesque huge grin from ear to ear showing too many small teeth, eyes wide open and too far apart, uncanny",
+  "candidatas": 6
+ },
+ {
+  "nome": "zuleica",
+  "altura": 1.55,
+  "texto": "full body photo of one frail very old woman alone standing, long white hair, simple white nightgown, barefoot, hands clasped in prayer, facing camera",
+  "candidatas": 6
+ },
+ {
+  "nome": "filtro_barro",
+  "altura": 0.45,
+  "faces": 4000,
+  "texto": "one single old clay water filter: two stacked terracotta pots with a small metal tap on the lower pot, alone",
+  "candidatas": 6
+ }
+]
