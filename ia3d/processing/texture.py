@@ -88,6 +88,29 @@ def _detalhe_embaralhado(rgb, alfa, bloco: int = 0, forca: float = 0.8, semente:
     return out * forca
 
 
+def _cor_das_bordas(rgb, alfa, k: int, faixa: float = 0.2):
+    """Imagem em que cada linha tem a cor media das bordas esquerda e direita da silhueta."""
+    import cv2
+    h, w = alfa.shape
+    cores = np.zeros((h, 3), np.float32)
+    tem = np.zeros(h, bool)
+    for y in range(h):
+        xs = np.flatnonzero(alfa[y])
+        if len(xs) < 4:
+            continue
+        b = max(2, int((xs[-1] - xs[0]) * faixa))
+        sel = np.concatenate([xs[xs <= xs[0] + b], xs[xs >= xs[-1] - b]])
+        cores[y] = rgb[y, sel].mean(0)
+        tem[y] = True
+    if not tem.any():
+        return cv2.GaussianBlur(rgb, (k, k), 0)
+    ys = np.flatnonzero(tem)
+    for c in range(3):
+        cores[:, c] = np.interp(np.arange(h), ys, cores[ys, c])
+    cores = cv2.GaussianBlur(cores.reshape(h, 1, 3), (1, (k // 2) | 1), 0).reshape(h, 3)
+    return np.repeat(cores[:, None, :], w, 1)
+
+
 def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 512,
                     borrao: int = 31) -> trimesh.Trimesh:
     """Troca a cor dos vertices por uma TEXTURA projetada da imagem de referencia.
@@ -126,6 +149,15 @@ def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 
     k = max(borrao, (cheio.shape[0] // 14) | 1)    # borrao proporcional: em 1024 px o 31 ainda deixava o olho
     liso = cv2.GaussianBlur(cheio, (k, k), 0)
     h, w = cheio.shape[:2]
+    # costas: a cor de cada altura vem das BORDAS da silhueta (cabelo na altura da cabeca,
+    # manga e roupa no corpo), nao do miolo da frente: o rosto borrado nao aparece na nuca
+    # so no alto da figura (onde fica a cabeca); mais abaixo, a borda pegaria as maos
+    # e faria uma faixa de pele atravessando as costas
+    ysil = np.flatnonzero(alfa.any(1))
+    topo, alt = ysil[0], max(ysil[-1] - ysil[0], 1)
+    rel = (np.arange(h) - topo) / alt
+    peso = np.clip((0.32 - rel) / 0.1, 0.0, 1.0)[:, None, None] * 0.8
+    liso = (1 - peso) * liso + peso * _cor_das_bordas(rgb, alfa, k)
     liso = liso + _detalhe_embaralhado(cheio, alfa)
     atlas = np.concatenate([cv2.resize(cheio, (tam, tam)), cv2.resize(liso, (tam, tam))], 1)
 
