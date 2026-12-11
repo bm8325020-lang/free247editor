@@ -17,6 +17,19 @@ var coisa_tv: Node3D
 var chuveiro: AudioStreamPlayer3D
 var diretor_ativo := false
 var _eventos_usados: Array[String] = []
+# Ato 3: a cacada
+const COMODOS := ["sala", "cozinha", "corredor", "quarto", "banheiro"]
+const _ENERGIA_COMODO := {"sala": 1.6, "cozinha": 0.85, "corredor": 0.6, "quarto": 0.75, "banheiro": 0.8}
+const VEL_COISA := 1.15
+var caca_ativa := false
+var coisa_caca: Node3D
+var luz_acesa := {}
+var _versao_luzes := 0
+var _caca_rota: Array[Vector3] = []
+var _caca_recalc := 0.0
+var _caca_espera := 0.0
+var _caca_volta := 0.0
+var _pego := false
 
 var amb_fora: AudioStreamPlayer
 var amb_dentro: AudioStreamPlayer
@@ -109,6 +122,31 @@ func _iniciar() -> void:
 			_estado_pos_ato1()
 			await ato2()
 			await final_parcial("FIM DO ATO 2", "O ATO 3 VEM AÍ  —  A MADRUGADA")
+		"teste-ato3", "teste-ato3-auto":
+			if _teste.ends_with("auto"):
+				Engine.time_scale = 3.0
+				_auto_toque()
+			hud.preto(1.0)
+			_estado_pos_ato2()
+			await ato3()
+			await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
+		"teste-caca":
+			# jogador parado na sala acesa: a Coisa deve apagar a luz e pegar ele
+			Engine.time_scale = 3.0
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+			acender("sala")
+			jog.position = Vector3(2.6, 0, 2.0)
+			jog.controle = true
+			_soltar_coisa(Vector3(7.2, 0, -4.2))
+			for i in 20:
+				await espera(3.0)
+				print("CACA ", coisa_caca.position, " ", _zona(coisa_caca.position), " vis ", coisa_caca.visible, " rota ", _caca_rota.size(), " esp ", _caca_espera)
+			print("FIM CACA")
+		"teste-ato3-tour":
+			await _teste_ato3_tour()
 		"teste-ato2-tour":
 			await _teste_ato2_tour()
 		"teste-auto":
@@ -124,12 +162,19 @@ func _iniciar() -> void:
 					hud.preto(1.0)
 					await ato1()
 					await ato2()
-					await final_parcial("FIM DO ATO 2", "O ATO 3 VEM AÍ  —  A MADRUGADA")
+					await ato3()
+					await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
 				2:
 					hud.preto(1.0)
 					_estado_pos_ato1()
 					await ato2()
-					await final_parcial("FIM DO ATO 2", "O ATO 3 VEM AÍ  —  A MADRUGADA")
+					await ato3()
+					await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
+				3:
+					hud.preto(1.0)
+					_estado_pos_ato2()
+					await ato3()
+					await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
 				_:
 					await prologo()
 
@@ -151,7 +196,7 @@ func _buses() -> void:
 
 
 const LOOPS := ["garoa", "chuva_telhado", "geladeira", "tv", "pad_medo", "tensao", "drone", "rua",
-	"chuveiro", "fita", "ventilador", "torcida", "fogo"]
+	"chuveiro", "fita", "ventilador", "torcida", "fogo", "respiracao_coisa"]
 
 
 ## Carrega um som (os do ElevenLabs sao .mp3; os sintetizados, .wav) e liga o loop dos ambientes.
@@ -237,6 +282,8 @@ func _process(_dt: float) -> void:
 		return
 	if casa.fogo.visible:
 		casa.luz_fogo.light_energy = randf_range(1.4, 2.6)
+	if caca_ativa:
+		_cacar(_dt)
 	# garoa: abafa quando entra em casa
 	var dentro := jog.global_position.z < 4.5
 	if amb_fora.playing and amb_fora.volume_db > -50:
@@ -589,7 +636,8 @@ func prologo() -> void:
 	await susto_entregador()
 	await ato1()
 	await ato2()
-	await final_parcial("FIM DO ATO 2", "O ATO 3 VEM AÍ  —  A MADRUGADA")
+	await ato3()
+	await final_parcial("CONTINUA...", "O FORRO VEM AÍ  —  ATO 3, PARTE 2")
 
 
 func susto_entregador() -> void:
@@ -1019,6 +1067,7 @@ func _estado_pos_ato1() -> void:
 	entregador.visible = false
 	casa.porta_quarto.rotation_degrees.y = 160.0
 	casa.porta_corredor.rotation_degrees.y = 92.0
+	casa.porta_banheiro.rotation_degrees.y = casa.porta_banheiro.get_meta("base", 0.0) + 70.0
 	casa.porta_guarda.rotation_degrees.y = casa.porta_guarda.get_meta("base", 0.0) - 105.0
 	casa.fita.visible = false
 	casa.rasgo_sofa.visible = true
@@ -1348,6 +1397,399 @@ func _teste_ato2_tour() -> void:
 		await espera(2.0)
 
 
+# ---------------------------------------------------------------- ato 3
+
+## A casa como fica no fim do Ato 2 (para comecar o Ato 3 direto).
+func _estado_pos_ato2() -> void:
+	_estado_pos_ato1()
+	_fogo(false)
+	for pr in casa.pratos:
+		pr.visible = false
+	casa.balde.visible = false
+	casa.fita2.visible = false
+	casa.fita3.visible = false
+	casa.lanterna_obj.visible = false
+	casa.mao.visible = false
+	casa.tampa_quadro.rotation_degrees.y = -110.0
+	casa.porta_pais.rotation_degrees.y = casa.porta_pais.get_meta("base", 0.0) - 95.0
+	casa.porta_quarto.rotation_degrees.y = 245.0
+	casa.porta_guarda.rotation_degrees.y = casa.porta_guarda.get_meta("base", 0.0)
+	casa.interagiveis["guarda_roupa"].set_meta("rotulo", "ABRIR")
+	jog.lanterna.visible = true
+
+
+func _luz_comodo(c: String) -> OmniLight3D:
+	match c:
+		"sala": return casa.luz_sala
+		"cozinha": return casa.luz_cozinha
+		"corredor": return casa.luz_corredor
+		"quarto": return casa.luz_quarto
+	return casa.luz_banheiro
+
+
+func _aceso(zona: String) -> bool:
+	return luz_acesa.get(zona, false)
+
+
+func acender(c: String) -> void:
+	luz_acesa[c] = true
+	_versao_luzes += 1
+	casa.interruptores[c].rotation_degrees.x = 20
+	som("interruptor", -4)
+	var l := _luz_comodo(c)
+	som3d("lampada", l.global_position, -8)
+	l.light_energy = _ENERGIA_COMODO[c]
+	print("LUZ ", c, " ", _acesas(), "/5")
+	if caca_ativa and coisa_caca.visible and _zona(coisa_caca.global_position) == c:
+		_coisa_foge()
+
+
+func apagar(c: String) -> void:
+	luz_acesa[c] = false
+	_versao_luzes += 1
+	casa.interruptores[c].rotation_degrees.x = -20
+	var l := _luz_comodo(c)
+	som3d("lampada", l.global_position, -2)
+	print("APAGOU ", c)
+	await _piscar(l, 0.7)
+	if not _aceso(c):
+		l.light_energy = 0.0
+
+
+func _acesas() -> int:
+	var n := 0
+	for c in COMODOS:
+		if _aceso(c):
+			n += 1
+	return n
+
+
+## Ato 3 — "O forro" (parte 1): o Rafa sumiu, fitas 4 e 5, acender a casa inteira
+## enquanto a Coisa caca, o Rafa no guarda-roupa, e o alcapao que abre.
+func ato3() -> void:
+	salvar_ato(3)
+	jog.controle = false
+	diretor_ativo = false
+	hud.objetivo("")
+	hud.preto(1.0)
+	_estado_pos_ato2()
+	jog.lanterna.visible = false
+	for c in COMODOS:
+		luz_acesa[c] = false
+		casa.interruptores[c].rotation_degrees.x = -20
+	volume(musica, -60.0, 0.5)
+	volume(tensao, -60.0, 0.5)
+	await hud.cartao("ATO 3", "O FORRO  —  01:37", 2.0)
+	rafa.visible = false
+	jog.position = Vector3(4.25, 0, -3.0)
+	jog.cabeca.position.y = 0.35
+	jog.definir_direcao(0, 60)
+	await espera(0.5)
+	var resp := _player("respiracao", "Sfx", -10)
+	await hud.fade(0.0, 2.5)
+	await fala("VOCÊ", "...Rafa?")
+	await jog.virar_para(Vector3(4.25, 0.3, -5.2), 1.2)
+	var tw := create_tween()
+	tw.tween_property(jog.cabeca, "position:y", Jogador.ALTURA_OLHO, 1.2).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	som("lanterna_click", -4)
+	jog.lanterna.visible = true
+	await espera(0.3)
+	jog.lanterna.visible = false
+	await espera(0.2)
+	som("lanterna_click", -4)
+	jog.lanterna.visible = true
+	resp.stop()
+	resp.queue_free()
+	await fala("", "A lanterna voltou. Fraca.")
+	casa.fitas45.visible = true
+	await fala("", "O Rafa não está mais ali. No lugar onde ele caiu, tem duas fitas.")
+	hud.controles_visiveis = true
+	jog.controle = true
+
+	# 1. fitas 4 e 5
+	await esperar_usar("fitas45", "Pegue as fitas no chão", "PEGAR")
+	casa.fitas45.visible = false
+	som("clique", -6)
+	await hud.cartao("FITAS 4 E 5", "12/05/1973  —  1984", 1.5)
+	await esperar_usar("gravador", "Ouça as fitas no gravador do quarto", "OUVIR")
+	jog.controle = false
+	await jog.virar_para(Vector3(2.17, 0.8, -0.3), 0.6)
+	som("clique", -2)
+	var chiado := _player("fita", "Sfx", -14)
+	await espera(1.0)
+	await fala("PESQUISADOR (fita)", "Gravação quatro. Doze de maio. Descobrimos o que funciona.")
+	await fala("PESQUISADOR (fita)", "Ele não entra onde tem luz. Acendemos todas as lâmpadas da casa e chamamos a menina pelo nome até o sol nascer.")
+	await fala("PESQUISADOR (fita)", "Gravação cinco. Mil novecentos e oitenta e quatro. Ele voltou. Ele sempre volta pra essa casa.")
+	await fala("PESQUISADOR (fita)", "E ele apaga as luzes. Se uma lâmpada ficar apagada quando o dia nascer... ele fica com a pessoa.")
+	chiado.stop()
+	chiado.queue_free()
+	som3d("pancadas", Vector3(7.0, 1.5, -4.0), 4)
+	jog.tremer(0.3)
+	await espera(1.5)
+	await fala("VOCÊ", "Todas as luzes. Eu tenho que acender a casa inteira.")
+
+	# 2. acender a casa enquanto a Coisa caca
+	_soltar_coisa(Vector3(7.2, 0, -4.2))
+	volume(tensao, -26.0, 4.0)
+	jog.controle = true
+	await _acender_casa()
+	caca_ativa = false
+	_amb_coisa(0.0)
+	if coisa_caca.visible:
+		som3d("grito_coisa", coisa_caca.global_position, 2)
+	coisa_caca.visible = false
+	hud.objetivo("")
+	volume(tensao, -60.0, 3.0)
+	await espera(1.0)
+	await fala("", "A casa inteira acesa. Pela primeira vez na noite, silêncio.")
+
+	# 3. o alcapao abre
+	jog.controle = false
+	som3d("rangido", Vector3(4.25, 2.6, -4.0), 2)
+	casa.buraco_forro.visible = true
+	var tw2 := create_tween()
+	tw2.tween_property(casa.alcapao, "rotation_degrees:z", -100.0, 1.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	await espera(0.6)
+	casa.escada.visible = true
+	som3d("batida_parede", Vector3(4.25, 1.0, -3.7), 0)
+	await espera(1.2)
+	await fala("RAFA (do forro)", "Mano...? Tô aqui em cima...")
+	await fala("RAFA (do forro)", "Tá muito escuro aqui. Vem me buscar.")
+	jog.controle = true
+	await esperar_usar("alcapao", "Suba no forro pelo alçapão do corredor", "SUBIR")
+	jog.controle = false
+
+
+## A cacada: acender as 5 luzes. A Coisa apaga as que ela alcanca.
+func _acender_casa() -> void:
+	var guarda_feito := false
+	while _acesas() < 5:
+		var versao := _versao_luzes
+		var mais_perto := ""
+		var dmin := 1e9
+		for c in COMODOS:
+			var sb: StaticBody3D = casa.interagiveis["luz_" + c]
+			sb.set_meta("ativo", not _aceso(c))
+			if not _aceso(c):
+				var d := sb.global_position.distance_to(jog.global_position)
+				if d < dmin:
+					dmin = d
+					mais_perto = c
+		var alvo_sb: StaticBody3D = casa.interagiveis["luz_" + mais_perto]
+		hud.objetivo("Acenda todas as luzes da casa (%d/5)" % _acesas(), alvo_sb.global_position)
+		print("OBJETIVO luzes ", _acesas(), "/5")
+		_ultima_acao = ""
+		if _teste.ends_with("auto"):
+			await _auto_ir(alvo_sb.get_meta("auto_pos"), 0.0)
+			await jog.virar_para(alvo_sb.global_position, 0.3)
+			await espera(0.3)
+			print("FOCO ", jog.foco != null)
+			if not _aceso(mais_perto):
+				_ultima_acao = "luz_" + mais_perto
+		while not _ultima_acao.begins_with("luz_") and versao == _versao_luzes:
+			await get_tree().process_frame
+		if _ultima_acao.begins_with("luz_"):
+			var c := _ultima_acao.trim_prefix("luz_")
+			_ultima_acao = ""
+			if not _aceso(c):
+				acender(c)
+		if _acesas() >= 3 and not guarda_feito:
+			guarda_feito = true
+			await _susto_guarda_roupa()
+	for c in COMODOS:
+		casa.interagiveis["luz_" + c].set_meta("ativo", false)
+
+
+func _soltar_coisa(pos: Vector3) -> void:
+	if coisa_caca == null:
+		coisa_caca = casa.modelo("coisa_caca", casa.COISA, 2.15, pos, 0)
+		PS1.tingir(coisa_caca, Color(0.38, 0.36, 0.35))
+		var r := _player3d("respiracao_coisa", Vector3.ZERO, 2, 9)
+		r.reparent(coisa_caca, false)
+		r.position = Vector3(0, 1.7, 0)
+		r.play()
+	coisa_caca.position = pos
+	coisa_caca.visible = true
+	_caca_rota.clear()
+	_caca_recalc = 0.0
+	_caca_espera = 0.0
+	_pego = false
+	caca_ativa = true
+	print("CACA")
+
+
+## A luz acendeu em cima dela: guincho, some, e volta pelo quintal depois.
+func _coisa_foge() -> void:
+	print("COISA FOGE")
+	som3d("grito_coisa", coisa_caca.global_position + Vector3(0, 1.5, 0), 4)
+	coisa_caca.visible = false
+	_caca_volta = 7.0
+
+
+func _amb_coisa(perto: float) -> void:
+	# quando ela esta perto, o resto do som some e fica so a respiracao dela
+	var db := lerpf(0.0, -30.0, clampf(perto, 0.0, 1.0))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Amb"), db)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musica"), db)
+
+
+func _cacar(dt: float) -> void:
+	if not coisa_caca.visible:
+		_amb_coisa(0.0)
+		_caca_volta -= dt
+		if _caca_volta <= 0.0 and not _pego:
+			coisa_caca.position = Vector3(7.2, 0, -4.2)
+			coisa_caca.visible = true
+			_caca_rota.clear()
+		return
+	var zc := _zona(coisa_caca.global_position)
+	var zj := _zona(jog.global_position)
+	var dist := Vector2(coisa_caca.global_position.x - jog.global_position.x, coisa_caca.global_position.z - jog.global_position.z).length()
+	_amb_coisa(1.0 - (dist - 1.5) / 5.0)
+	coisa_caca.position.y = 0.03 * sin(Time.get_ticks_msec() * 0.006)
+	if _aceso(zc):
+		_coisa_foge()
+		return
+	_caca_recalc -= dt
+	if _caca_recalc <= 0.0 or _caca_rota.is_empty():
+		_caca_recalc = 0.8
+		_caca_rota = _rota_portas(zc, zj)
+		_caca_rota.append(Vector3(jog.global_position.x, 0, jog.global_position.z))
+		# nao volta para um ponto de porta que ja ficou para tras
+		while _caca_rota.size() > 1:
+			var p0: Vector3 = _caca_rota[0]
+			var p1: Vector3 = _caca_rota[1]
+			if Vector2(coisa_caca.position.x - p1.x, coisa_caca.position.z - p1.z).length() < Vector2(p0.x - p1.x, p0.z - p1.z).length():
+				_caca_rota.pop_front()
+			else:
+				break
+	var alvo: Vector3 = _caca_rota[0]
+	var za := _zona(alvo)
+	if za != zc and _aceso(za):
+		# para na porta do comodo aceso e, depois de um tempo, apaga a luz dele
+		_caca_espera += dt
+		if _caca_espera > 8.0:
+			_caca_espera = 0.0
+			apagar(za)
+		return
+	var d := alvo - coisa_caca.position
+	d.y = 0
+	if d.length() < 0.15:
+		_caca_rota.pop_front()
+		return
+	coisa_caca.position += d.normalized() * min(VEL_COISA * dt, d.length())
+	coisa_caca.rotation.y = lerp_angle(coisa_caca.rotation.y, atan2(d.x, d.z), 0.15)
+	if dist < 0.95 and not _aceso(zj) and not _pego and jog.controle:
+		if _teste.ends_with("auto"):
+			print("PEGO (ignorado no teste)")
+			_coisa_foge()
+		else:
+			_pegar()
+
+
+func _pegar() -> void:
+	_pego = true
+	caca_ativa = false
+	_amb_coisa(0.0)
+	coisa_caca.visible = false
+	await impacto_coisa()
+	await espera(2.5)
+	jog.position = Vector3(2.6, 0, 2.0) if _aceso("sala") else Vector3(4.25, 0, -2.0)
+	await hud.fade(0.0, 1.5)
+	await fala("", "Ela me pegou. Mas me soltou. Ainda não acabou.")
+	jog.controle = true
+	_caca_volta = 6.0
+	_pego = false
+	caca_ativa = true
+
+
+## [SUSTO] Esconder no guarda-roupa... e o Rafa ja esta la dentro, de olhos brancos.
+func _susto_guarda_roupa() -> void:
+	caca_ativa = false
+	_amb_coisa(0.0)
+	coisa_caca.visible = false
+	som3d("pancadas", Vector3(4.25, 1.4, -5.5), 6)
+	jog.tremer(0.4)
+	await fala("", "Ela está vindo. Rápido!")
+	casa.interagiveis["guarda_roupa"].set_meta("auto_pos", Vector3(1.8, 0, -1.9))
+	await esperar_usar("guarda_roupa", "Esconda-se no guarda-roupa do quarto", "ESCONDER")
+	jog.controle = false
+	# silencio antes do susto
+	volume(tensao, -60.0, 0.3)
+	await jog.virar_para(Vector3(1.78, 1.5, -3.0), 0.3)
+	await espera(1.2)
+	rafa.visible = true
+	rafa.position = Vector3(1.78, 0, -2.78)
+	rafa.rotation_degrees = Vector3(0, 0, 0)
+	anim(rafa, "idle")
+	PS1.tingir(rafa, Color(0.55, 0.56, 0.64))
+	var olhos := Node3D.new()
+	rafa.add_child(olhos)
+	for x in [-0.042, 0.042]:
+		casa.caixa(Vector3(x - 0.022, 1.478, 0.1), Vector3(x + 0.022, 1.505, 0.16), PS1.liso(Color(1, 1, 1), 3.0), false, olhos)
+	print("SUSTO")
+	await abrir(casa.porta_guarda, -105.0, 0.18)
+	som("susto_forte", 4.0, "Susto")
+	som("voz_outra", -2)
+	hud.flash_vermelho()
+	jog.tremer(1.3)
+	Input.vibrate_handheld(600)
+	await jog.virar_para(Vector3(1.78, 1.55, -3.1), 0.15)
+	await fala("RAFA (outra voz)", "Achou.")
+	casa.luz_quarto.light_energy = 0.0
+	await espera(0.25)
+	rafa.visible = false
+	olhos.queue_free()
+	PS1.tingir(rafa, Color.WHITE)
+	casa.luz_quarto.light_energy = _ENERGIA_COMODO["quarto"] if _aceso("quarto") else 0.0
+	await espera(1.0)
+	await abrir(casa.porta_guarda, 0.0, 0.6)
+	await fala("VOCÊ", "Aquilo não era o Rafa. Não era.")
+	casa.interagiveis["guarda_roupa"].set_meta("ativo", false)
+	volume(tensao, -26.0, 3.0)
+	jog.controle = true
+	_soltar_coisa(Vector3(7.2, 0, -4.2))
+
+
+func _teste_ato3_tour() -> void:
+	hud.preto(0.0)
+	_estado_pos_ato2()
+	jog.controle = false
+	for c in COMODOS:
+		luz_acesa[c] = false
+	luz_geral(false)
+	casa.luz_corredor.light_energy = 0.6
+	casa.buraco_forro.visible = true
+	casa.alcapao.rotation_degrees.z = -100
+	casa.escada.visible = true
+	casa.fitas45.visible = true
+	_soltar_coisa(Vector3(4.25, 0, -1.3))
+	caca_ativa = false
+	rafa.visible = true
+	rafa.position = Vector3(1.78, 0, -2.78)
+	rafa.rotation_degrees = Vector3.ZERO
+	PS1.tingir(rafa, Color(0.55, 0.56, 0.64))
+	casa.porta_guarda.rotation_degrees.y = casa.porta_guarda.get_meta("base", 0.0) - 105.0
+	var olhos := Node3D.new()
+	rafa.add_child(olhos)
+	for x in [-0.042, 0.042]:
+		casa.caixa(Vector3(x - 0.022, 1.478, 0.1), Vector3(x + 0.022, 1.505, 0.16), PS1.liso(Color(1, 1, 1), 3.0), false, olhos)
+	var vistas := [
+		[Vector3(4.25, 0, 1.2), Vector3(4.25, 1.4, -1.3)],
+		[Vector3(2.0, 0, -1.6), Vector3(1.78, 1.55, -3.1)],
+		[Vector3(4.25, 0, -2.4), Vector3(4.25, 2.2, -3.9)],
+		[Vector3(3.0, 0, 0.6), Vector3(3.25, 1.3, 0.0)],
+	]
+	for i in vistas.size():
+		jog.position = vistas[i][0]
+		await get_tree().physics_frame
+		await jog.virar_para(vistas[i][1], 0.05)
+		await espera(1.5)
+		print("TOUR ", i, " ", jog.global_position, " coisa ", coisa_caca.global_position, coisa_caca.visible)
+		await espera(2.0)
+
+
 ## Senta (ou levanta) no sofa, de frente para a TV.
 func sentar(sentado: bool) -> void:
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
@@ -1488,34 +1930,41 @@ func _zona(p: Vector3) -> String:
 	return "quarto" if p.z > -3.4 else "banheiro"
 
 
+## Pontos de porta para ir de uma zona a outra (busca em largura no grafo de portas).
+func _rota_portas(de: String, para: String) -> Array[Vector3]:
+	var rota: Array[Vector3] = []
+	if de == para:
+		return rota
+	var antes := {de: ""}
+	var fila := [de]
+	while not fila.is_empty():
+		var z: String = fila.pop_front()
+		for k in _PORTAS:
+			var ab: PackedStringArray = k.split("|")
+			for idx in 2:
+				if ab[idx] == z and not antes.has(ab[1 - idx]):
+					antes[ab[1 - idx]] = z
+					fila.append(ab[1 - idx])
+	var cam: Array[String] = [para]
+	while cam[0] != de and antes.has(cam[0]) and antes[cam[0]] != "":
+		cam.push_front(antes[cam[0]])
+	for n in range(cam.size() - 1):
+		var a := cam[n]
+		var b := cam[n + 1]
+		if _PORTAS.has(a + "|" + b):
+			rota.append_array(_PORTAS[a + "|" + b])
+		else:
+			var pts: Array = _PORTAS[b + "|" + a].duplicate()
+			pts.reverse()
+			rota.append_array(pts)
+	return rota
+
+
 func _auto_ir(alvo: Vector3, folga: float = 0.9) -> void:
 	var de := _zona(jog.global_position)
 	# o ponto do interagivel pode estar dentro da parede: usa o lado de quem chega
 	var para := _zona(alvo + (jog.global_position - alvo).normalized() * 0.3 * Vector3(1, 0, 1)) if folga > 0 else _zona(alvo)
-	var rota: Array[Vector3] = []
-	if de != para:
-		var antes := {de: ""}
-		var fila := [de]
-		while not fila.is_empty():
-			var z: String = fila.pop_front()
-			for k in _PORTAS:
-				var ab: PackedStringArray = k.split("|")
-				for idx in 2:
-					if ab[idx] == z and not antes.has(ab[1 - idx]):
-						antes[ab[1 - idx]] = z
-						fila.append(ab[1 - idx])
-		var cam: Array[String] = [para]
-		while cam[0] != de and antes.has(cam[0]) and antes[cam[0]] != "":
-			cam.push_front(antes[cam[0]])
-		for n in range(cam.size() - 1):
-			var a := cam[n]
-			var b := cam[n + 1]
-			if _PORTAS.has(a + "|" + b):
-				rota.append_array(_PORTAS[a + "|" + b])
-			else:
-				var pts: Array = _PORTAS[b + "|" + a].duplicate()
-				pts.reverse()
-				rota.append_array(pts)
+	var rota := _rota_portas(de, para)
 	var fim := Vector3(alvo.x, 0, alvo.z)
 	if folga > 0.0:
 		var ultimo: Vector3 = rota[-1] if rota.size() > 0 else jog.global_position

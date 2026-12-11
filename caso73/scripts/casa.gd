@@ -50,6 +50,12 @@ var fogo: Node3D
 var luz_fogo: OmniLight3D
 var lanterna_obj: Node3D
 var pratos: Array[Node3D] = []
+# Ato 3
+var interruptores: Dictionary = {}   # comodo -> Node3D (a alavanca)
+var alcapao: Node3D
+var buraco_forro: MeshInstance3D
+var escada: Node3D
+var fitas45: Node3D
 var modelos: Dictionary = {}        # nome -> Node3D
 
 var _t := 0.0
@@ -492,6 +498,72 @@ func _ato2_moveis() -> void:
 		pratos.append(pr)
 
 
+# ---------------------------------------------------------------- objetos do Ato 3
+
+## Interruptor de parede: placa + alavanca. "normal" aponta para onde a placa olha.
+func _interruptor(comodo: String, pos: Vector3, normal: Vector3, auto_pos: Vector3) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	add_child(n)
+	n.look_at_from_position(pos, pos - normal, Vector3.UP)
+	caixa(Vector3(-0.045, -0.07, 0.0), Vector3(0.045, 0.07, 0.012), PS1.liso(Color(0.85, 0.83, 0.76)), false, n)
+	var alav := Node3D.new()
+	n.add_child(alav)
+	alav.position = Vector3(0, 0, 0.012)
+	caixa(Vector3(-0.012, -0.03, 0.0), Vector3(0.012, 0.03, 0.025), PS1.liso(Color(0.75, 0.72, 0.65)), false, alav)
+	alav.rotation_degrees.x = -20
+	interruptores[comodo] = alav
+	var sb := interagivel("luz_" + comodo, "ACENDER", pos + normal * 0.08, Vector3(0.35, 0.45, 0.35))
+	sb.set_meta("auto_pos", auto_pos)
+
+
+func _ato3_moveis() -> void:
+	var m := E * 0.5 + 0.005
+	_interruptor("sala", Vector3(3.25, 1.3, m), Vector3(0, 0, 1), Vector3(3.25, 0, 0.8))
+	_interruptor("cozinha", Vector3(5.0 + m, 1.3, 1.3), Vector3(1, 0, 0), Vector3(5.8, 0, 1.3))
+	_interruptor("corredor", Vector3(5.0 - m, 1.3, -0.9), Vector3(-1, 0, 0), Vector3(4.2, 0, -0.9))
+	_interruptor("quarto", Vector3(3.5 - m, 1.3, -0.8), Vector3(-1, 0, 0), Vector3(2.7, 0, -0.9))
+	_interruptor("banheiro", Vector3(3.5 - m, 1.3, -5.35), Vector3(-1, 0, 0), Vector3(2.8, 0, -5.25))
+	# alcapao do forro: tampa que abre para baixo + escada
+	alcapao = Node3D.new()
+	alcapao.position = Vector3(3.84, H - 0.025, -4.0)
+	add_child(alcapao)
+	caixa(Vector3(0.0, -0.03, -0.36), Vector3(0.82, 0.0, 0.36), PS1.mat("madeira", 0.5, Color(0.4, 0.3, 0.22)), false, alcapao)
+	buraco_forro = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.82, 0.72)
+	buraco_forro.mesh = q
+	buraco_forro.material_override = PS1.liso(Color(0.0, 0.0, 0.0))
+	buraco_forro.position = Vector3(4.25, H - 0.012, -4.0)
+	buraco_forro.rotation_degrees.x = 90
+	buraco_forro.visible = false
+	add_child(buraco_forro)
+	escada = Node3D.new()
+	add_child(escada)
+	var mad := PS1.mat("madeira", 0.6, Color(0.5, 0.4, 0.3))
+	caixa(Vector3(3.95, 0, -3.72), Vector3(4.0, H, -3.66), mad, false, escada)
+	caixa(Vector3(4.5, 0, -3.72), Vector3(4.55, H, -3.66), mad, false, escada)
+	for i in 8:
+		var y := 0.3 + i * 0.3
+		caixa(Vector3(4.0, y, -3.71), Vector3(4.5, y + 0.04, -3.67), mad, false, escada)
+	escada.rotation_degrees.x = 0
+	escada.visible = false
+	interagivel("alcapao", "SUBIR", Vector3(4.25, 1.2, -3.75), Vector3(0.7, 2.0, 0.4)).set_meta("auto_pos", Vector3(4.25, 0, -3.0))
+	# fitas 4 e 5 (no chao, onde o Rafa caiu)
+	fitas45 = Node3D.new()
+	fitas45.position = Vector3(4.25, 0.0, -5.0)
+	add_child(fitas45)
+	for i in 2:
+		var f := Node3D.new()
+		f.position = Vector3(i * 0.13 - 0.06, 0.01, 0)
+		f.rotation_degrees.y = 20 + i * 35
+		fitas45.add_child(f)
+		caixa(Vector3(-0.05, 0, -0.032), Vector3(0.05, 0.015, 0.032), PS1.liso(Color(0.15, 0.14, 0.13)), false, f)
+		caixa(Vector3(-0.04, 0.015, -0.02), Vector3(0.04, 0.017, 0.02), PS1.img("fita", Color.WHITE, 0.4), false, f)
+	fitas45.visible = false
+	interagivel("fitas45", "PEGAR FITAS", Vector3(4.25, 0.15, -5.0), Vector3(0.5, 0.4, 0.5)).set_meta("auto_pos", Vector3(4.25, 0, -4.2))
+
+
 # ---------------------------------------------------------------- estrutura
 
 func _chao_e_teto() -> void:
@@ -770,6 +842,7 @@ func _moveis() -> void:
 	interagivel("portao", "PORTÃO", Vector3(1.7, 1.0, 10.1), Vector3(1.4, 2.0, 0.4))
 	interagivel("janela", "OLHAR JANELA", Vector3(3.7, 1.5, 4.45), Vector3(1.4, 1.0, 0.2))
 	_ato2_moveis()
+	_ato3_moveis()
 	# a Coisa no quintal dos fundos, meio atras do lencol
 	vulto_quintal = modelo("coisa_quintal", COISA, 2.35, Vector3(7.15, 0, -4.4), 0)
 	vulto_quintal.rotation_degrees.z = 7     # cabeca torta
