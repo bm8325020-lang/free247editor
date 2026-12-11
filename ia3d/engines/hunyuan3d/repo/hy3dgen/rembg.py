@@ -18,7 +18,7 @@ from rembg import remove, new_session
 
 class BackgroundRemover():
     def __init__(self):
-        self.session = new_session()
+        self.session = new_session("u2net")  # padrao (bria-rmbg) nao e comercial
 
     def __call__(self, image: Image.Image):
         output = remove(image, session=self.session, bgcolor=[255, 255, 255, 0])

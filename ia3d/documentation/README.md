@@ -33,13 +33,23 @@ Na primeira geração ele baixa uns 4 GB de modelos. Depois disso, cada geraçã
 | TripoSR | MIT | Sim, em CPU |
 | TRELLIS | MIT, mas depende do nvdiffrast (licença da NVIDIA só para pesquisa) | Não, precisa de GPU (~16 GB). Fase 2, no Kaggle |
 | TRELLIS.2 | MIT, com a mesma dependência | Não, precisa de GPU (relatos de 24 GB). Fase 2 |
-| Hunyuan3D 2.1 | Tencent Hunyuan Community License (licença própria) | Não, precisa de GPU. Fase 2 |
+| **Hunyuan3D-2mini turbo** (o mais realista daqui) | Tencent Hunyuan 3D 2.0 Community License. **Não vale na União Europeia, no Reino Unido e na Coreia do Sul**: os modelos não podem ser usados nem exibidos lá. Acima de 1 mi de usuários por mês, precisa de licença da Tencent | Sim, em CPU com bfloat16: ~2,5 min e ~9 GB de RAM. Só a forma; a cor vem da projeção da imagem de referência |
 
-O texto → imagem usa o **SD-Turbo**, sob a **Stability AI Community License** (conferida no LICENSE.md do repositório, versão de 5 de julho de 2024):
+O texto → imagem usa o **SDXL-Turbo** (padrão, em bfloat16) ou o **SD-Turbo**, os dois sob a **Stability AI Community License** (conferida no LICENSE.md do repositório, versão de 5 de julho de 2024):
 - uso comercial é grátis para quem fatura menos de US$ 1 mi por ano;
 - para uso comercial, **é obrigatório se registrar** em https://stability.ai/community-license;
 - quem distribui o modelo ou um produto que o usa precisa incluir um arquivo "Notice" e mostrar "Powered by Stability AI";
 - os modelos gerados pertencem a você ("You own any outputs").
+
+Remoção de fundo: **U²-Net** (Apache 2.0). O padrão novo do `rembg` é o BRIA RMBG, que **não** permite uso comercial sem acordo, por isso ele é escolhido à mão.
+
+## Versão 0.2: mais realismo
+- Motor Hunyuan3D-2mini: forma com portas, pés, puxadores e torneira, onde o TripoSR fazia uma caixa derretida.
+- SDXL-Turbo no lugar do SD-Turbo: obedece "objeto sozinho, fundo liso".
+- O app gera 4 imagens candidatas e escolhe a mais isolada (nota pelas bordas na moldura da imagem).
+- Interpretador em português: expressões ("pia de cozinha" → "kitchen sink") e adjetivos na ordem do inglês.
+- `--imagem foto.png`: gera a partir de uma foto ou imagem pronta.
+- Ponto fraco honesto: a cor. Sem GPU não há textura de verdade; os lados e as costas recebem a cor borrada da frente.
 
 ## MVP 0.1: critérios
 

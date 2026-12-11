@@ -2,6 +2,12 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 11: IA 3D mais realista e pia nova no jogo
+- **IA 3D (ia3d/):** motor novo Hunyuan3D-2mini rodando na CPU em ~2,5 min, gerador de imagem SDXL-Turbo e escolha automática da melhor imagem. Detalhes em `ia3d/documentation/README.md`.
+- **Pia da cozinha:** o gabinete agora é o do motor novo, com portas, puxadores e pés. O tampo de inox, a cuba e a torneira que abre continuam feitos no jogo.
+- **Licença (importante):** modelos do Hunyuan3D não podem ser usados nem mostrados na União Europeia, no Reino Unido e na Coreia do Sul. Com essa pia no jogo, esses países têm que ficar de fora na Play Store. A alternativa é voltar à pia antiga (TripoSR, sem restrição).
+- **Bug de licença evitado:** a biblioteca de remover fundo tinha passado a usar um modelo que não permite uso comercial. Troquei pelo U²-Net (Apache 2.0).
+
 ## Rodada 10: pia nova da cozinha, feita com a IA 3D, e a torneira abre
 
 - **O gabinete da pia foi gerado pela nossa IA 3D** (`ia3d/`): portas de madeira e pés. Gerei 4 versões e escolhi a melhor.

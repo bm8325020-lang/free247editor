@@ -158,7 +158,9 @@ def _preparar_imagem(img):
     import numpy as np
     import rembg
     from PIL import Image
-    sem_fundo = rembg.remove(img)   # RGBA
+    # u2net (Apache 2.0). O padrao novo do rembg e o BRIA RMBG, que NAO permite uso
+    # comercial sem acordo com a BRIA, e ainda gasta varios GB de RAM.
+    sem_fundo = rembg.remove(img, session=rembg.new_session("u2net"))   # RGBA
     a = np.asarray(sem_fundo)
     alfa = a[:, :, 3]
     ys, xs = np.where(alfa > 10)

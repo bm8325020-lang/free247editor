@@ -1,5 +1,5 @@
-"""Hunyuan3D-2mini turbo (Tencent): imagem -> forma 3D detalhada. Roda em CPU (~6-7 min,
-~9 GB de RAM). A textura oficial do Hunyuan precisa de GPU; aqui a cor vem da projecao
+"""Hunyuan3D-2mini turbo (Tencent): imagem -> forma 3D detalhada. Roda em CPU em bfloat16
+(~2 min com AMX/AVX512-BF16, ~9 GB de RAM). A textura oficial do Hunyuan precisa de GPU; aqui a cor vem da projecao
 da imagem de referencia nos vertices (processing.texture.projetar_cor).
 
 Codigo em engines/hunyuan3d/repo (Tencent/Hunyuan3D-2), com um ajuste: os pesos do DINOv2
@@ -39,7 +39,7 @@ class Hunyuan3D(Motor):
             from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
             self._pipe = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
                 "tencent/Hunyuan3D-2mini", subfolder="hunyuan3d-dit-v2-mini-turbo",
-                use_safetensors=True, device="cpu", dtype=torch.float32)
+                use_safetensors=True, device="cpu", dtype=torch.bfloat16)
             gc.collect()
         return self._pipe
 
