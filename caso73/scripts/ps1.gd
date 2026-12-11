@@ -49,7 +49,7 @@ static func liso(cor: Color, emissao: float = 0.0) -> ShaderMaterial:
 const FRENTE_X := ["rafa", "rafa_anim", "entregador", "coisa", "coisa2", "tv", "telefone",
 	"criatura_esqueleto", "criatura_rastejante", "criatura_sorriso", "criatura_boca", "zuleica",
 	"poste", "fusca", "moto", "cadeira_balanco", "oratorio", "filtro_barro", "maquina_costura", "mesinha",
-	"abajur", "guarda_roupa", "cama_casal", "comoda", "fogao", "geladeira", "cama_solteiro"]   # saidas do TripoSR (ia3d)
+	"abajur", "guarda_roupa", "cama_casal", "comoda", "fogao", "geladeira", "cama_solteiro", "balde"]   # saidas do TripoSR (ia3d)
 
 
 ## Carrega um modelo GLB do Tripo, troca os materiais pelo shader PS1

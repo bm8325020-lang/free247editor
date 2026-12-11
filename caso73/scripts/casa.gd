@@ -1372,7 +1372,9 @@ func _quintal_fundos() -> void:
 	balde = Node3D.new()
 	balde.position = Vector3(7.85, 0, -0.6)
 	add_child(balde)
-	caixa(Vector3(-0.14, 0, -0.14), Vector3(0.14, 0.3, 0.14), PS1.liso(Color(0.2, 0.35, 0.75)), false, balde)
+	if not objeto_ia("balde", 0.32, Vector3.ZERO, 0, balde):
+		caixa(Vector3(-0.14, 0, -0.14), Vector3(0.14, 0.3, 0.14), PS1.liso(Color(0.2, 0.35, 0.75)), false, balde)
+	# a agua dentro (aparece por cima da boca do balde)
 	caixa(Vector3(-0.12, 0.27, -0.12), Vector3(0.12, 0.28, 0.12), PS1.liso(Color(0.25, 0.4, 0.55)), false, balde)
 	interagivel("tanque", "PEGAR BALDE", Vector3(8.2, 0.7, -0.6), Vector3(1.2, 0.6, 0.9))
 	fita2 = _fita_obj(Vector3(8.55, 0.7, -0.6), 90.0)
