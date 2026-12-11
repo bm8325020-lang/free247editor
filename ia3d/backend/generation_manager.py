@@ -1,5 +1,6 @@
 """Fila de geracao: texto -> interpretacao -> imagem -> 3D -> conserto -> otimizacao -> GLB.
 Uma geracao por vez (CPU). Tudo fica registrado em database/geracoes.db."""
+import gc
 import queue
 import threading
 import time
@@ -15,6 +16,7 @@ from processing import mesh_repair, optimization, preview, texture
 
 RAIZ = Path(__file__).resolve().parent.parent
 EXPORTS = RAIZ / "exports"
+CANDIDATAS = 4
 
 
 def _motor(nome: str):
@@ -41,10 +43,15 @@ class Gerenciador:
         threading.Thread(target=self._trabalhar, daemon=True).start()
 
     def pedir(self, texto: str, motor: str = "triposr", estilo: str = "realista",
-              faces: int = 6000, altura_m: float | None = None, semente: int = 0) -> int:
-        spec = interpretar(texto, estilo, altura_m)
+              faces: int = 6000, altura_m: float | None = None, semente: int = 0,
+              imagem: str | None = None) -> int:
+        """imagem: caminho de uma foto/imagem pronta; pula o texto->imagem."""
+        if motor not in self._motores:
+            self._motores[motor] = _motor(motor)       # so constroi; o peso carrega na hora de gerar
+        vista = getattr(self._motores[motor], "vista", None)
+        spec = interpretar(texto, estilo, altura_m, vista)
         id_ = banco.criar(texto, spec.dict(), motor)
-        self._fila.put((id_, spec, motor, faces, semente))
+        self._fila.put((id_, spec, motor, faces, semente, imagem))
         return id_
 
     def gerar_agora(self, *a, **k) -> dict:
@@ -56,17 +63,17 @@ class Gerenciador:
 
     def _trabalhar(self):
         while True:
-            id_, spec, nome_motor, faces, semente = self._fila.get()
+            id_, spec, nome_motor, faces, semente, imagem = self._fila.get()
             t0 = time.time()
             try:
-                self._uma(id_, spec, nome_motor, faces, semente, t0)
+                self._uma(id_, spec, nome_motor, faces, semente, t0, imagem)
             except Exception as e:
                 banco.atualizar(id_, status="erro", erro=f"{type(e).__name__}: {e}",
                                 segundos=round(time.time() - t0, 1))
                 if not isinstance(e, MotorIndisponivel):
                     traceback.print_exc()
 
-    def _uma(self, id_, spec, nome_motor, faces, semente, t0):
+    def _uma(self, id_, spec, nome_motor, faces, semente, t0, imagem=None):
         pasta = EXPORTS / f"{id_:05d}"
         pasta.mkdir(parents=True, exist_ok=True)
         if nome_motor not in self._motores:
@@ -77,24 +84,45 @@ class Gerenciador:
             raise MotorIndisponivel(motivo)
         # 1. texto -> imagem de referencia
         banco.atualizar(id_, status="gerando imagem")
-        if self._texto_imagem is None:
-            from engines.texto_imagem.engine import TextoParaImagem
-            self._texto_imagem = TextoParaImagem()
-        img = self._texto_imagem.gerar(spec.prompt_imagem, semente)
-        img.save(pasta / "referencia.png")
+        if imagem:
+            from PIL import Image
+            img = Image.open(imagem).convert("RGB")
+            img.save(pasta / "referencia.png")
+        else:
+            if self._texto_imagem is None:
+                from engines.texto_imagem.engine import TextoParaImagem
+                self._texto_imagem = TextoParaImagem()
+            # gera algumas candidatas (1 passo cada, rapido) e fica com a mais "isolada":
+            # fundo liso, objeto inteiro no meio. Imagem ruim aqui = modelo 3D ruim.
+            candidatas = [self._texto_imagem.gerar(spec.prompt_imagem, semente * 100 + k) for k in range(CANDIDATAS)]
+            notas = [_nota_isolamento(c) for c in candidatas]
+            for k, c in enumerate(candidatas):
+                c.save(pasta / f"candidata{k}.png")
+            img = candidatas[max(range(CANDIDATAS), key=lambda k: notas[k])]
+            img.save(pasta / "referencia.png")
+            if getattr(motor, "pesado", False):
+                self._texto_imagem = None      # libera a RAM do texto->imagem antes do motor pesado
+                gc.collect()
         # 2. tira o fundo e centraliza (formato que o TripoSR espera)
         banco.atualizar(id_, status="removendo fundo", imagem=str((pasta / "referencia.png").relative_to(RAIZ)))
-        img_obj = _preparar_imagem(img)
+        img_obj, img_rgba = _preparar_imagem(img)
         img_obj.save(pasta / "objeto.png")
         # 3. imagem -> 3D
         banco.atualizar(id_, status="gerando 3D")
-        bruto = motor.gerar(img_obj, pasta / "bruto.glb")
+        if getattr(motor, "entrada", "rgb") == "rgba":
+            img_rgba.save(pasta / "objeto_rgba.png")
+            bruto = motor.gerar(img_rgba, pasta / "bruto.glb", semente)
+        else:
+            bruto = motor.gerar(img_obj, pasta / "bruto.glb")
+        if getattr(motor, "pesado", False):
+            motor.descarregar()
         malha = trimesh.load(bruto, force="mesh")
         # 4. pos-processamento
         banco.atualizar(id_, status="pos-processando")
         malha = mesh_repair.consertar(malha)
         malha = optimization.reduzir(malha, faces)
-        malha = texture.orientar_e_escalar(malha, spec.altura_m)
+        malha = texture.orientar_e_escalar(malha, spec.altura_m,
+                                           0 if getattr(motor, "y_para_cima", False) else -90.0)
         if spec.estilo == "ps1":
             malha = texture.estilo_ps1(malha)
         final = pasta / "modelo.glb"
@@ -105,6 +133,25 @@ class Gerenciador:
                         faces=len(malha.faces), vertices=len(malha.vertices),
                         arquivo=str(final.relative_to(RAIZ)),
                         miniatura=str((pasta / "miniatura.png").relative_to(RAIZ)))
+
+
+def _nota_isolamento(img) -> float:
+    """0 a 1: quanto a imagem parece um objeto sozinho num fundo liso de estudio.
+    Mede as bordas (Canny) na moldura da imagem: fundo liso ou degrade quase nao tem
+    bordas; parede de tijolo, armario do lado ou objeto cortado tem muitas. Tambem quer
+    o objeto ocupando um bom pedaco do meio."""
+    import cv2
+    import numpy as np
+    g = cv2.cvtColor(np.asarray(img.convert("RGB")), cv2.COLOR_RGB2GRAY)
+    bordas = cv2.Canny(cv2.GaussianBlur(g, (5, 5), 0), 40, 120) > 0
+    b = max(8, g.shape[0] // 10)
+    m = np.ones_like(bordas)
+    m[b:-b, b:-b] = False
+    na_moldura = bordas[m].mean()
+    no_meio = bordas[~m].mean()
+    limpo = np.clip(1 - na_moldura / 0.02, 0, 1)
+    tem_objeto = np.clip(no_meio / 0.04, 0, 1)
+    return float(limpo * 0.75 + tem_objeto * 0.25)
 
 
 def _preparar_imagem(img):
@@ -123,4 +170,5 @@ def _preparar_imagem(img):
     quadro.paste(recorte, ((lado - recorte.width) // 2, (lado - recorte.height) // 2))
     # TripoSR espera fundo cinza 0.5 sem alfa
     fundo = Image.new("RGBA", quadro.size, (127, 127, 127, 255))
-    return Image.alpha_composite(fundo, quadro).convert("RGB").resize((512, 512))
+    rgb = Image.alpha_composite(fundo, quadro).convert("RGB").resize((512, 512))
+    return rgb, quadro.resize((512, 512))

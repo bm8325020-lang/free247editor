@@ -12,7 +12,7 @@ CATEGORIAS = {
     "criatura": (["monstro", "criatura", "demonio", "fantasma", "zumbi", "esqueleto", "coisa", "bicho"], 2.0, "full body, standing, front view"),
     "personagem": (["homem", "mulher", "menino", "menina", "garoto", "pessoa", "policial", "padre", "velha", "velho", "crianca"], 1.7, "full body, standing, front view, arms down"),
     "animal": (["cachorro", "gato", "cavalo", "rato", "passaro", "corvo", "aranha", "cobra"], 0.6, "full body, side three-quarter view"),
-    "movel": (["cadeira", "mesa", "sofa", "cama", "armario", "guarda-roupa", "estante", "banco", "poltrona", "comoda", "beliche"], 1.0, "whole object, three-quarter view"),
+    "movel": (["cadeira", "mesa", "sofa", "cama", "armario", "guarda-roupa", "estante", "banco", "poltrona", "comoda", "beliche", "pia", "fogao", "geladeira", "privada"], 1.0, "whole object, three-quarter view"),
     "veiculo": (["carro", "fusca", "moto", "bicicleta", "caminhao", "onibus", "kombi"], 1.5, "whole vehicle, three-quarter view"),
     "objeto": ([], 0.4, "whole object, three-quarter view"),
 }
@@ -47,6 +47,30 @@ DICIONARIO = {
     "longos": "long", "longas": "long", "bracos": "arms", "pernas": "legs", "dentes": "teeth",
 }
 
+DICIONARIO.update({
+    "cozinha": "kitchen", "banheiro": "bathroom", "sala": "living room", "quarto": "bedroom",
+    "gabinete": "cabinet", "inox": "stainless steel", "torneira": "faucet", "portas": "doors",
+    "gaveta": "drawer", "gavetas": "drawers", "cuba": "basin", "ferro": "iron", "vidro": "glass",
+    "plastico": "plastic", "pedra": "stone", "tijolo": "brick", "couro": "leather", "tecido": "fabric",
+    "rasgado": "torn", "rasgada": "torn", "podre": "rotten", "manchado": "stained", "manchada": "stained",
+    "anos": "", "70": "1970s", "setenta": "1970s", "estilo": "style", "brasileiro": "brazilian",
+    "brasileira": "brazilian", "simples": "simple", "baixo": "short", "baixa": "short",
+    "redondo": "round", "redonda": "round", "quadrado": "square", "quadrada": "square",
+})
+
+# expressoes de varias palavras (procuradas antes das palavras soltas)
+EXPRESSOES = {
+    "pia de cozinha": "kitchen-sink", "pia de banheiro": "bathroom-sink", "maquina de costura": "sewing-machine",
+    "cadeira de balanco": "rocking-chair", "mesa de cabeceira": "nightstand", "caixa de som": "speaker",
+    "anos 70": "1970s", "ferro de passar": "clothes-iron", "guarda chuva": "umbrella",
+}
+
+# adjetivos (em ingles, ja traduzidos): em portugues vem depois do nome, em ingles antes
+ADJETIVOS = {"old", "broken", "rusty", "dirty", "red", "black", "white", "blue", "green", "yellow",
+             "brown", "gray", "tall", "thin", "fat", "creepy", "macabre", "small", "big", "wooden",
+             "metal", "torn", "rotten", "stained", "1970s", "brazilian", "simple", "short", "round",
+             "square", "glass", "plastic", "stone", "iron", "leather"}
+
 ESTILOS = {
     "ps1": "low poly PS1 style, simple shapes",
     "realista": "realistic, detailed",
@@ -71,12 +95,19 @@ class Especificacao:
         return asdict(self)
 
 
-def interpretar(texto: str, estilo: str = "realista", altura_m: float | None = None) -> Especificacao:
+def interpretar(texto: str, estilo: str = "realista", altura_m: float | None = None,
+               vista: str | None = None) -> Especificacao:
+    """vista: troca o enquadramento padrao da categoria (ex.: "front view" para motores
+    que pintam o modelo projetando a imagem de frente)."""
     limpo = _sem_acento(texto.lower())
+    for pt, en in EXPRESSOES.items():
+        limpo = re.sub(rf"\b{pt}\b", en, limpo)
     palavras = re.findall(r"[a-z0-9\-]+", limpo)
     categoria = "objeto"
+    # "velho/velha" depois de um nome e adjetivo ("cadeira velha"), nao personagem
+    nomes = [p for i, p in enumerate(palavras) if not (i > 0 and p in ("velho", "velha"))]
     for cat, (chaves, _, _) in CATEGORIAS.items():
-        if any(p in chaves for p in palavras):
+        if any(p in chaves for p in nomes):
             categoria = cat
             break
     m = re.search(r"(\d+(?:[.,]\d+)?)\s*(m|metros?|cm)\b", limpo)
@@ -86,17 +117,35 @@ def interpretar(texto: str, estilo: str = "realista", altura_m: float | None = N
     if altura_m is None:
         altura_m = CATEGORIAS[categoria][1]
     traduzidas, faltando = [], []
-    ingles = all(p not in DICIONARIO for p in palavras)   # pedido ja em ingles: passa direto
+    ingles = all(p not in DICIONARIO and p not in EXPRESSOES.values() for p in palavras)   # pedido ja em ingles: passa direto
     for p in palavras:
         if ingles:
             traduzidas.append(p)
+        elif p in EXPRESSOES.values():
+            traduzidas.append(p.replace("-", " "))
         elif p in DICIONARIO:
             if DICIONARIO[p]:
-                traduzidas.append(DICIONARIO[p])
+                en = DICIONARIO[p]
+                if p in ("velho", "velha") and traduzidas:
+                    en = "old"
+                # "pia antiga" -> "old sink": adjetivo depois do nome passa para antes
+                if en in ADJETIVOS and traduzidas and traduzidas[-1] not in ("with", "and"):
+                    # entra antes do ultimo nome
+                    j = len(traduzidas) - 1
+                    while j > 0 and traduzidas[j] in ADJETIVOS:
+                        j -= 1
+                    traduzidas.insert(j, en)
+                else:
+                    traduzidas.append(en)
         elif not p.isdigit() and p not in ("m", "cm", "metro", "metros"):
             traduzidas.append(p)
             faltando.append(p)
     descricao = " ".join(traduzidas)
-    prompt = (f"a single {descricao}, {CATEGORIAS[categoria][2]}, {ESTILOS.get(estilo, estilo)}, "
-              "centered, isolated on plain white background, soft studio lighting, 3d render")
+    enquadramento = CATEGORIAS[categoria][2]
+    if vista:
+        enquadramento = re.sub(r"(side )?three-quarter view|front view", vista, enquadramento)
+        if vista not in enquadramento:
+            enquadramento += ", " + vista
+    prompt = (f"a single {descricao}, {enquadramento}, {ESTILOS.get(estilo, estilo)}, "
+              "centered, isolated on plain white background, nothing else in the picture, soft studio lighting, product photo")
     return Especificacao(texto, categoria, round(altura_m, 3), estilo, prompt, faltando)

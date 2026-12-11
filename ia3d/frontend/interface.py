@@ -15,6 +15,7 @@ def main():
     p.add_argument("--faces", type=int, default=6000)
     p.add_argument("--altura", type=float, default=None, help="altura final em metros")
     p.add_argument("--semente", type=int, default=0)
+    p.add_argument("--imagem", default=None, help="usar esta imagem/foto em vez de gerar pelo texto")
     p.add_argument("--historico", action="store_true")
     a = p.parse_args()
     if a.historico or not a.texto:
@@ -22,7 +23,7 @@ def main():
             print(f"#{g['id']:>4} {g['status']:<10} {g['segundos'] or '-':>7}s {g['faces'] or '-':>6} faces  {g['texto']}")
         return
     from backend.generation_manager import Gerenciador
-    r = Gerenciador().gerar_agora(a.texto, motor=a.motor, estilo=a.estilo, faces=a.faces, altura_m=a.altura, semente=a.semente)
+    r = Gerenciador().gerar_agora(a.texto, motor=a.motor, estilo=a.estilo, faces=a.faces, altura_m=a.altura, semente=a.semente, imagem=a.imagem)
     print(json.dumps({k: r[k] for k in ("id", "status", "segundos", "faces", "arquivo", "erro")}, ensure_ascii=False, indent=1))
 
 
