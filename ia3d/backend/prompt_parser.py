@@ -62,8 +62,25 @@ DICIONARIO.update({
     "redondo": "round", "redonda": "round", "quadrado": "square", "quadrada": "square",
 })
 
+# corpo e "coisa errada" (para criatura quase humana)
+DICIONARIO.update({
+    "compridos": "long", "compridas": "long", "demais": "too", "muito": "very", "sorriso": "smile",
+    "largo": "wide", "larga": "wide", "boca": "mouth", "olho": "eye", "vazios": "empty", "vazio": "empty",
+    "pescoco": "neck", "cabeca": "head", "torta": "tilted", "torto": "tilted", "inclinada": "tilted",
+    "joelhos": "knees", "maos": "hands", "mao": "hand", "dedos": "fingers", "unhas": "nails",
+    "no": "on", "na": "on", "nos": "on", "nas": "on", "rosto": "face", "pele": "skin", "palida": "pale", "palido": "pale", "cinzenta": "grayish",
+    "nua": "naked", "nu": "naked", "roupa": "clothes", "roupas": "clothes", "camisa": "shirt",
+    "calca": "pants", "terno": "suit", "pijama": "pajamas", "camisola": "nightgown",
+    "parado": "standing still", "parada": "standing still", "curvado": "hunched", "curvada": "hunched",
+    "engatinhando": "crawling on all fours", "rastejando": "crawling", "escuro": "dark", "escuros": "dark",
+    "pretos": "black", "pretas": "black", "fundo": "sunken", "fundos": "sunken", "estranho": "uncanny",
+    "estranha": "uncanny", "errado": "wrong", "errada": "wrong", "esticado": "stretched", "esticada": "stretched",
+})
+
 # expressoes de varias palavras (procuradas antes das palavras soltas)
 EXPRESSOES = {
+    "ao contrario": "bent-backwards", "para tras": "bent-backwards", "sem olhos": "eyeless",
+    "sem rosto": "faceless", "olhos fundos": "sunken-eyes", "muito longo": "too-long", "muito longos": "too-long",
     "pia de cozinha": "kitchen-sink", "pia de banheiro": "bathroom-sink", "maquina de costura": "sewing-machine",
     "cadeira de balanco": "rocking-chair", "mesa de cabeceira": "nightstand", "caixa de som": "speaker",
     "anos 70": "1970s", "ferro de passar": "clothes-iron", "guarda chuva": "umbrella",
@@ -78,7 +95,10 @@ ADJETIVOS = {"old", "broken", "rusty", "dirty", "red", "black", "white", "blue",
 # o que pedir a mais por categoria (detalhe e cor). Sem isso o gerador de imagem faz
 # "escultura de catalogo": tudo bege, liso, sem dente nem olho direito.
 DETALHE = {
-    "criatura": "horror creature, detailed sharp yellow teeth, red gums, sickly wet skin, veins, full color",
+    # medo de verdade vem do "quase humano": gente comum com UMA coisa errada (braco longo
+    # demais, sorriso largo demais, olho vazio). Monstro de filme com dente e gosma fica
+    # generico e nao combina com caso real. Dente/gosma so se o pedido falar.
+    "criatura": "uncanny humanlike figure, realistic human skin and body, subtly wrong proportions, pale, full color",
     "personagem": "detailed face and hands, realistic skin and clothes colors",
     "animal": "detailed fur, natural colors",
     "movel": "detailed, worn, realistic colors, 1970s",

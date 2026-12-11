@@ -204,7 +204,10 @@ def _quadrar(img):
 
 
 def _cortada(img) -> bool:
-    return any(f > 0.04 for f in _lados_tocados(img))
+    """Cabeca ou lado para fora do quadro. Embaixo aceita pe e sombra encostando
+    (gente em pe sempre toca o chao); so conta corte se a faixa de baixo for larga."""
+    cima, baixo, esq, dir_ = _lados_tocados(img)
+    return cima > 0.04 or esq > 0.04 or dir_ > 0.04 or baixo > 0.3
 
 
 def _preparar_imagem(img):
