@@ -7,7 +7,7 @@ Tirado das capturas que você mandou. Separei o que é bug do que não é.
 - [x] Susto escuro demais: a Coisa agora tem luz dura de baixo, contorno forte e pele doentia.
 - [ ] **Sustos que dão medo de verdade** (em andamento): 3 jeitos de susto forte sem repetir, silêncio total antes, sons novos. A Coisa já espia da porta da cozinha. Faltam mais pontos de espia e coisas que mudam de lugar.
 - [x] Respiração repetitiva e esquisita depois do susto do motoboy: trocada, sem loop.
-- [ ] **Crescer a casa** (depois dos sustos).
+- [x] **Crescer a casa:** sobrado com segundo andar e sótão de 18 m (rodada 14).
 - [x] Pia: a do Hunyuan saiu. Nunca geramos pia na Tripo, e a Tripo está sem créditos.
 - [ ] Bugs da lista abaixo.
 
@@ -23,9 +23,11 @@ Tirado das capturas que você mandou. Separei o que é bug do que não é.
    A captura mostra a lanterna apontada para o chão e um canto, sem nenhuma pista de onde fica a cortina. Precisa de marcador de direção ou de um caminho mais claro.
 5. **Forro, cena final do Ato 3: riscos brancos e amarelos atravessando a tela.**
    A ideia era a luz do amanhecer entrando entre as telhas, mas no celular parece defeito gráfico. Tem que virar frestas de luz suaves, não linhas.
-6. **A Coisa parece sumir no escuro.**
+6. **(melhorado na rodada 14) A Coisa parece sumir no escuro.** No fim do forro, quem chega agora é a criatura do susto, recortada contra a luz do amanhecer.
+   Texto original:
    O corpo dela é escuro demais e se mistura com o fundo, então ela some em vez de assustar. Precisa de mais contorno de luz e da silhueta recortada contra algo claro.
-7. **Parte de acender as luzes pela casa: não funciona bem.**
+7. **(mudado na rodada 14) Parte de acender as luzes pela casa: não funciona bem.** Agora são 6 luzes, e a sexta fica no corredor de cima: você tem que subir a escada no escuro. Falta você jogar e dizer se melhorou.
+   Texto original:
    A casa é pequena demais para essa mecânica (retorno seu). Ou a casa cresce, ou essa parte vira outra coisa.
 
 ## Objetos feios (não é bug, é arte)
