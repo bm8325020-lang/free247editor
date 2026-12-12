@@ -62,6 +62,7 @@ var escada: Node3D
 var fitas45: Node3D
 var fita_extra: Node3D
 # forro (fica longe da casa; o jogador e levado para la ao subir)
+const _Ala := preload("res://scripts/ala_oeste.gd")
 const FORRO := Vector3(40, 0, 0)
 const FORRO_L := 18.0     # comprimento do sotao (era 12.5)
 var frestas_chao: Array[MeshInstance3D] = []
@@ -90,6 +91,10 @@ var luz_trancado: OmniLight3D
 var vulto_janela: Node3D       # quase humano parado na janela de cima (visto da rua)
 var abajur_luz: OmniLight3D
 var cartas_mesa: Node3D
+var luz_salao: OmniLight3D      # luz do salao da ala oeste
+var vulto_salao: Node3D        # quase humano no fundo do salao (visto pela passagem da sala)
+var porta_suite: Node3D
+var porta_infantil: Node3D
 var vulto_corredor2: Node3D    # quase humano no fim do corredor de cima (vislumbre)
 
 var _t := 0.0
@@ -105,6 +110,7 @@ func construir() -> void:
 	_quintal_fundos()
 	_casa_vizinha()
 	_moveis()
+	_Ala.construir(self)
 	_luzes()
 	_garoa()
 
@@ -696,6 +702,7 @@ func _ato3_moveis() -> void:
 	_interruptor("banheiro", Vector3(3.5 - m, 1.3, -5.35), Vector3(-1, 0, 0), Vector3(2.8, 0, -5.25))
 	# o corredor de cima: tem que subir a escada no escuro (no alto, na parede dos quartos)
 	_interruptor("cima", Vector3(0.7, Y2 + 1.3, 2.0 - m), Vector3(0, 0, -1), Vector3(0.7, Y2, 1.35))
+	_interruptor("salao", Vector3(-3.2, 1.3, m), Vector3(0, 0, 1), Vector3(-3.2, 0, 0.8))
 	# alcapao do forro: tampa que abre para baixo + escada
 	alcapao = Node3D.new()
 	alcapao.position = Vector3(3.84, H - 0.025, -4.0)
@@ -1141,7 +1148,8 @@ func _segundo_andar() -> void:
 		var x0 := x1 - passo
 		var yt := (i + 1) * Y2 / n
 		caixa(Vector3(x0, yt - 0.05, 0.08), Vector3(x1, yt, 0.98), mad, false)
-		caixa(Vector3(x0, 0.0, 0.96), Vector3(x1, yt, 1.04), reboco)     # lateral fechada
+		if x0 >= 1.7:      # embaixo dos ultimos degraus a lateral fica aberta: e por ali que se chega a passagem do salao
+			caixa(Vector3(x0, 0.0, 0.96), Vector3(x1, yt, 1.04), reboco)     # lateral fechada
 	var comp := sqrt(pow(ESC_X1 - ESC_X0, 2) + Y2 * Y2)
 	var ang := atan2(Y2, ESC_X1 - ESC_X0)
 	var rampa := StaticBody3D.new()
@@ -1164,7 +1172,7 @@ func _segundo_andar() -> void:
 	parede_alta("x", 4.5, 0.0, 9.0, Y2, H2, papel_p, reboco, -1,
 		[[0.9, 2.4, 1.0, 2.1], [6.6, 8.0, 1.0, 2.1]])
 	parede_alta("x", 0.0, 0.0, 9.0, Y2, H2, papel, reboco, 1, [[4.0, 4.8, 1.2, 2.0]])
-	parede_alta("z", 0.0, 0.0, 4.5, Y2, H2, papel, reboco, 1)
+	parede_alta("z", 0.0, 0.0, 4.5, Y2, H2, papel, papel, 1, [[0.2, 1.2, 0.0, 2.1]])
 	parede_alta("z", 9.0, 0.0, 4.5, Y2, H2, papel, reboco, -1, [[0.5, 1.5, 0.9, 2.0]])
 	# corredor x quartos (z = 2), portas: pais x 1.2..2.0, banheiro x 3.95..4.75, trancado x 6.2..7.0
 	parede_alta("x", 2.0, 0.0, 9.0, Y2, H2, papel, papel_p, -1,
@@ -1256,7 +1264,7 @@ func _paredes() -> void:
 	parede_vao("x", 0.0, 0.0, 5.0, 3.6, 4.4, 0.0, 2.1, papel, PS1.mat("parede_sala", 1.2, Color(0.72, 0.8, 0.95)), 1)
 	parede_vao("x", 0.0, 5.0, 9.0, 6.3, 7.7, 1.1, 2.0, azul, reboco, 1)
 	# laterais
-	parede("z", 0.0, 0.0, 4.5, 0.0, H, papel, reboco, 1)
+	parede_vao("z", 0.0, 0.0, 4.5, 0.15, 1.05, 0.0, 2.1, papel, PS1.mat("parede_sala", 1.2, Color(0.8, 0.6, 0.5)), 1)
 	parede("z", 9.0, 0.0, 4.5, 0.0, H, azul, reboco, -1)
 	# divisoria sala/cozinha (x = 5) com passagem z 3.2..4.2
 	parede_vao("z", 5.0, 0.0, 4.5, 3.2, 4.2, 0.0, 2.1, papel, azul, -1)
@@ -1289,12 +1297,12 @@ func _paredes() -> void:
 
 
 func _quintal_frente() -> void:
-	caixa(Vector3(-0.2, -0.1, 4.5), Vector3(9.2, 0, 10), PS1.mat("cimento", 1.5))
+	caixa(Vector3(-14.2, -0.1, 4.5), Vector3(9.2, 0, 10), PS1.mat("cimento", 1.5))
 	var muro := PS1.mat("muro", 1.0)
-	caixa(Vector3(-0.2, 0, 4.5), Vector3(0, 2.2, 10), muro)
+	caixa(Vector3(-14.4, 0, -7.2), Vector3(-14.2, 2.2, 10.2), muro)
 	caixa(Vector3(9.0, 0, 4.5), Vector3(9.2, 2.2, 10), muro)
 	# muro da frente com portao em x 1.0..2.4
-	caixa(Vector3(-0.2, 0, 10), Vector3(1.0, 2.2, 10.2), muro)
+	caixa(Vector3(-14.4, 0, 10), Vector3(1.0, 2.2, 10.2), muro)
 	caixa(Vector3(2.4, 0, 10), Vector3(9.2, 2.2, 10.2), muro)
 	# portao de ferro (dobradica em x = 2.4, abre para dentro)
 	portao = Node3D.new()
@@ -1324,18 +1332,18 @@ func _quintal_frente() -> void:
 
 
 func _rua() -> void:
-	caixa(Vector3(-12, -0.1, 10.2), Vector3(22, 0.0, 18), PS1.liso(Color(0.09, 0.09, 0.1)))
+	caixa(Vector3(-20, -0.1, 10.2), Vector3(22, 0.0, 18), PS1.liso(Color(0.09, 0.09, 0.1)))
 	# calcada
-	caixa(Vector3(-12, -0.02, 10.2), Vector3(22, 0.03, 11.6), PS1.mat("cimento", 1.0, Color(0.75, 0.75, 0.75)))
+	caixa(Vector3(-20, -0.02, 10.2), Vector3(22, 0.03, 11.6), PS1.mat("cimento", 1.0, Color(0.75, 0.75, 0.75)))
 	# casas vizinhas (muros e fachadas escuras)
 	var muro := PS1.mat("muro", 1.0, Color(0.7, 0.7, 0.7))
 	var reboco := PS1.mat("reboco", 1.5, Color(0.6, 0.6, 0.65))
-	caixa(Vector3(-12, 0, 4.0), Vector3(-0.2, 2.2, 10.2), muro)
+	caixa(Vector3(-20, 0, 4.0), Vector3(-14.4, 2.2, 10.2), muro)
 	caixa(Vector3(17.4, 0, 4.0), Vector3(22, 2.2, 10.2), muro)
-	caixa(Vector3(-12, 0, 0), Vector3(-1.5, 4.0, 4.0), reboco)
+	caixa(Vector3(-20, 0, -7.2), Vector3(-14.4, 4.0, 4.0), reboco)
 	caixa(Vector3(17.6, 0, 0), Vector3(22, 4.5, 4.0), reboco)
-	caixa(Vector3(-12, 0, 18), Vector3(22, 2.4, 18.3), muro)
-	caixa(Vector3(-12, 0, 21), Vector3(22, 5.0, 21.5), reboco)
+	caixa(Vector3(-20, 0, 18), Vector3(22, 2.4, 18.3), muro)
+	caixa(Vector3(-20, 0, 21), Vector3(22, 5.0, 21.5), reboco)
 	# poste (gerado pela ia3d; se faltar, caixas)
 	if objeto_ia("poste", 5.2, Vector3(5.0, 0, 11.1), 180):
 		colisor(Vector3(5.0, 2.6, 11.1), Vector3(0.25, 5.2, 0.25))
@@ -1346,7 +1354,7 @@ func _rua() -> void:
 		caixa(Vector3(4.15, 4.85, 11.0), Vector3(4.45, 5.0, 11.2), PS1.liso(Color(1.0, 0.7, 0.35), 2.0), false)
 	# limites invisiveis
 	colisor(Vector3(5, 1, 17.9), Vector3(40, 2, 0.4))
-	colisor(Vector3(-9.5, 1, 14), Vector3(0.4, 2, 8))
+	colisor(Vector3(-15.5, 1, 14), Vector3(0.4, 2, 8))
 	colisor(Vector3(20.5, 1, 14), Vector3(0.4, 2, 8))
 	_vizinhanca()
 
@@ -1354,6 +1362,10 @@ func _rua() -> void:
 func _quintal_fundos() -> void:
 	caixa(Vector3(-0.2, -0.1, -7), Vector3(9.2, 0, -6.0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)))
 	caixa(Vector3(5.0, -0.1, -6.0), Vector3(9.2, 0, 0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)))
+	caixa(Vector3(-14.2, -0.1, -7), Vector3(-8.0, 0, 0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)))
+	caixa(Vector3(-8.0, -0.1, -7), Vector3(-0.2, 0, -6.0), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)))
+	caixa(Vector3(-14.4, 0, -7.2), Vector3(-0.2, 2.4, -7.0), PS1.mat("muro", 1.0))
+	caixa(Vector3(-14.2, -0.1, 0), Vector3(-13.0, 0, 4.5), PS1.mat("cimento", 1.5, Color(0.8, 0.8, 0.85)))
 	var muro := PS1.mat("muro", 1.0)
 	caixa(Vector3(-0.2, 0, -7.2), Vector3(9.2, 2.4, -7.0), muro)
 	caixa(Vector3(9.0, 0, -7), Vector3(9.2, 2.4, 0), muro)
@@ -1445,19 +1457,19 @@ func _moveis() -> void:
 	modelo("telefone", "res://modelos/telefone.glb", 0.14, Vector3(0.4, 0.7, 3.95), 90)
 	interagivel("telefone", "USAR TELEFONE", Vector3(0.4, 0.8, 3.95), Vector3(0.5, 0.4, 0.6))
 	# abajur de pe no canto (ia3d; se faltar, caixas)
-	if objeto_ia("abajur", 1.6, Vector3(0.45, 0, 0.45), 45):
-		colisor(Vector3(0.45, 0.8, 0.45), Vector3(0.35, 1.6, 0.35))
+	if objeto_ia("abajur", 1.6, Vector3(4.5, 0, 0.5), 45):
+		colisor(Vector3(4.5, 0.8, 0.5), Vector3(0.35, 1.6, 0.35))
 	else:
 		var aj := PS1.liso(Color(0.25, 0.2, 0.15))
-		caixa(Vector3(0.4, 0, 0.4), Vector3(0.45, 1.5, 0.45), aj, false)
-		caixa(Vector3(0.25, 0, 0.25), Vector3(0.6, 0.04, 0.6), aj)
-		caixa(Vector3(0.22, 1.45, 0.22), Vector3(0.63, 1.75, 0.63), PS1.liso(Color(1.0, 0.75, 0.45), 1.2), false)
+		caixa(Vector3(4.45, 0, 0.45), Vector3(4.5, 1.5, 0.5), aj, false)
+		caixa(Vector3(4.3, 0, 0.3), Vector3(4.65, 0.04, 0.65), aj)
+		caixa(Vector3(4.27, 1.45, 0.27), Vector3(4.68, 1.75, 0.68), PS1.liso(Color(1.0, 0.75, 0.45), 1.2), false)
 	# a luz do abajur: apagado no comeco; no ato 3 aparece aceso, e ninguem acendeu
 	abajur_luz = OmniLight3D.new()
 	abajur_luz.light_color = Color(1.0, 0.7, 0.4)
 	abajur_luz.light_energy = 0.0
 	abajur_luz.omni_range = 2.6
-	abajur_luz.position = Vector3(0.45, 1.45, 0.45)
+	abajur_luz.position = Vector3(4.5, 1.45, 0.5)
 	add_child(abajur_luz)
 	interagivel("sofa", "SENTAR", Vector3(0.75, 0.6, 2.2), Vector3(0.7, 0.5, 1.7))
 	rasgo_sofa = Node3D.new()

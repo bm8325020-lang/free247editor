@@ -22,8 +22,8 @@ var diretor_ativo := false
 var _eventos_usados: Array = []
 var _ultimo_susto_ms := -100000
 # Ato 3: a cacada
-const COMODOS := ["sala", "cozinha", "corredor", "quarto", "banheiro", "cima"]
-const _ENERGIA_COMODO := {"sala": 1.6, "cozinha": 0.85, "corredor": 0.6, "quarto": 0.75, "banheiro": 0.8, "cima": 0.6}
+const COMODOS := ["sala", "cozinha", "corredor", "quarto", "banheiro", "cima", "salao"]
+const _ENERGIA_COMODO := {"sala": 1.6, "cozinha": 0.85, "corredor": 0.6, "quarto": 0.75, "banheiro": 0.8, "cima": 0.6, "salao": 0.9}
 const VEL_COISA := 1.15
 var caca_ativa := false
 var coisa_caca: Node3D
@@ -211,6 +211,52 @@ func _iniciar() -> void:
 				await espera(1.5)
 				print("TOUR ", i)
 				await espera(2.0)
+		"teste-ala-tour":
+			hud.preto(0.0)
+			jog.controle = false
+			jog.lanterna.visible = true
+			_amb_dentro(true)
+			luz_geral(false)
+			var y2: float = casa.Y2
+			# fisica: anda da sala pela passagem ate o salao e a biblioteca
+			jog.position = Vector3(2.4, 0.05, 2.0)
+			await get_tree().physics_frame
+			await jog.andar_ate(Vector3(1.4, 0, 1.6), 2.2)
+			await jog.andar_ate(Vector3(1.4, 0, 0.95), 2.2)
+			await jog.andar_ate(Vector3(0.6, 0, 0.6), 2.2)
+			await jog.andar_ate(Vector3(-1.5, 0, 0.6), 2.2)
+			print("ALA passou x=", snappedf(jog.global_position.x, 0.01), " zona=", _zona(jog.global_position))
+			await jog.andar_ate(Vector3(-5.5, 0, 2.25), 2.2)
+			await jog.andar_ate(Vector3(-10.5, 0, 2.6), 2.2)
+			print("ALA biblioteca x=", snappedf(jog.global_position.x, 0.01), " zona=", _zona(jog.global_position))
+			jog.lanterna.light_energy = 3.0
+			var vistas_a := [
+				[Vector3(0.9, 0, 0.6), Vector3(-5.0, 1.3, 2.4)],            # da sala para o salao
+				[Vector3(-0.8, 0, 3.8), Vector3(-6.0, 1.2, 1.0)],           # salao, canto da frente
+				[Vector3(-7.4, 0, 1.0), Vector3(-1.0, 1.3, 3.0)],           # salao, do outro lado
+				[Vector3(-7.4, 0, 2.25), Vector3(-12.0, 1.2, 2.0)],         # pela passagem, biblioteca
+				[Vector3(-12.0, 0, 3.8), Vector3(-9.5, 1.0, 1.2)],          # biblioteca, a mesa
+				[Vector3(-4.2, 0, 0.9), Vector3(-4.2, 1.0, -4.5)],          # passagem para os hospedes
+				[Vector3(-1.0, 0, -0.8), Vector3(-5.5, 0.8, -4.8)],         # hospedes
+				[Vector3(-0.5, y2, 0.7), Vector3(-12.0, y2 + 1.4, 0.7)],    # corredor de cima, olhando para o oratorio
+				[Vector3(-4.55, y2, 0.8), Vector3(-4.0, y2 + 0.8, 4.2)],    # suite, pela porta
+				[Vector3(-10.05, y2, 0.8), Vector3(-11.8, y2 + 0.5, 3.6)],  # quarto de crianca, pela porta
+				[Vector3(-4.0, 0, 14.0), Vector3(-6.0, 3.5, 4.5)],          # fachada da ala vista da rua
+				[Vector3(-12.0, 0, 8.0), Vector3(-2.0, 2.0, 4.5)],          # fachada, do quintal
+			]
+			var de_vista := int(OS.get_environment("CASO73_DE")) if OS.get_environment("CASO73_DE") != "" else 0
+			for i in range(de_vista, vistas_a.size()):
+				_amb_dentro(i < 10)
+				jog.position = vistas_a[i][0]
+				await get_tree().physics_frame
+				await jog.virar_para(vistas_a[i][1], 0.05)
+				await espera(1.0)
+				print("TOUR ", i)
+				var pasta := OS.get_environment("CASO73_SHOT")
+				if pasta != "":
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png("%s/v%02d.png" % [pasta, i])
+				await espera(0.5)
 		"teste-sobrado-tour":
 			hud.preto(0.0)
 			jog.controle = false
@@ -1547,11 +1593,11 @@ func final_parcial(titulo: String, sub: String) -> void:
 
 # ---------------------------------------------------------------- ato 2
 
-const _ENERGIA_LUZES := [1.6, 0.85, 0.75, 0.6, 0.8, 0.7]
+const _ENERGIA_LUZES := [1.6, 0.85, 0.75, 0.6, 0.8, 0.7, 0.9]
 
 
 func _luzes_casa() -> Array:
-	return [casa.luz_sala, casa.luz_cozinha, casa.luz_quarto, casa.luz_corredor, casa.luz_banheiro, casa.luz_varanda]
+	return [casa.luz_sala, casa.luz_cozinha, casa.luz_quarto, casa.luz_corredor, casa.luz_banheiro, casa.luz_varanda, casa.luz_salao]
 
 
 func luz_geral(ligada: bool) -> void:
@@ -1937,6 +1983,7 @@ func _luz_comodo(c: String) -> OmniLight3D:
 		"corredor": return casa.luz_corredor
 		"quarto": return casa.luz_quarto
 		"cima": return casa.luz_corredor2
+		"salao": return casa.luz_salao
 	return casa.luz_banheiro
 
 
@@ -3127,7 +3174,7 @@ func diretor() -> void:
 const _EVENTOS := ["batida_parede", "passos_forro", "pisca", "rangido", "tv_chiado", "telefone",
 	"sussurro_lado", "porta_bate", "prato_cai", "passos_atras", "relance_corredor", "cadeira",
 	"uivo", "respiracao_nuca", "falso", "quadro_torto", "torneira", "chuveiro_liga", "pedra",
-	"espia", "relance_escada", "passos_cima", "trancado_bate"]
+	"espia", "relance_escada", "passos_cima", "trancado_bate", "vulto_salao"]
 
 
 func _sortear_evento() -> String:
@@ -3145,6 +3192,9 @@ func _sortear_evento() -> String:
 	# o andar de cima: embaixo voce ouve e ve de relance; em cima, o quarto trancado responde
 	if z != "sala":
 		op.erase("relance_escada")
+	# o vulto do salao so aparece para quem esta na sala, perto da passagem
+	if z != "sala" or jog.global_position.x > 3.5:
+		op.erase("vulto_salao")
 	if z == "cima":
 		op.erase("passos_cima")
 	else:
@@ -3191,6 +3241,8 @@ func _evento(ev: String) -> void:
 			await _espiar()
 		"relance_escada":
 			await _relance_escada()
+		"vulto_salao":
+			await _vulto_salao()
 		"passos_cima":
 			# alguem anda no andar de cima, de um lado ao outro... e uma porta la fecha devagar
 			var p0 := Vector3(clampf(jog.global_position.x, 1.0, 8.0), casa.Y2 + 0.1, 1.0)
@@ -3361,6 +3413,27 @@ func _relance_escada() -> void:
 		som3d("passos_forro", Vector3(1.5, casa.Y2 + 0.1, 1.5), 0)
 
 
+## Um vulto parado no fundo do salao, visto pela passagem ao lado da escada.
+## Some assim que voce olha direto (ou depois de alguns segundos). So a sala escura.
+func _vulto_salao() -> void:
+	var v: Node3D = casa.vulto_salao
+	if v.visible:
+		return
+	v.visible = true
+	var t := 0.0
+	var visto := false
+	while t < 7.0:
+		t += get_process_delta_time()
+		if t > 0.3 and jog.vendo(v.global_position + Vector3(0, 1.5, 0), 16.0, true):
+			visto = true
+			await espera(0.5)
+			break
+		await get_tree().process_frame
+	v.visible = false
+	if visto:
+		som3d("passos_atras", Vector3(-4.0, 0.2, 0.6), -2)
+
+
 # ---------------------------------------------------------------- portas
 
 func _abrir_porta(abrir: bool) -> void:
@@ -3394,6 +3467,9 @@ const _PORTAS := {
 	"corredor|banheiro": [Vector3(4.2, 0, -4.6), Vector3(3.0, 0, -4.6)],
 	"corredor|fundos": [Vector3(4.25, 0, -5.4), Vector3(4.25, 0, -6.5)],
 	"sala|cima": [Vector3(4.1, 0, 0.5), Vector3(3.6, 0, 0.5), Vector3(0.45, 0, 0.5)],
+	"sala|salao": [Vector3(3.3, 0, 1.7), Vector3(1.4, 0, 1.6), Vector3(1.4, 0, 0.95), Vector3(0.6, 0, 0.6), Vector3(-0.1, 0, 0.6), Vector3(-1.2, 0, 0.6)],
+	"salao|biblioteca": [Vector3(-7.2, 0, 2.25), Vector3(-8.0, 0, 2.25), Vector3(-8.8, 0, 2.25)],
+	"salao|hospedes": [Vector3(-4.2, 0, 0.8), Vector3(-4.2, 0, 0.0), Vector3(-4.2, 0, -0.8)],
 	"fundos|quintal": [Vector3(5.6, 0, -6.5), Vector3(6.2, 0, -5.3)],
 	"rua|frente_viz": [Vector3(13.65, 0, 11.0), Vector3(13.65, 0, 9.3)],
 	"frente_viz|sala_viz": [Vector3(11.45, 0, 5.3), Vector3(11.45, 0, 3.6)],
@@ -3416,6 +3492,10 @@ func _zona(p: Vector3) -> String:
 		return "quarto_viz" if p.x < 13.4 else "costura_viz"
 	if p.z > 4.5:
 		return "frente"
+	if p.x < -0.1 and p.z >= -6.0:       # a ala oeste: salao, biblioteca e hospedes
+		if p.z >= 0.0:
+			return "salao" if p.x > -8.0 else "biblioteca"
+		return "hospedes" if p.x > -8.0 else "fundos"
 	if p.z >= 0.0:
 		return "cozinha" if p.x > 5.0 else "sala"
 	if p.z < -6.0:
