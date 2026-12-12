@@ -148,6 +148,12 @@ func _iniciar() -> void:
 			await espera(3.0)
 		"teste-tour2":
 			await _teste_tour2()
+		"teste-truco-auto":
+			_auto_toque()
+			_amb_dentro(true)
+			rafa.visible = true
+			await _truco()
+			print("FIM TRUCO")
 		"teste-modelos":
 			await _teste_modelos()
 		"teste-tour":
@@ -1276,9 +1282,16 @@ func ato1() -> void:
 	await fala("VOCÊ", "Que bagulho?")
 	await fala("RAFA", "Pedra caindo do nada no telhado. Coisa pegando fogo sozinha. Gente vendo um bicho no quintal.")
 	await fala("RAFA", "Meu pai diz que é tudo invenção.")
-	await fala("RAFA", "...Esquece. Bora jogar bola no videogame pra desestressar.")
+	await fala("RAFA", "...Esquece. Bora num truco. Quem perder lava a louça.")
 
-	# 2. videogame no sofa
+	# 2. truco na mesa da cozinha (e a terceira mao)
+	npc_andar(rafa, [Vector3(3.6, 0, 3.0), Vector3(4.4, 0, 3.7), Vector3(5.6, 0, 3.7), Vector3(5.9, 0, 1.5), Vector3(7.0, 0, 1.45)])
+	await esperar_usar("mesa", "Sente na mesa da cozinha para jogar truco", "SENTAR")
+	await _truco()
+	await fala("RAFA", "Bora jogar bola no videogame. Pra desestressar.")
+	npc_andar(rafa, [Vector3(5.9, 0, 1.5), Vector3(5.6, 0, 3.7), Vector3(4.4, 0, 3.7), Vector3(3.4, 0, 2.3)])
+
+	# 3. videogame no sofa
 	await esperar_usar("sofa", "Sente no sofá para jogar", "SENTAR")
 	jog.controle = false
 	hud.controles_visiveis = false
@@ -1305,7 +1318,7 @@ func ato1() -> void:
 	await espera(1.4)
 	await fala("RAFA", "...Não tem ninguém aí, mano.")
 
-	# 3. o rasgo no sofa
+	# 4. o rasgo no sofa
 	await sentar(false)
 	casa.rasgo_sofa.visible = true
 	await jog.virar_para(casa.rasgo_sofa.global_position, 0.9)
@@ -1319,7 +1332,7 @@ func ato1() -> void:
 	hud.controles_visiveis = true
 	jog.controle = true
 
-	# 4. Rafa vai para o banheiro; o jogador busca a coberta
+	# 5. Rafa vai para o banheiro; o jogador busca a coberta
 	som3d("porta_abre", Vector3(4.0, 1.0, 0.0), -4)
 	abrir(casa.porta_corredor, 92.0)
 	await npc_andar(rafa, [Vector3(4.1, 0, 1.0), Vector3(4.25, 0, -0.8), Vector3(4.25, 0, -4.6)])
@@ -1555,6 +1568,7 @@ func luz_geral(ligada: bool) -> void:
 
 ## Deixa a casa como ela fica no fim do Ato 1 (para comecar o Ato 2 direto nos testes).
 func _estado_pos_ato1() -> void:
+	casa.cartas_mesa.visible = true
 	casa.dinheiro.visible = false
 	entregador.visible = false
 	casa.porta_quarto.rotation_degrees.y = 160.0
@@ -2984,6 +2998,42 @@ func sentar(sentado: bool) -> void:
 	else:
 		tw.tween_property(jog.cabeca, "position", Vector3(0, Jogador.ALTURA_OLHO, 0), 0.9)
 	await tw.finished
+
+
+## Truco com o Rafa na mesa da cozinha: duas maos, depois o Rafa da carta para
+## tres e a carta do lugar vazio vira sozinha (o zap). As cartas ficam na mesa.
+func _truco() -> void:
+	jog.controle = false
+	hud.controles_visiveis = false
+	await hud.fade(1.0, 0.5)
+	rafa.position = Vector3(7.0, 0, 1.45)
+	npc_virar_para(rafa, Vector3(7.0, 0, 3.5), 0.05)
+	jog.position = Vector3(7.0, 0, 3.55)
+	jog.definir_direcao(0, -30)
+	var t: Control = preload("res://scripts/truco.gd").new()
+	t.hud = hud
+	t.auto = _teste.ends_with("auto")
+	hud.add_child(t)
+	hud.move_child(t, hud._fade.get_index())
+	t.susto.connect(func() -> void: som("stinger", -10))
+	await hud.fade(0.0, 0.5)
+	var p: Array = await t.jogar()
+	print("TRUCO %d x %d" % p)
+	await t.terceira_mao()
+	await hud.fade(1.0, 0.6)
+	t.queue_free()
+	casa.cartas_mesa.visible = true
+	await hud.fade(0.0, 0.8)
+	await jog.virar_para(Vector3(6.45, 0.97, 2.5), 1.2)
+	await espera(1.0)
+	await fala("", "Três montes na mesa. E ninguém sentado na terceira cadeira.")
+	await jog.virar_para(rafa.global_position + Vector3(0, 1.4, 0), 0.8)
+	if p[0] > p[1]:
+		await fala("RAFA", "Ganhou. Mas a louça fica pra amanhã. Não quero chegar perto daquela pia hoje.")
+	else:
+		await fala("RAFA", "Perdeu, a louça é tua. ...Amanhã. Amanhã cedo.")
+	hud.controles_visiveis = true
+	jog.controle = true
 
 
 ## Tira uma "foto" da sala vista da TV, com a Coisa em pe atras do sofa.

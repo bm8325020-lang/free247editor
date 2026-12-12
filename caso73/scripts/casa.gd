@@ -89,6 +89,7 @@ var luz_pais2: OmniLight3D
 var luz_trancado: OmniLight3D
 var vulto_janela: Node3D       # quase humano parado na janela de cima (visto da rua)
 var abajur_luz: OmniLight3D
+var cartas_mesa: Node3D
 var vulto_corredor2: Node3D    # quase humano no fim do corredor de cima (vislumbre)
 
 var _t := 0.0
@@ -1514,6 +1515,24 @@ func _moveis() -> void:
 	nota2.rotation_degrees.y = 15
 	dinheiro.visible = false
 	interagivel("mesa", "PEGAR DINHEIRO", Vector3(6.8, 1.0, 2.75), Vector3(0.6, 0.3, 0.5))
+	# cartas do truco: tres montes (o do lugar vazio com o zap virado)
+	cartas_mesa = Node3D.new()
+	add_child(cartas_mesa)
+	var verso := PS1.liso(Color(0.55, 0.12, 0.1))
+	var branco := PS1.liso(Color(0.92, 0.9, 0.84))
+	for c in [[Vector3(7.0, 0.965, 2.9), 8.0], [Vector3(7.0, 0.965, 2.1), -12.0], [Vector3(6.5, 0.965, 2.5), 75.0]]:
+		var monte := Node3D.new()
+		monte.position = c[0]
+		monte.rotation_degrees.y = c[1]
+		cartas_mesa.add_child(monte)
+		caixa(Vector3(-0.03, 0, -0.045), Vector3(0.03, 0.008, 0.045), verso, false, monte)
+	var zap := Node3D.new()
+	zap.position = Vector3(6.42, 0.975, 2.56)
+	zap.rotation_degrees.y = 60
+	cartas_mesa.add_child(zap)
+	caixa(Vector3(-0.03, 0, -0.045), Vector3(0.03, 0.003, 0.045), branco, false, zap)
+	caixa(Vector3(-0.012, 0.003, -0.012), Vector3(0.012, 0.005, 0.012), PS1.liso(Color(0.05, 0.05, 0.06)), false, zap)
+	cartas_mesa.visible = false
 	# lampada da cozinha (fio + bulbo)
 	caixa(Vector3(6.99, 2.3, 2.19), Vector3(7.01, H, 2.21), PS1.liso(Color(0.1, 0.1, 0.1)), false)
 	caixa(Vector3(6.94, 2.2, 2.14), Vector3(7.06, 2.32, 2.26), PS1.liso(Color(1.0, 0.9, 0.6), 2.0), false)
