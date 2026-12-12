@@ -128,9 +128,10 @@ func _iniciar() -> void:
 			jog.position = Vector3(2.5, 0, 3.0)
 			jog.definir_direcao(0)
 			_susto_congela = 3.5
-			for k in 3:
-				_rosto_forcado = k + 1
-				await impacto_coisa(k)
+			var nk := int(OS.get_environment("CASO73_ROSTOS")) if OS.get_environment("CASO73_ROSTOS") != "" else 3
+			for k in nk:
+				_rosto_forcado = k if nk > 3 else k + 1
+				await impacto_coisa(0 if nk > 3 else k)
 				await espera(0.5)
 				hud.preto(0.0)
 				jog.definir_direcao(0)
@@ -634,8 +635,10 @@ func _personagens() -> void:
 	entregador.visible = false
 	# rosto do susto: a Coisa bem perto da camera (fica escondida)
 	# varias criaturas: cada susto forte sorteia uma (a Coisa e as geradas pela ia3d)
-	for c in [casa.COISA, "res://modelos/criatura_boca.glb", "res://modelos/criatura_sorriso.glb",
-			"res://modelos/criatura_esqueleto.glb", "res://modelos/criatura_rastejante.glb"]:
+	# Susto colado na tela: so a Coisa (o monstro da historia) e o alto de boca. As outras
+	# criaturas da ia3d tem defeito de forma que de perto aparece (sorriso parecia um homem
+	# comum; esqueleto e rastejante viravam borrao). Elas continuam como vultos de longe.
+	for c in [casa.COISA, "res://modelos/criatura_boca.glb"]:
 		# quase humanos: altura de gente (o da boca e alto demais de proposito)
 		var alt: float = 2.0 if c == casa.COISA else (2.2 if c.ends_with("criatura_boca.glb") else 1.85)
 		var r: Node3D = PS1.modelo(c, alt) if ResourceLoader.exists(c) else Node3D.new()
@@ -1209,9 +1212,8 @@ func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 		jeito = op[randi() % op.size()]
 	_susto_ultimo = jeito
 	# criatura diferente da ultima
-	var k := randi() % susto_rostos.size()
-	if k == _rosto_ultimo:
-		k = (k + 1) % susto_rostos.size()
+	# a Coisa e quem mais aparece (e o monstro da historia); o alto de boca, de vez em quando
+	var k := 0 if (randf() < 0.65 or _rosto_ultimo == 1) else 1
 	if _rosto_forcado >= 0:
 		k = _rosto_forcado
 	# virando para tras com parede perto: as criaturas grandes nao cabem, vai a Coisa (feita para colar na camera)
@@ -1235,9 +1237,10 @@ func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 	# a Coisa tem textura clara; as criaturas da ia3d ja tem cor de pele escura
 	PS1.parametro(susto_rosto, "escuro", 0.5 if _rosto_ultimo == 0 else 0.6)
 	if _rosto_ultimo != 0:
-		PS1.parametro(susto_rosto, "emissao", 0.5)
-		PS1.parametro(susto_rosto, "contraste", 1.35)
-		PS1.parametro(susto_rosto, "cor", Color(1.0, 0.97, 0.95))
+		# as da ia3d tem defeito de forma: de perto, quase silhueta. So o contorno e o rosto pegam luz.
+		PS1.parametro(susto_rosto, "emissao", 0.0)
+		PS1.parametro(susto_rosto, "contraste", 1.5)
+		PS1.parametro(susto_rosto, "cor", Color(0.42, 0.4, 0.4))
 	PS1.parametro(susto_rosto, "borda_cor", Vector3(0.38, 0.44, 0.42))
 	PS1.parametro(susto_rosto, "tremor", 0.03)
 	var luz := OmniLight3D.new()
@@ -1311,6 +1314,9 @@ func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 		await get_tree().process_frame
 	if _susto_congela > 0.0:
 		print("TOUR ", jeito)
+		if OS.get_environment("CASO73_SHOT") != "":
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/susto_%d_%d.png" % [OS.get_environment("CASO73_SHOT"), _rosto_ultimo, jeito])
 		await espera(_susto_congela)
 	susto_rosto.visible = false
 	luz.queue_free()
@@ -1770,15 +1776,32 @@ func ato2() -> void:
 	await fala("", "A luz voltou. Pelo menos a luz.")
 
 	# 5. volta para dentro: pedras e pratos
-	rafa.position = Vector3(2.2, 0, 2.9)
+	# o Rafa nao e mais o Rafa (1): parado de cara pra parede, sem responder
+	rafa.position = Vector3(3.7, 0, 4.12)
 	rafa.rotation_degrees = Vector3.ZERO
+	anim(rafa, "idle")
+	npc_virar_para(rafa, Vector3(3.7, 0, 6.0), 0.05)
 	await esperar_chegar(Vector3(3.1, 0, 3.1), 1.4, "Volte para a sala")
 	_amb_dentro(true)
 	jog.controle = false
 	diretor_ativo = false
-	npc_virar_para(rafa, jog.position, 0.3)
-	await jog.virar_para(rafa.position + Vector3(0, 1.4, 0), 0.6)
+	await jog.virar_para(rafa.position + Vector3(0, 1.4, 0), 0.8)
+	_vacuo(6.0)
+	await espera(1.6)
+	await fala("VOCÊ", "Rafa?")
+	await espera(2.2)
+	await fala("VOCÊ", "...Rafa.")
+	await espera(1.4)
+	npc_virar_para(rafa, jog.position, 0.12)
+	await espera(0.5)
+	await fala("RAFA", "Que foi?")
 	await fala("RAFA", "Conseguiu? Valeu, mano. Valeu mesmo.")
+	# (2): ele sabe o que voce viu sozinho
+	await fala("RAFA", "A Dona Zuleica falou com você, né?")
+	await espera(0.8)
+	await fala("VOCÊ", "...Como você sabe disso?")
+	await espera(1.0)
+	await fala("RAFA", "Sei lá. Chutei.")
 	som3d("pedra", Vector3(3.0, 3.0, 2.0), 2)
 	await espera(1.2)
 	som3d("pedra", Vector3(1.5, 3.0, 3.0), 2)
@@ -1824,6 +1847,13 @@ func ato2() -> void:
 	await fala("RAFA", "Mano... olha meu braço.")
 	await fala("", "Três riscos finos no braço dele. Paralelos. Como de unha.")
 	await fala("RAFA", "Eu não senti nada. Eu juro que não senti nada.")
+	# (3): repete, palavra por palavra, como se fosse a primeira vez
+	await espera(1.8)
+	await fala("RAFA", "...Esquece. Bora num truco. Quem perder lava a louça.")
+	await espera(1.2)
+	await fala("VOCÊ", "Rafa. Teu braço tá sangrando.")
+	await espera(0.8)
+	await fala("RAFA", "...Hã? Eu falei alguma coisa?")
 
 	# 8. a TV liga sozinha: fita 3
 	casa.tv_ligada = true
@@ -3669,7 +3699,8 @@ func _teste_modelos() -> void:
 			ms[j].visible = j == k
 		for i in n_lados:
 			var d: Vector3 = lados[i]
-			jog.position = centro + d * 1.6 + Vector3(0, -1.05, 0)
+			var dist := float(OS.get_environment("CASO73_DIST")) if OS.get_environment("CASO73_DIST") != "" else 1.6
+			jog.position = centro + d * dist + Vector3(0, -0.15 if dist < 1.0 else -1.05, 0)
 			jog.cabeca.rotation = Vector3(-0.05, atan2(d.x, d.z), 0)
 			print("TOUR ", k * 4 + i)
 			await espera(1.2)

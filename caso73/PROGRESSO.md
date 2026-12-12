@@ -296,3 +296,9 @@ O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parec
 - FPS limitado a 60 (bateria e aquecimento no celular).
 - "Preso na mesinha" era só o robô de teste (rota dele cortava a mesa); corrigido o ponto de chegada do sofá. Ato 1 e final: 0 erros, 0 travadas.
 - Teste novo `--teste-pausa` (foto do menu de pausa).
+
+## Rodada 20 — "o Rafa não é o Rafa" + cara dos sustos
+- Ato 2, três momentos novos de estranheza do Rafa: (1) quando você volta do quintal ele está parado de cara pra parede, não responde, e se vira normal: "Que foi?"; (2) ele sabe da Dona Zuleica, que só você ouviu ("Sei lá. Chutei."); (3) depois da cortina, repete palavra por palavra a fala do começo da noite ("Bora num truco...") e não lembra de ter falado.
+- Sustos colados na tela: só a Coisa (65%) e o alto de boca. Saíram o "sorriso" (parecia um homem comum de camisa), o esqueleto e a rastejante (viravam borrão de perto) — continuam só como vultos de longe. As da ia3d agora aparecem quase em silhueta (sem brilho que expunha os defeitos).
+- Teste `--teste-sustos` agora salva a foto de cada susto (CASO73_ROSTOS=n).
+- teste-ato2-auto: 0 erros, 0 travadas até o susto final do ato.
