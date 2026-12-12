@@ -1202,6 +1202,9 @@ func _segundo_andar() -> void:
 		colisor(Vector3(3.15, Y2 + 0.45, 2.6), Vector3(0.6, 0.9, 0.6))
 	else:
 		caixa(Vector3(2.85, Y2, 2.3), Vector3(3.45, Y2 + 0.9, 2.9), mad)
+	# quarto trancado: uma cama de solteiro arrumada, de crianca (so se ve pela fresta)
+	if objeto_ia("cama_solteiro", 0.75, Vector3(7.7, Y2, 3.45), 90):
+		colisor(Vector3(7.7, Y2 + 0.3, 3.45), Vector3(1.9, 0.6, 1.0))
 	# corredor: comoda com retrato no fim, perto do alcapao
 	if not objeto_ia("comoda", 0.9, Vector3(8.6, Y2, 1.0), -90):
 		caixa(Vector3(8.3, Y2, 0.6), Vector3(8.9, Y2 + 0.9, 1.4), mad)

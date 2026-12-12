@@ -223,6 +223,7 @@ func _iniciar() -> void:
 				[Vector3(1.6, y2, 1.4), Vector3(1.2, y2 + 0.9, 4.0)],    # porta do quarto dos pais
 				[Vector3(2.6, y2, 2.4), Vector3(0.5, y2 + 0.9, 3.6)],    # quarto dos pais
 				[Vector3(7.4, y2, 2.0), Vector3(7.4, y2 + 2.6, 1.0)],    # alcapao do sotao
+				[Vector3(6.3, y2, 1.0), Vector3(7.4, y2 + 0.4, 3.4)],   # pela fresta do quarto trancado
 				[Vector3(6.0, 0, 13.0), Vector3(7.3, 4.3, 4.5)],         # fachada vista da rua (vulto na janela)
 			]
 			# o relance do pe da escada (evento do diretor)
@@ -239,10 +240,11 @@ func _iniciar() -> void:
 				await _evento(ev)
 				print("EVENTO ", ev, " ok")
 			print("ZONA cima=", _zona(Vector3(5, casa.Y2, 1)), " sala=", _zona(Vector3(2, 0, 2)))
+			casa.porta_trancado.rotation_degrees.y = -34.0
 			for i in vistas.size():
 				casa.vulto_corredor2.visible = i == 2
-				casa.vulto_janela.visible = i == 6
-				_amb_dentro(i != 6)
+				casa.vulto_janela.visible = i == 7
+				_amb_dentro(i != 7)
 				jog.position = vistas[i][0]
 				await get_tree().physics_frame
 				await jog.virar_para(vistas[i][1], 0.05)
@@ -1935,6 +1937,8 @@ func acender(c: String) -> void:
 	som3d("lampada", l.global_position, -8)
 	l.light_energy = _ENERGIA_COMODO[c]
 	print("LUZ ", c, " ", _acesas(), "/", COMODOS.size())
+	if c == "cima" and absf(casa.porta_trancado.rotation_degrees.y) < 5.0:
+		_trancado_abre()
 	if caca_ativa and coisa_caca.visible and _zona(coisa_caca.global_position) == c:
 		_coisa_foge()
 
@@ -3242,6 +3246,15 @@ func _relance_corredor() -> void:
 		await get_tree().process_frame
 	v.visible = false
 	v.position = pos_antes
+
+
+## Acendeu a luz de cima: a porta que vivia trancada abre uma fresta sozinha, devagar.
+func _trancado_abre() -> void:
+	await espera(2.5)
+	som3d("rangido", casa.porta_trancado.global_position + Vector3(0.4, 1.0, 0), 2)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(casa.porta_trancado, "rotation_degrees:y", -34.0, 3.5)
+	casa.interagiveis["porta_trancado"].set_meta("ativo", false)
 
 
 ## Na rua, de costas para a casa: na janela de cima tem alguem olhando. Um rangido chama.
