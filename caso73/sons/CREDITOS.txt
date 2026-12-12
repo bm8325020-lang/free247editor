@@ -8,3 +8,4 @@ rosnado_coisa.wav "silent beast growls" (3 rosnados, mais graves e com pausas en
                   https://opengameart.org/content/silent-beast-growls4
 
 Os demais sons foram sintetizados pelos scripts em ferramentas/.
+relogio.wav — tique-taque gerado por código neste projeto (sem material de terceiros).

@@ -336,3 +336,10 @@ Antes de acender as luzes, no Ato 3, agora tem uma noite de verdade (scripts/noi
 - Bons: cadeira de madeira, cadeira de rodas, bicicleta, carrinho de bebê, cavalo de balanço, espelho de pé, fantasma, lampião, mala, relógio de pêndulo, baú, ventilador.
 - Quebrados: berço e caixote (ripas finas viram estilhaço), máquina de escrever (bolha), vitrola (tampa em caco), manequim (saiu duplicado). A boneca ficou mole de forma, mas com textura e no escuro funciona.
 - Ficam em ia3d/biblioteca/ só a forma bruta e a imagem (refaz o modelo na CPU em segundos).
+
+## Rodada 24 — a casa mais viva
+- Relógio de pêndulo no salão (ia3d) com tique-taque o jogo todo (som gerado por código). Durante a caçada ele **para** quando a Coisa está a menos de 7 m: silêncio do relógio = ela está perto.
+- Cadeira de rodas no quarto de hóspedes: na noite, anda na sua direção quando você não olha.
+- Carrinho de bebê no quintal, meio escondido atrás do lençol; na noite muda de lugar quando você não olha.
+- Dica do cadeado: com 2 fusíveis, o cadeado fechado e a página do código não lida, depois de ~75 s o personagem lembra do diário.
+- Testes: noite completa 0 erros; relógio parando confirmado no teste da IA.

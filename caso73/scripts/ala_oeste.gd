@@ -131,10 +131,24 @@ static func _terreo(c: Node3D) -> void:
 		c.colisor(Vector3(-0.5, 0.45, 3.9), Vector3(0.6, 0.9, 0.7))
 	if c.objeto_ia("abajur", 1.6, Vector3(-7.5, 0, 0.55), 45):
 		c.colisor(Vector3(-7.5, 0.8, 0.55), Vector3(0.35, 1.6, 0.35))
-	# relogio de pe, parado, no canto
-	var rel := PS1.mat("madeira", 0.5, Color(0.32, 0.22, 0.15))
-	c.caixa(Vector3(-0.55, 0, 1.55), Vector3(-0.15, 2.0, 1.95), rel)
-	c.caixa(Vector3(-0.58, 1.45, 1.6), Vector3(-0.55, 1.8, 1.9), PS1.liso(Color(0.88, 0.85, 0.75)), false)
+	# relogio de pendulo no canto (ia3d). Ele faz tique-taque, e PARA quando a Coisa chega perto.
+	if ResourceLoader.exists("res://modelos/relogio_pendulo.glb"):
+		var rel_m := PS1.modelo("res://modelos/relogio_pendulo.glb", 1.95)
+		rel_m.position = Vector3(-0.38, 0, 1.75)
+		rel_m.rotation_degrees.y = 180
+		c.add_child(rel_m)
+		c.set_meta("relogio", rel_m)
+	else:
+		var rel := PS1.mat("madeira", 0.5, Color(0.32, 0.22, 0.15))
+		c.caixa(Vector3(-0.55, 0, 1.55), Vector3(-0.15, 2.0, 1.95), rel, false)
+	c.colisor(Vector3(-0.35, 1.0, 1.75), Vector3(0.45, 2.0, 0.45))
+	# cadeira de rodas velha no quarto de hospedes (ela anda quando ninguem olha)
+	if ResourceLoader.exists("res://modelos/cadeira_rodas.glb"):
+		var cr := PS1.modelo("res://modelos/cadeira_rodas.glb", 1.0)
+		cr.position = Vector3(-5.6, 0, -2.2)
+		cr.rotation_degrees.y = 200
+		c.add_child(cr)
+		c.set_meta("cadeira_rodas", cr)
 	# o vulto que a passagem da sala deixa ver no fim do salao (escondido; o diretor mostra)
 	c.vulto_salao = c.modelo("vulto_salao", "res://modelos/criatura_boca.glb", 2.1, Vector3(-6.9, 0, 0.6), 90)
 	c.vulto_salao.visible = false

@@ -530,6 +530,13 @@ func _iniciar() -> void:
 			await espera(0.6)
 			await RenderingServer.frame_post_draw
 			get_tree().root.get_texture().get_image().save_png("%s/n9_desenhos.png" % pasta)
+			for vv in [["relogio", Vector3(-2.6, 0, 2.6), Vector3(-0.4, 1.2, 1.75)], ["cadeira_rodas", Vector3(-3.2, 0, -1.0), Vector3(-5.6, 0.5, -2.2)], ["carrinho", Vector3(7.2, 0, -2.0), noite.carrinho.global_position + Vector3(0, 0.5, 0)]]:
+				jog.position = vv[1]
+				await get_tree().physics_frame
+				await jog.virar_para(vv[2], 0.05)
+				await espera(0.6)
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_png("%s/n12_%s.png" % [pasta, vv[0]])
 			jog.position = Vector3(8.6, casa.Y2, 2.3)
 			await get_tree().physics_frame
 			await jog.virar_para(Vector3(5.9, casa.Y2 + 0.3, 4.0), 0.05)

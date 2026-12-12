@@ -73,12 +73,51 @@ var _prox_voz := 70.0
 var vozes_feitas := 0
 var boneca: Node3D
 var _energia_lanterna := 3.0
+var pagina_codigo_lida := false
+var _dica_t := 0.0
+var _dica_feita := false
+var _relogio: AudioStreamPlayer3D
+var carrinho: Node3D
 var _pisca := 0.0
 
 
 func _init(main: Node) -> void:
 	m = main
 	casa = main.casa
+
+
+func _ready() -> void:
+	# o relogio do salao: tique-taque o jogo todo (no 3D, ouve-se de longe)
+	if casa.has_meta("relogio"):
+		_relogio = AudioStreamPlayer3D.new()
+		_relogio.stream = load("res://sons/relogio.wav")
+		_relogio.bus = "Amb"
+		_relogio.volume_db = -6.0
+		_relogio.max_distance = 16.0
+		_relogio.unit_size = 3.0
+		casa.add_child(_relogio)
+		_relogio.global_position = (casa.get_meta("relogio") as Node3D).global_position + Vector3(0, 1.4, 0)
+		_relogio.finished.connect(_relogio.play)
+		_relogio.play()
+	# o carrinho de bebe, no fundo do quintal
+	if ResourceLoader.exists("res://modelos/carrinho_bebe.glb"):
+		carrinho = PS1.modelo("res://modelos/carrinho_bebe.glb", 1.0)
+		carrinho.position = Vector3(6.1, 0, -4.7)
+		carrinho.rotation_degrees.y = 160
+		casa.add_child(carrinho)
+
+
+## O relogio para quando a Coisa esta a menos de 7 m dele (e volta quando ela se afasta).
+func _relogio_tick() -> void:
+	if _relogio == null:
+		return
+	var perto: bool = m.caca_ativa and m.coisa_caca != null and m.coisa_caca.visible \
+		and m.coisa_caca.global_position.distance_to(_relogio.global_position) < 7.0
+	if perto and _relogio.stream_paused == false:
+		_relogio.stream_paused = true
+		print("RELOGIO parou")
+	elif not perto and _relogio.stream_paused:
+		_relogio.stream_paused = false
 
 
 ## Teste: o ponto esta livre (nada solido onde o item fica e onde o jogador pisa)?
@@ -312,6 +351,8 @@ func _ler_pagina(k: int) -> void:
 	m.jog.controle = false
 	m.hud.controles_visiveis = false
 	paginas_lidas += 1
+	if k == 3:
+		pagina_codigo_lida = true
 	m.som("clique", -8)
 	var txt: String = DIARIO[k].replace("{c}", " · ".join(Array(codigo.reverse().split(""))))
 	print("NOITE pagina ", k)
@@ -515,9 +556,17 @@ func punir() -> String:
 # ---------------------------------------------------------------- a casa muda / a voz
 
 func tick(dt: float) -> void:
+	_relogio_tick()
 	if not ativa:
 		return
 	_lanterna_tick(dt)
+	# dica: ja tem 2 fusiveis, o cadeado fechado e nao leu a pagina do codigo
+	if not _dica_feita and not cadeado_aberto and not pagina_codigo_lida and fusiveis_comigo + fusiveis_postos >= 2 \
+			and not m.lendo and m.jog.controle:
+		_dica_t += dt
+		if _dica_t > 75.0:
+			_dica_feita = true
+			m.fala("VOCÊ", "O cadeado... A menina escrevia tudo naquele diário. O número deve estar numa das páginas.")
 	if m.lendo or m.escondido or not m.jog.controle:
 		return
 	_prox_muda -= dt
@@ -547,6 +596,26 @@ func _casa_muda() -> void:
 			var d: Vector3 = m.jog.global_position - p
 			boneca.rotation.y = atan2(d.x, d.z)
 			print("NOITE boneca -> ", p)
+			return
+	# a cadeira de rodas anda um pouco na direcao de voce; o carrinho muda de lugar
+	var cr: Node3D = casa.get_meta("cadeira_rodas") if casa.has_meta("cadeira_rodas") else null
+	if cr != null and randf() < 0.35 and not m.jog.vendo(cr.global_position + Vector3(0, 0.5, 0), 55.0, false):
+		var para: Vector3 = m.jog.global_position - cr.global_position
+		para.y = 0
+		if para.length() > 1.5 and para.length() < 10.0 and m.jog.global_position.y < 1.0:
+			cr.global_position += para.normalized() * 0.7
+			cr.rotation.y = atan2(para.x, para.z) + PI * 0.5
+			m.som3d("cadeira", cr.global_position + Vector3(0, 0.5, 0), -6)
+			print("NOITE cadeira de rodas andou")
+			return
+	if carrinho != null and randf() < 0.3 and not m.jog.vendo(carrinho.global_position + Vector3(0, 0.5, 0), 55.0, false):
+		var ops: Array = _livres.filter(func(k: String) -> bool:
+			var p: Vector3 = PONTOS[k]
+			return p.y < 0.5 and not m.jog.vendo(p + Vector3(0, 0.5, 0), 55.0, false) and ponto_livre(p + Vector3(0, 0.2, 0)))
+		if not ops.is_empty():
+			carrinho.global_position = PONTOS[ops.pick_random()]
+			carrinho.rotation.y = randf() * TAU
+			print("NOITE carrinho mudou")
 			return
 	for porta in portas:
 		var pn: Node3D = porta
