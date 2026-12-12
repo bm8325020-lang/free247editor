@@ -257,6 +257,55 @@ func _iniciar() -> void:
 					await RenderingServer.frame_post_draw
 					get_viewport().get_texture().get_image().save_png("%s/v%02d.png" % [pasta, i])
 				await espera(0.5)
+		"teste-vistoria":
+			# vistoria visual: tudo aceso, portas abertas, uma foto por canto da casa
+			hud.preto(0.0)
+			hud.controles_visiveis = false
+			jog.controle = false
+			_amb_dentro(true)
+			luz_geral(true)
+			jog.lanterna.visible = true
+			jog.lanterna.light_energy = 2.0
+			for d in [casa.porta_corredor, casa.porta_banheiro, casa.porta_quarto]:
+				d.rotation_degrees.y = 160
+			var Y: float = casa.Y2
+			var vv := [
+				[Vector3(1.7, 0, 9.0), Vector3(3.0, 2.5, 3.0)],         # 00 fachada
+				[Vector3(-6.0, 0, 8.5), Vector3(-6.0, 2.5, 3.0)],       # 01 fachada ala oeste
+				[Vector3(4.2, 0, 4.0), Vector3(1.0, 1.0, 1.0)],         # 02 sala
+				[Vector3(1.2, 0, 3.8), Vector3(4.5, 1.0, 1.0)],         # 03 sala, outro lado
+				[Vector3(2.0, 0, 1.4), Vector3(3.5, 1.5, 0.3)],         # 04 escada de baixo
+				[Vector3(5.6, 0, 3.8), Vector3(7.5, 1.0, 0.5)],         # 05 cozinha
+				[Vector3(7.5, 0, 0.6), Vector3(5.2, 1.0, 3.8)],         # 06 cozinha, mesa
+				[Vector3(4.2, 0, 1.0), Vector3(4.2, 1.2, -3.5)],        # 07 corredor
+				[Vector3(3.6, 0, -1.0), Vector3(1.0, 0.8, -2.5)],       # 08 quarto do Rafa
+				[Vector3(3.0, 0, -4.0), Vector3(1.0, 1.0, -5.0)],       # 09 banheiro
+				[Vector3(5.0, 0, -1.2), Vector3(7.5, 0.8, -3.5)],       # 10 quarto dos pais
+				[Vector3(-0.8, 0, 3.8), Vector3(-6.5, 1.0, 1.0)],       # 11 salao
+				[Vector3(-7.0, 0, 0.8), Vector3(-1.0, 1.3, 3.5)],       # 12 salao, outro lado
+				[Vector3(-8.6, 0, 3.8), Vector3(-12.5, 1.0, 1.0)],      # 13 biblioteca
+				[Vector3(-12.5, 0, 0.6), Vector3(-8.5, 1.0, 3.8)],      # 14 biblioteca, outro lado
+				[Vector3(-1.0, 0, -0.8), Vector3(-6.0, 0.8, -5.0)],     # 15 hospedes
+				[Vector3(-7.0, 0, -5.0), Vector3(-1.0, 0.8, -1.0)],     # 16 hospedes, outro lado
+				[Vector3(1.0, Y, 0.7), Vector3(8.0, Y + 1.0, 0.7)],     # 17 em cima, leste
+				[Vector3(-0.5, Y, 0.7), Vector3(-12.5, Y + 1.0, 0.7)],  # 18 corredor de cima, oeste
+				[Vector3(-1.0, Y, 1.8), Vector3(-6.5, Y + 0.6, 3.8)],   # 19 suite
+				[Vector3(-8.0, Y, 1.8), Vector3(-12.5, Y + 0.6, 3.8)],  # 20 quarto de crianca
+				[Vector3(3.0, 0, -6.5), Vector3(-10.0, 1.0, -6.5)],     # 21 quintal dos fundos
+				[Vector3(8.5, 0, 12.5), Vector3(14.0, 1.4, 6.0)],       # 22 casa da vizinha
+				[Vector3(12.6, 0, 1.6), Vector3(9.4, 1.4, 2.0)],        # 23 sala da vizinha
+			]
+			var pasta_v := OS.get_environment("CASO73_SHOT")
+			for i in vv.size():
+				jog.position = vv[i][0]
+				await get_tree().physics_frame
+				await jog.virar_para(vv[i][1], 0.05)
+				await espera(0.8)
+				print("VISTORIA ", i)
+				if pasta_v != "":
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png("%s/v%02d.png" % [pasta_v, i])
+			get_tree().quit()
 		"teste-sobrado-tour":
 			hud.preto(0.0)
 			jog.controle = false
@@ -864,11 +913,12 @@ func abertura() -> int:
 	await espera(0.5)
 	volume(musica, -14.0, 3.0)
 	var salvo := ato_salvo()
-	var opcoes := ["JOGAR SOZINHO"]
+	# modo historia corrido: sem escolha de ato. "CONTINUAR" volta ao ultimo ponto salvo.
+	var opcoes := ["MODO HISTÓRIA"]
 	var atos := [0]
-	for n in range(1, salvo + 1):
-		opcoes.append("CONTINUAR DO ATO %d" % n)
-		atos.append(n)
+	if salvo > 0:
+		opcoes.insert(0, "CONTINUAR")
+		atos.insert(0, salvo)
 	var i: int = await hud.escolher("CASO 73", opcoes, "JOGAR COM AMIGOS (em breve)", _teste.ends_with("auto"))
 	volume(musica, -60.0, 2.0)
 	await espera(1.0)
@@ -1307,7 +1357,7 @@ func ato1() -> void:
 	entregador.visible = false
 	casa.luz_varanda.light_energy = 0.7
 	casa.porta_quarto.rotation_degrees.y = 160.0     # porta do quarto do Rafa entreaberta
-	await hud.cartao("ATO 1", "CASA VELHA FAZ BARULHO  —  20:51", 2.0)
+	await hud.cartao("20:51", "", 2.0)
 	jog.position = Vector3(2.9, 0, 3.3)
 	jog.definir_direcao(130, -14)
 	rafa.visible = true
@@ -1641,7 +1691,7 @@ func ato2() -> void:
 	await hud.fade(1.0, 1.2)
 	_estado_pos_ato1()
 	casa.porta_quarto.rotation_degrees.y = 245.0    # escancarada, encostada na parede
-	await hud.cartao("ATO 2", "A LUZ CAIU  —  22:14", 2.0)
+	await hud.cartao("22:14", "", 2.0)
 	jog.position = Vector3(2.4, 0, -1.3)
 	rafa.visible = true
 	rafa.position = Vector3(1.3, 0, -1.9)
@@ -2280,7 +2330,7 @@ func ato3() -> void:
 		_luz_comodo(c).light_energy = 0.0
 	volume(musica, -60.0, 0.5)
 	volume(tensao, -60.0, 0.5)
-	await hud.cartao("ATO 3", "O FORRO  —  01:37", 2.0)
+	await hud.cartao("01:37", "", 2.0)
 	rafa.visible = false
 	if _veio_da_vizinha:
 		jog.position = Vector3(1.6, 0, 3.0)
@@ -3612,7 +3662,12 @@ func _teste_modelos() -> void:
 			jog.position = centro + d * 1.6 + Vector3(0, -1.05, 0)
 			jog.cabeca.rotation = Vector3(-0.05, atan2(d.x, d.z), 0)
 			print("TOUR ", k * 4 + i)
-			await espera(2.0)
+			await espera(1.2)
+			if OS.get_environment("CASO73_SHOT") != "":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [OS.get_environment("CASO73_SHOT"), nomes[k], i])
+			await espera(0.3)
+	get_tree().quit()
 
 
 ## Passeio de camera para conferir o visual (usado nos testes automaticos).

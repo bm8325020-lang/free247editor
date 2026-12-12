@@ -282,3 +282,10 @@ O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parec
 - Evento do diretor "vulto_salao": vulto parado no fundo do salão, some se você olha.
 - Por que o jogo do Jazzghost assusta (estudo): longo tempo de amizade antes do terror (truco já replicado), silêncio quase total com grave baixo, o amigo "deixa de ser ele", sustos pequenos e sutis (rosto na escada, escrita na janela). Aplicado agora: `_vacuo()` — antes dos sustos visuais o som ambiente cai a quase nada por ~2 s e só então o susto cai.
 - Testes: teste-ato3-auto 0 erros, sem PRESO; teste-auto 0 erros. Ainda falta playtest humano.
+
+## Rodada 18 — jogo corrido + vistoria visual
+- Sem atos: menu agora é "MODO HISTÓRIA" (e "CONTINUAR", que volta ao último ponto salvo). Os cartões "ATO 1/2/3" viraram só o horário (20:51, 22:14, 01:37).
+- Teste novo `--teste-vistoria` (com CASO73_SHOT=pasta): 24 fotos da casa inteira com tudo aceso.
+- Corrigido: abajur atravessado na passagem sala→corredor (foi para o lado da TV); livros da biblioteca com textura e cor desbotada; cama de casal e cômoda da IA (quebradas) trocadas por versões montadas no código.
+- Em aberto: jogador nasce dentro da mesinha no início do Ato 1; trava breve no topo da escada (robô de teste); biblioteca muito escura (decidir no playtest).
+- Nota honesta da IA 3D: Tripo 8/10, nossa 5/10 (boa em móvel velho; quebra em formas finas, camas e personagens).

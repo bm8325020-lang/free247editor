@@ -21,7 +21,9 @@ static func _estante(c: Node3D, x: float, z0: float, z1: float, lado: float, bas
 	## eixo_z = true: corre ao longo de z (encostada numa parede x = const).
 	var mad := PS1.mat("madeira", 0.8, Color(0.3, 0.21, 0.15))
 	var prof := 0.32
-	var cores := [Color(0.45, 0.12, 0.1), Color(0.15, 0.25, 0.4), Color(0.2, 0.35, 0.2), Color(0.5, 0.4, 0.2), Color(0.3, 0.2, 0.3), Color(0.55, 0.5, 0.42)]
+	# lombadas velhas e desbotadas (couro, tecido), com textura: nada de bloco colorido liso
+	var cores := [Color(0.42, 0.2, 0.16), Color(0.24, 0.27, 0.32), Color(0.28, 0.32, 0.22), Color(0.5, 0.4, 0.26), Color(0.32, 0.24, 0.26), Color(0.55, 0.5, 0.42)]
+	var mats: Array = cores.map(func(k: Color) -> Material: return PS1.mat("tecido", 0.25, k))
 	if eixo_z:
 		c.caixa(Vector3(x, base, z0), Vector3(x + lado * prof, base + altura, z1), mad)
 	else:
@@ -32,12 +34,12 @@ static func _estante(c: Node3D, x: float, z0: float, z1: float, lado: float, bas
 		for i in n:
 			var p := z0 + 0.06 + i * 0.18
 			var h := 0.22 + 0.06 * float((i * 7 + fila * 3) % 4)
-			var cor: Color = cores[(i * 5 + fila * 2) % cores.size()]
+			var cor: Material = mats[(i * 5 + fila * 2) % mats.size()]
 			var a := lado * (prof + 0.005)
 			if eixo_z:
-				c.caixa(Vector3(x + lado * 0.04, y, p), Vector3(x + a + lado * 0.03, y + h, p + 0.13), PS1.liso(cor), false)
+				c.caixa(Vector3(x + lado * 0.04, y, p), Vector3(x + a + lado * 0.03, y + h, p + 0.13), cor, false)
 			else:
-				c.caixa(Vector3(p, y, x + lado * 0.04), Vector3(p + 0.13, y + h, x + a + lado * 0.03), PS1.liso(cor), false)
+				c.caixa(Vector3(p, y, x + lado * 0.04), Vector3(p + 0.13, y + h, x + a + lado * 0.03), cor, false)
 
 
 static func _grade(c: Node3D, eixo: String, fixo: float, de: float, ate: float, y0: float, y1: float, fora: float) -> void:

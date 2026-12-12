@@ -117,6 +117,44 @@ func construir() -> void:
 
 # ---------------------------------------------------------------- utilidades
 
+func _cama_casal(p: Vector3, rot_y: float, pai: Node3D) -> void:
+	## 1,6 x 2,0 m, comprida em z (como os colisores). Cabeceira atras (-z) com rot 0/90, na frente com 180/-90.
+	var mad := PS1.mat("madeira", 0.6, Color(0.45, 0.3, 0.2))
+	var lencol := PS1.mat("tecido", 0.5, Color(0.85, 0.82, 0.74))
+	var colcha := PS1.mat("tecido", 0.4, Color(0.55, 0.35, 0.3))
+	var s := -1.0 if (rot_y > 135.0 or rot_y < -45.0) else 1.0     # +1: cabeceira em -z
+	var cab := p.z - s * 1.0
+	caixa(Vector3(p.x - 0.8, p.y, p.z - 1.0), Vector3(p.x + 0.8, p.y + 0.3, p.z + 1.0), mad, false, pai)
+	caixa(Vector3(p.x - 0.76, p.y + 0.3, p.z - 0.96), Vector3(p.x + 0.76, p.y + 0.5, p.z + 0.96), lencol, false, pai)
+	# colcha cobrindo dois tercos, caindo um pouco nos lados
+	caixa(Vector3(p.x - 0.79, p.y + 0.32, cab + s * 0.55), Vector3(p.x + 0.79, p.y + 0.52, p.z + s * 1.0), colcha, false, pai)
+	# travesseiros
+	for dx in [-0.38, 0.38]:
+		caixa(Vector3(p.x + dx - 0.3, p.y + 0.5, cab + s * 0.1), Vector3(p.x + dx + 0.3, p.y + 0.62, cab + s * 0.45), lencol, false, pai)
+	# cabeceira alta e pe baixo
+	caixa(Vector3(p.x - 0.85, p.y, cab - s * 0.06), Vector3(p.x + 0.85, p.y + 1.1, cab), mad, false, pai)
+	caixa(Vector3(p.x - 0.85, p.y, p.z + s * 1.0), Vector3(p.x + 0.85, p.y + 0.6, p.z + s * 1.06), mad, false, pai)
+
+
+func _comoda(p: Vector3, altura: float, rot_y: float, pai: Node3D) -> void:
+	## comoda de 3 gavetas. A frente segue a regra dos modelos: 0 = +z, 90 = +x, -90 = -x, 180 = -z.
+	var mad := PS1.mat("madeira", 0.5, Color(0.42, 0.28, 0.18))
+	var gav := PS1.mat("madeira", 0.4, Color(0.5, 0.34, 0.22))
+	var puxador := PS1.liso(Color(0.75, 0.65, 0.4))
+	var r := deg_to_rad(rot_y)
+	var f := Vector3(sin(r), 0, cos(r)).round()                    # para onde a frente aponta
+	var lado := Vector3(f.z, 0, -f.x).abs()
+	var meia := lado * 0.4 + f.abs() * 0.22
+	caixa(p - meia, p + meia + Vector3(0, altura, 0), mad, false, pai)
+	for i in 3:
+		var y0 := p.y + 0.08 + i * (altura - 0.12) / 3.0
+		var y1 := y0 + (altura - 0.12) / 3.0 - 0.04
+		var c := p + f * 0.225
+		caixa(c - lado * 0.36 + Vector3(0, y0 - p.y, 0), c + lado * 0.36 + f * 0.02 + Vector3(0, y1 - p.y, 0), gav, false, pai)
+		var m := c + f * 0.03 + Vector3(0, (y0 + y1) * 0.5 - p.y, 0)
+		caixa(m - lado * 0.08 - Vector3(0, 0.015, 0), m + lado * 0.08 + f * 0.02 + Vector3(0, 0.015, 0), puxador, false, pai)
+
+
 func caixa(a: Vector3, b: Vector3, m: Material, colisao := true, pai: Node3D = self) -> MeshInstance3D:
 	var minimo := Vector3(min(a.x, b.x), min(a.y, b.y), min(a.z, b.z))
 	var maximo := Vector3(max(a.x, b.x), max(a.y, b.y), max(a.z, b.z))
@@ -205,6 +243,14 @@ func modelo(nome: String, caminho: String, altura: float, pos: Vector3, rot_y_gr
 ## Objeto gerado pela nossa IA 3D (caso73/modelos/<nome>.glb), se existir.
 ## Devolve false se o arquivo nao existe (ai quem chamou monta a versao de caixas).
 func objeto_ia(nome: String, altura: float, pos: Vector3, rot_y: float = 0.0, pai: Node3D = self) -> bool:
+	# a cama de casal e a comoda da IA sairam quebradas (colchao derretido, gaveta solta):
+	# montadas aqui, limpas. Quem chama continua pondo o colisor.
+	if nome == "cama_casal":
+		_cama_casal(pos, rot_y, pai)
+		return true
+	if nome == "comoda":
+		_comoda(pos, altura, rot_y, pai)
+		return true
 	var cam := "res://modelos/%s.glb" % nome
 	if not ResourceLoader.exists(cam):
 		return false
@@ -1457,8 +1503,8 @@ func _moveis() -> void:
 	modelo("telefone", "res://modelos/telefone.glb", 0.14, Vector3(0.4, 0.7, 3.95), 90)
 	interagivel("telefone", "USAR TELEFONE", Vector3(0.4, 0.8, 3.95), Vector3(0.5, 0.4, 0.6))
 	# abajur de pe no canto (ia3d; se faltar, caixas)
-	if objeto_ia("abajur", 1.6, Vector3(4.5, 0, 0.5), 45):
-		colisor(Vector3(4.5, 0.8, 0.5), Vector3(0.35, 1.6, 0.35))
+	if objeto_ia("abajur", 1.6, Vector3(4.7, 0, 3.05), 45):
+		colisor(Vector3(4.7, 0.8, 3.05), Vector3(0.3, 1.6, 0.3))
 	else:
 		var aj := PS1.liso(Color(0.25, 0.2, 0.15))
 		caixa(Vector3(4.45, 0, 0.45), Vector3(4.5, 1.5, 0.5), aj, false)
@@ -1469,7 +1515,7 @@ func _moveis() -> void:
 	abajur_luz.light_color = Color(1.0, 0.7, 0.4)
 	abajur_luz.light_energy = 0.0
 	abajur_luz.omni_range = 2.6
-	abajur_luz.position = Vector3(4.5, 1.45, 0.5)
+	abajur_luz.position = Vector3(4.7, 1.45, 3.05)
 	add_child(abajur_luz)
 	interagivel("sofa", "SENTAR", Vector3(0.75, 0.6, 2.2), Vector3(0.7, 0.5, 1.7))
 	rasgo_sofa = Node3D.new()
