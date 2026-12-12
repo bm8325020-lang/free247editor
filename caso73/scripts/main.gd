@@ -3202,7 +3202,35 @@ func _sortear_evento() -> String:
 	return "" if op.is_empty() else op.pick_random()
 
 
+# Estudo do Jazzghost: o susto bom vem depois do SILENCIO. O som ambiente some por uns
+# segundos (so um grave baixo fica) e o susto cai no vazio.
+const _VISUAIS := ["relance_corredor", "relance_escada", "espia", "vulto_salao"]
+var _vacuo_ativo := false
+
+
+func _vacuo(dur: float) -> void:
+	if _vacuo_ativo:
+		return
+	_vacuo_ativo = true
+	var idx: Array = []
+	for n in ["Amb", "Musica", "Sfx"]:
+		idx.append(AudioServer.get_bus_index(n))
+	var antes: Array = idx.map(func(i: int) -> float: return AudioServer.get_bus_volume_db(i))
+	var t := create_tween().set_parallel(true)
+	for k in idx.size():
+		t.tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(idx[k], v), antes[k], -38.0, 0.8)
+	await espera(dur)
+	_vacuo_ativo = false
+	# volta rapido depois do susto (o proprio susto toca no bus Susto/Sfx)
+	var t2 := create_tween().set_parallel(true)
+	for k in idx.size():
+		t2.tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(idx[k], v), -38.0, antes[k], 1.5)
+
+
 func _evento(ev: String) -> void:
+	if ev in _VISUAIS and jog.controle:
+		_vacuo(2.6)
+		await espera(2.2)
 	var atras: Vector3 = jog.global_position + jog.cabeca.global_transform.basis.z * 1.5 + Vector3(0, 1.3, 0)
 	var lado: Vector3 = jog.cabeca.global_transform.basis.x * (0.5 if randf() < 0.5 else -0.5)
 	match ev:

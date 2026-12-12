@@ -276,3 +276,9 @@ O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parec
 **Testes:** o jogo inteiro (prólogo, Ato 1 e Ato 2) passou no piloto automático com todos os objetivos alcançados. As capturas foram conferidas no build web.
 
 **APK:** foi o `caso73-ato2.apk`, já substituído pelo da rodada 2.
+
+## Rodada 17 — mansão (ala oeste) + silêncio antes do susto
+- Ala oeste: salão (lustre, sofás, relógio, espelho), biblioteca, quarto de hóspedes; em cima, corredor longo, suíte e quarto de criança. Arco novo na parede oeste da sala. Luz do salão (7º interruptor).
+- Evento do diretor "vulto_salao": vulto parado no fundo do salão, some se você olha.
+- Por que o jogo do Jazzghost assusta (estudo): longo tempo de amizade antes do terror (truco já replicado), silêncio quase total com grave baixo, o amigo "deixa de ser ele", sustos pequenos e sutis (rosto na escada, escrita na janela). Aplicado agora: `_vacuo()` — antes dos sustos visuais o som ambiente cai a quase nada por ~2 s e só então o susto cai.
+- Testes: teste-ato3-auto 0 erros, sem PRESO; teste-auto 0 erros. Ainda falta playtest humano.
