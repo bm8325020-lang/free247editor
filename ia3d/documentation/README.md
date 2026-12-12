@@ -66,3 +66,23 @@ Remoção de fundo: **U²-Net** (Apache 2.0). O padrão novo do `rembg` é o BRI
 - Ainda não há textura UV, só cor por vértice. Para o visual PS1 do CASO 73 isso combina, mas não serve para close.
 - Às vezes o modelo de imagem põe coisas junto do objeto, como a mesa do abajur, e elas viram malha.
 - Não existe treino próprio: são modelos abertos rodando no nosso código e na nossa máquina.
+
+## Ferramentas que funcionam sem GPU (dez/2026)
+
+- **Normais no GLB**: `texture.exportar_glb` grava sempre as normais suaves. Antes elas não iam,
+  e por isso os modelos ficavam escuros no Godot.
+- **Clarear textura**: `texture.clarear` sobe o brilho, por gama, da textura que sai escura.
+  Não mexe no que já é claro.
+- **Forma bruta guardada**: cada modelo novo vem com `bruto.npz` (~150 mil faces, antes do conserto).
+  Com ele e o `objeto_rgba.png`, `python -m processing.reprocessar PASTA --faces 8000 --altura 1.2`
+  refaz o modelo só na CPU, em segundos. `--suavizar N` só serve para criatura: em móvel de quina
+  reta arredonda tudo e estraga (testado na geladeira).
+- **Modo CPU do Kaggle**: `python -m nuvem.rodar_gpu pedidos.json SAIDA --cpu` usa uma sessão
+  **sem GPU**, que não gasta a cota semanal de GPU. É bem mais lento.
+- **Tradutor de pedido**: dicionário e expressões ampliados ("cadeira de rodas", "relógio de
+  pêndulo", "anos 50", ...). Antes, palavras em português vazavam para o gerador de imagem.
+- **Biblioteca**: `biblioteca/pedidos.json` é o lote gerado na GPU, e os modelos prontos ficam em
+  `biblioteca/<nome>/`.
+
+Gerar um objeto NOVO, do zero, continua precisando da IA de imagem e do TripoSG. Isso não roda no
+celular. Na GPU leva minutos; na CPU do Kaggle, bem mais.

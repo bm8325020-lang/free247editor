@@ -66,9 +66,11 @@ def _imagens(pedidos, saida):
     if not pedidos:
         return
     from diffusers import AutoencoderKL, StableDiffusionXLPipeline
-    vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
+    # na CPU (modo sem GPU do Kaggle) meia precisao nao roda: float32, menos passos
+    meia = torch.float16 if DEV == "cuda" else torch.float32
+    vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=meia)
     pipe = StableDiffusionXLPipeline.from_pretrained(
-        "stabilityai/stable-diffusion-xl-base-1.0", vae=vae, torch_dtype=torch.float16,
+        "stabilityai/stable-diffusion-xl-base-1.0", vae=vae, torch_dtype=meia,
         variant="fp16", use_safetensors=True).to(DEV)
     pipe.set_progress_bar_config(disable=True)
     for p in pedidos:
@@ -80,14 +82,15 @@ def _imagens(pedidos, saida):
             alto = spec.categoria in ("criatura", "personagem") or spec.altura_m >= 1.6
             lh = (832, 1216) if alto else (1024, 1024)
             semente = int(p.get("semente", 3))
-            n = int(p.get("candidatas", 4))
+            n = int(p.get("candidatas", 4 if DEV == "cuda" else 1))
+            passos = 30 if DEV == "cuda" else 20
 
             def gera(prompt, base):
                 out = []
                 for k in range(n):
                     g = torch.Generator(DEV).manual_seed(semente * 100 + base + k)
                     im = pipe(prompt=prompt, negative_prompt=NEGATIVO, width=lh[0], height=lh[1],
-                              num_inference_steps=30, guidance_scale=6.5, generator=g).images[0]
+                              num_inference_steps=passos, guidance_scale=6.5, generator=g).images[0]
                     out.append(imagem.quadrar(im))
                 return out
 
@@ -143,7 +146,7 @@ def _formas(pedidos, saida):
             with torch.no_grad():
                 r = pipe(image=_entrada_triposg(p["_rgba"]),
                          generator=torch.Generator(DEV).manual_seed(int(p.get("semente", 3))),
-                         num_inference_steps=int(p.get("passos", 50)), guidance_scale=7.0,
+                         num_inference_steps=int(p.get("passos", 50 if DEV == "cuda" else 30)), guidance_scale=7.0,
                          use_flash_decoder=False, dense_octree_depth=8, hierarchical_octree_depth=9)
             v, f = r.samples[0]
             malha = trimesh.Trimesh(np.asarray(v, dtype=np.float32), np.ascontiguousarray(f))
@@ -152,12 +155,20 @@ def _formas(pedidos, saida):
             rot[:3, :3] = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]
             malha.apply_transform(rot)
             passo(f"{p['nome']}: forma com {len(malha.faces)} faces")
+            # guarda a forma BRUTA (antes de consertar/reduzir) em boa resolucao: com ela e o
+            # objeto_rgba.png, o processing/reprocessar.py refaz o modelo so na CPU, sem GPU
+            try:
+                b = optimization.reduzir(malha.copy(), 150000)
+                np.savez_compressed(os.path.join(pasta, "bruto.npz"), v=b.vertices.astype(np.float32),
+                                    f=b.faces.astype(np.int32))
+            except Exception:
+                traceback.print_exc()
             malha = mesh_repair.consertar(malha)
             pers = spec.categoria in ("criatura", "personagem")
             malha = optimization.reduzir(malha, int(p.get("faces") or (30000 if pers else 10000)))
             malha = texture.orientar_e_escalar(malha, spec.altura_m, -90.0)
             malha = texture.textura_frontal(malha, p["_rgba"], "+x", tam=2048 if pers else 1024)
-            malha.export(os.path.join(pasta, "modelo.glb"))
+            texture.exportar_glb(malha, os.path.join(pasta, "modelo.glb"))
             try:
                 preview.miniatura(malha, os.path.join(pasta, "miniatura.png"))
             except Exception:

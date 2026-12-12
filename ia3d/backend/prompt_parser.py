@@ -52,7 +52,27 @@ DICIONARIO = {
 }
 
 DICIONARIO.update({
-    "cozinha": "kitchen", "banheiro": "bathroom", "sala": "living room", "quarto": "bedroom",
+    "cintas": "straps", "assento": "seat", "cinta": "strap", "porcelana": "porcelain", "sentada": "sitting", "sentado": "sitting",
+    "valvulado": "vacuum tube", "pendulo": "pendulum", "escura": "dark", "escuro": "dark", "moldura": "frame",
+    "vitrola": "record player cabinet", "tampa": "lid", "aberta": "open", "aberto": "open", "fechada": "closed",
+    "fechado": "closed", "ventilador": "electric fan", "caixote": "crate", "feira": "market", "mala": "suitcase",
+    "rodas": "wheels", "palha": "wicker", "aco": "steel", "cor": "", "creme": "cream", "lampiao": "lantern",
+    "querosene": "kerosene", "cobrindo": "covering", "rosto": "face", "berco": "crib", "grades": "bars",
+    "boneca": "doll", "manequim": "mannequin", "costura": "sewing", "bicicleta": "bicycle", "pintada": "painted",
+    "pintado": "painted", "desbotada": "faded", "desbotado": "faded", "lata": "tin can", "jarra": "jug",
+    "panela": "pan", "chaleira": "kettle", "prato": "plate", "copo": "glass cup", "xicara": "cup", "pote": "jar",
+    "tapete": "rug", "cortina": "curtain", "lencol": "bedsheet", "travesseiro": "pillow", "colchao": "mattress",
+    "escada": "ladder", "corda": "rope", "corrente": "chain", "cadeado": "padlock", "chave": "key",
+    "foto": "photograph", "retrato": "portrait", "santo": "saint statue", "santa": "saint statue",
+    "terco": "rosary", "biblia": "bible", "maleta": "briefcase", "bolsa": "handbag", "sapato": "shoe",
+    "bota": "boot", "chapeu": "hat", "casaco": "coat", "ferramenta": "tool", "martelo": "hammer",
+    "serrote": "handsaw", "pa": "shovel", "enxada": "hoe", "carrinho": "cart", "brinquedo": "toy",
+    "urso": "teddy bear", "pelucia": "plush", "palhaco": "clown", "mascara": "mask", "caveira": "skull",
+    "osso": "bone", "ossos": "bones", "sangue": "blood", "garras": "claws", "unhas": "nails",
+    "magrelo": "gaunt", "torto": "twisted", "torta": "twisted", "rachado": "cracked", "rachada": "cracked",
+    "empoeirado": "dusty", "empoeirada": "dusty", "mofado": "moldy", "mofada": "moldy", "simples": "simple",
+    "alta": "tall", "baixo": "short", "baixa": "short", "redondo": "round", "redonda": "round",
+    "quadrado": "square", "quadrada": "square", "cozinha": "kitchen", "banheiro": "bathroom", "sala": "living room", "quarto": "bedroom",
     "gabinete": "cabinet", "inox": "stainless steel", "torneira": "faucet", "portas": "doors",
     "gaveta": "drawer", "gavetas": "drawers", "cuba": "basin", "ferro": "iron", "vidro": "glass",
     "plastico": "plastic", "pedra": "stone", "tijolo": "brick", "couro": "leather", "tecido": "fabric",
@@ -84,13 +104,20 @@ EXPRESSOES = {
     "pia de cozinha": "kitchen-sink", "pia de banheiro": "bathroom-sink", "maquina de costura": "sewing-machine",
     "cadeira de balanco": "rocking-chair", "mesa de cabeceira": "nightstand", "caixa de som": "speaker",
     "anos 70": "1970s", "ferro de passar": "clothes-iron", "guarda chuva": "umbrella",
+    "cadeira de rodas": "wheelchair", "espelho de pe": "standing-mirror", "relogio de pendulo": "grandfather-clock",
+    "maquina de escrever": "typewriter", "maquina de lavar": "washing-machine", "ventilador de mesa": "desk-fan",
+    "toca discos": "record-player", "toca-discos": "record-player", "cavalo de balanco": "rocking-horse",
+    "carrinho de bebe": "baby-pram", "anos 50": "1950s", "anos 60": "1960s", "anos 80": "1980s",
+    "caixa de musica": "music-box", "porta retrato": "photo-frame", "porta-retrato": "photo-frame",
+    "mesa de jantar": "dining-table", "criado mudo": "nightstand", "criado-mudo": "nightstand",
 }
 
 # adjetivos (em ingles, ja traduzidos): em portugues vem depois do nome, em ingles antes
 ADJETIVOS = {"old", "broken", "rusty", "dirty", "red", "black", "white", "blue", "green", "yellow",
              "brown", "gray", "tall", "thin", "fat", "creepy", "macabre", "small", "big", "wooden",
              "metal", "torn", "rotten", "stained", "1970s", "brazilian", "simple", "short", "round",
-             "square", "glass", "plastic", "stone", "iron", "leather"}
+             "square", "glass", "plastic", "stone", "iron", "leather", "dark", "open", "closed",
+             "dusty", "moldy", "cracked", "twisted", "faded", "painted", "gaunt", "steel", "cream", "porcelain"}
 
 # o que pedir a mais por categoria (detalhe e cor). Sem isso o gerador de imagem faz
 # "escultura de catalogo": tudo bege, liso, sem dente nem olho direito.

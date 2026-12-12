@@ -1,0 +1,142 @@
+[
+ {
+  "nome": "bau",
+  "texto": "bau antigo de madeira com cintas de ferro",
+  "altura": 0.6,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "cavalo_balanco",
+  "texto": "old wooden rocking horse toy, faded paint",
+  "altura": 0.8,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "boneca_porcelana",
+  "texto": "boneca de porcelana antiga com vestido branco, sentada",
+  "altura": 0.45,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "maquina_escrever",
+  "texto": "old black metal typewriter 1960s",
+  "altura": 0.3,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "radio_antigo",
+  "texto": "radio antigo de madeira valvulado anos 50",
+  "altura": 0.4,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "relogio_pendulo",
+  "texto": "relogio de pendulo alto de madeira escura",
+  "altura": 1.9,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "espelho_pe",
+  "texto": "espelho de pe antigo com moldura de madeira",
+  "altura": 1.6,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "manequim_costura",
+  "texto": "old dress form sewing mannequin on wooden tripod stand",
+  "altura": 1.5,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "vitrola",
+  "texto": "vitrola antiga de madeira com tampa aberta",
+  "altura": 0.8,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "ventilador",
+  "texto": "ventilador de mesa antigo de metal",
+  "altura": 0.45,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "cadeira_madeira",
+  "texto": "cadeira de madeira simples antiga",
+  "altura": 0.95,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "caixote",
+  "texto": "caixote de feira de madeira",
+  "altura": 0.35,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "mala_couro",
+  "texto": "mala de couro antiga marrom",
+  "altura": 0.45,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "cadeira_rodas",
+  "texto": "cadeira de rodas antiga de ferro com assento de palha",
+  "altura": 1.0,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "carrinho_bebe",
+  "texto": "old baby pram carriage 1960s, black hood",
+  "altura": 1.0,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "bicicleta",
+  "texto": "bicicleta velha enferrujada",
+  "altura": 1.0,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "armario_cozinha",
+  "texto": "armario de cozinha de aco anos 70 cor creme",
+  "altura": 1.8,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "lampiao",
+  "texto": "lampiao a querosene antigo de metal",
+  "altura": 0.35,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "berco",
+  "texto": "old wooden baby crib with bars",
+  "altura": 1.0,
+  "candidatas": 6,
+  "semente": 7
+ },
+ {
+  "nome": "fantasma_mulher",
+  "texto": "fantasma de mulher magra com camisola branca e cabelo preto comprido cobrindo o rosto, descalca",
+  "altura": 1.7,
+  "candidatas": 6,
+  "semente": 7
+ }
+]

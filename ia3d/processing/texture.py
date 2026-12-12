@@ -161,8 +161,12 @@ def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 
     liso = liso + _detalhe_embaralhado(cheio, alfa)
     atlas = np.concatenate([cv2.resize(cheio, (tam, tam)), cv2.resize(liso, (tam, tam))], 1)
 
-    # cada face com os seus 3 vertices (para escolher a metade do atlas por face)
+    atlas = clarear(atlas)
+    # normais SUAVES da malha inteira, guardadas antes de separar os vertices: sem
+    # normal no GLB o Godot iluminava errado e o modelo ficava escuro
     malha = malha.copy()
+    normais = np.asarray(malha.vertex_normals)[malha.faces].reshape(-1, 3)
+    # cada face com os seus 3 vertices (para escolher a metade do atlas por face)
     malha.unmerge_vertices()
     v = malha.vertices
     mn, mx = v.min(0), v.max(0)
@@ -183,7 +187,27 @@ def textura_frontal(malha: trimesh.Trimesh, img, frente: str = "+x", tam: int = 
     mat = trimesh.visual.material.PBRMaterial(baseColorTexture=textura, metallicFactor=0.0,
                                                roughnessFactor=1.0)
     malha.visual = trimesh.visual.TextureVisuals(uv=uv, material=mat)
+    malha.vertex_normals = normais
     return malha
+
+
+def clarear(rgb, alvo: float = 0.42, maximo: float = 2.2):
+    """Se a textura saiu escura (luz de estudio do gerador de imagem), sobe o brilho por
+    gama ate a mediana da luminancia chegar no `alvo` (0..1). Nao mexe no que ja e claro.
+    No jogo a cena e escura: textura escura + cena escura = mancha preta."""
+    a = np.asarray(rgb, dtype=np.float32) / 255.0
+    lum = a @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    med = float(np.median(lum))
+    if med >= alvo or med <= 0.01:
+        return rgb
+    g = np.clip(np.log(alvo) / np.log(med), 1.0 / maximo, 1.0)
+    return (np.power(np.clip(a, 0, 1), g) * 255.0).astype(np.float32)
+
+
+def exportar_glb(malha: trimesh.Trimesh, caminho: str):
+    """Exporta SEMPRE com normais (o trimesh so as grava se estiverem em cache)."""
+    _ = malha.vertex_normals
+    malha.export(caminho, include_normals=True)
 
 
 def mapa_gradiente(img, paradas, mistura: float = 0.85):
