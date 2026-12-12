@@ -52,6 +52,7 @@ const RECORTES_TXT := [
 	"15/05/1973. A família deixou a casa da Rua 7. Na mudança, um vizinho fotografou a fachada: \"Na janela da sala tinha alguém.\" A casa já estava vazia.",
 ]
 var _caca_perdeu := 0.0
+var _esc_toque := false
 var coisa_forro: Node3D
 var _forro_caca := false
 
@@ -84,6 +85,7 @@ func _ready() -> void:
 	noite = Noite.new(self)
 	add_child(noite)
 	hud.lanterna_tocada.connect(noite.alternar_lanterna)
+	hud.toque_tela.connect(_on_toque_esconderijo)
 	jog.barulho.connect(noite.ouviu)
 	_personagens()
 	_sons()
@@ -568,7 +570,7 @@ func _iniciar() -> void:
 			await _teste_coisa_tour()
 		"teste-recortes":
 			await _teste_recortes()
-		"teste-esconder":
+		"teste-esconder", "teste-esconder-solta":
 			# escondido debaixo do beliche: a Coisa vem, fareja e vai embora sem pegar
 			Engine.time_scale = 3.0
 			hud.preto(0.0)
@@ -584,10 +586,15 @@ func _iniciar() -> void:
 				await espera(2.0)
 				if i < 3:
 					print("TOUR ", i)
+				var dshot := OS.get_environment("CASO73_SHOT")
+				if dshot != "" and i <= 2:
+					await RenderingServer.frame_post_draw
+					get_tree().root.get_texture().get_image().save_png("%s/esc%d.png" % [dshot, i])
 				print("ESC ", coisa_caca.position, " ", _zona(coisa_caca.position), " perdeu ", snappedf(_caca_perdeu, 0.1))
 			hud.toque_tela.emit()
 			await espera(2.0)
-			print("FIM ESCONDER controle=", jog.controle)
+			print("FIM ESCONDER controle=", jog.controle, " pego=", _pego)
+			get_tree().quit()
 		"teste-diretor":
 			hud.preto(0.0)
 			jog.position = Vector3(4.25, 0, -1.0)
@@ -1001,7 +1008,7 @@ func _esconder(onde: String) -> void:
 	await hud.fade(0.0, 0.3)
 	hud.objetivo("Escondido. Toque para sair.")
 	await espera(1.0)
-	await hud.toque_tela
+	var descoberto := await _prender_respiracao(cor)
 	cor.queue_free()
 	await hud.fade(1.0, 0.25)
 	jog.cabeca.position = cab_antes
@@ -1012,8 +1019,104 @@ func _esconder(onde: String) -> void:
 	_versao_luzes += 1     # refaz o objetivo das luzes
 	hud.controles_visiveis = true
 	escondido = false
-	jog.controle = true
 	print("SAIU DO ESCONDERIJO")
+	if descoberto and caca_ativa and not _pego:
+		if _teste.ends_with("auto"):
+			print("PEGO (ignorado no teste)")
+			_coisa_foge()
+		else:
+			_pegar()
+			return
+	jog.controle = true
+
+
+## Escondido, com ela perto: segure a tela para prender a respiracao.
+## O folego acaba em ~12 s. Soltar com pouco ar (ou o ar acabar) sai um arfar alto;
+## se ela estiver colada no esconderijo, te acha. Longe dela, um toque sai.
+## Devolve true se ela te descobriu.
+func _prender_respiracao(cor: AudioStreamPlayer) -> bool:
+	var resp := _player("respiracao", "Sfx", -18)
+	resp.finished.connect(resp.play)
+	var folego := 1.0
+	var solto := 0.0          # tempo respirando com ela perto
+	var segurava := false
+	var sem_ar := false       # o ar acabou: precisa recuperar antes de prender de novo
+	var era_perto := false
+	var descoberto := false
+	_esc_toque = false
+	hud.segurando = false
+	while true:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		var dist := 99.0
+		if coisa_caca != null and coisa_caca.visible:
+			dist = Vector2(coisa_caca.global_position.x - jog.global_position.x, coisa_caca.global_position.z - jog.global_position.z).length()
+		var perto := caca_ativa and dist < 3.5
+		if _teste.ends_with("auto") or _teste == "teste-esconder":
+			hud.segurando = perto and folego > 0.05 and _teste != "teste-esconder-solta"
+		if perto != era_perto:
+			era_perto = perto
+			hud.objetivo("SEGURE A TELA: PRENDA A RESPIRAÇÃO" if perto else "Escondido. Toque para sair.")
+			print("ELA PERTO: prender a respiracao" if perto else "ELA SE AFASTOU folego %.2f" % folego)
+		var prende: bool = perto and hud.segurando and not sem_ar
+		if prende:
+			folego -= dt / 12.0
+			solto = 0.0
+			resp.volume_db = move_toward(resp.volume_db, -60.0, 120.0 * dt)
+			cor.volume_db = move_toward(cor.volume_db, -4.0, 20.0 * dt)
+			if folego <= 0.0:
+				folego = 0.0
+				sem_ar = true
+				if _arfar(dist):
+					descoberto = true
+					break
+		else:
+			if segurava and perto and folego < 0.2:
+				if _arfar(dist):
+					descoberto = true
+					break
+			folego = minf(1.0, folego + dt / 4.0)
+			if folego > 0.3:
+				sem_ar = false
+			resp.volume_db = move_toward(resp.volume_db, -10.0 if perto else -18.0, 40.0 * dt)
+			cor.volume_db = move_toward(cor.volume_db, -14.0, 20.0 * dt)
+			if perto:
+				solto += dt
+				if dist < 2.0 and solto > 1.2:
+					print("DESCOBERTO (respirando com ela perto)")
+					descoberto = true
+					break
+			else:
+				solto = 0.0
+		segurava = prende
+		hud.folego = folego if perto else -1.0
+		if not perto and _esc_toque:
+			break
+		_esc_toque = false
+	hud.folego = -1.0
+	hud.segurando = false
+	resp.queue_free()
+	if descoberto:
+		hud.objetivo("")
+		som("susto_forte", 0.0, "Susto")
+		hud.flash_vermelho()
+		jog.tremer(0.8)
+		Input.vibrate_handheld(400)
+		await espera(0.6)
+	return descoberto
+
+
+## O ar escapa. Devolve true se ela estava perto o bastante para achar voce.
+func _arfar(dist: float) -> bool:
+	som("arfar", -2.0)
+	print("ARFOU dist ", snappedf(dist, 0.1))
+	if noite.ativa:
+		noite.ouviu(jog.global_position)
+	return dist < 2.0
+
+
+func _on_toque_esconderijo() -> void:
+	_esc_toque = true
 
 
 ## Abre/fecha a torneira da cozinha com som: rangido do registro + agua correndo em loop.

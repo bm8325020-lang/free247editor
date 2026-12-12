@@ -343,3 +343,12 @@ Antes de acender as luzes, no Ato 3, agora tem uma noite de verdade (scripts/noi
 - Carrinho de bebê no quintal, meio escondido atrás do lençol; na noite muda de lugar quando você não olha.
 - Dica do cadeado: com 2 fusíveis, o cadeado fechado e a página do código não lida, depois de ~75 s o personagem lembra do diário.
 - Testes: noite completa 0 erros; relógio parando confirmado no teste da IA.
+
+## Rodada 25 — prender a respiração (pedido do amigo)
+- Escondido (beliche ou box), quando ela chega a 3,5 m aparece **"SEGURE A TELA: PRENDA A RESPIRAÇÃO"** e a barra de **FÔLEGO**.
+- Segurando o dedo na tela (ou espaço no PC), a sua respiração some e só o coração fica alto. O ar dura ~12 s; abaixo de 30% a barra pisca em vermelho.
+- Respirar com ela a menos de 2 m por mais de 1,2 s: ela te acha e te puxa. Soltar com pouco ar, ou o ar acabar: sai um **arfar** alto; colada em você, ela te acha; mais longe, na noite, ela ouve e vem ver.
+- Com ela longe, toque para sair, como antes.
+- Som novo `arfar.wav`, gerado por código (ferramentas/gerar_arfar.py).
+- Testes: segurando o tempo todo você escapa com ~28% de ar; sem segurar ela te acha. Noite e ato 3 completos com 0 erros.
+- Balanço: 12 s é chute; se no teste real ficar fácil demais, baixo para 9–10 s.

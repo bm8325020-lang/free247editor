@@ -15,6 +15,8 @@ var controles_visiveis := true
 var bateria := -1.0          # 0..1 mostra o botao da lanterna e a pilha; < 0 esconde
 var lanterna_ligada := true
 var _lant_rect := Rect2()
+var segurando := false       # dedo apertando a tela (ou espaco): prender a respiracao
+var folego := -1.0           # 0..1 barra de folego no esconderijo; < 0 esconde
 
 var fonte: FontFile
 var _tela: Control
@@ -599,6 +601,10 @@ func cadeado(n: int, auto: String = "") -> String:
 
 func _input(e: InputEvent) -> void:
 	var tam := get_viewport().get_visible_rect().size
+	if e is InputEventKey and (e as InputEventKey).keycode == KEY_SPACE and not e.echo:
+		segurando = e.pressed
+	if e is InputEventScreenTouch:
+		segurando = (e as InputEventScreenTouch).pressed
 	if e is InputEventKey and e.pressed and not e.echo:
 		if (e as InputEventKey).keycode == KEY_ESCAPE and _pausa_rect.has_area():
 			pausar()
@@ -658,9 +664,26 @@ func _process(dt: float) -> void:
 	_tela.queue_redraw()
 
 
+## Barra de folego do esconderijo: cai enquanto voce prende a respiracao.
+func _desenhar_folego(tam: Vector2) -> void:
+	var larg := 220.0
+	var r := Rect2(tam.x / 2.0 - larg / 2.0, tam.y - 70, larg, 10)
+	var baixo := folego < 0.3
+	var pisca := 0.55 + 0.45 * sin(_t * 12.0) if baixo else 1.0
+	_tela.draw_rect(r.grow(2), Color(0, 0, 0, 0.6))
+	var cor := Color(0.85, 0.88, 0.95, 0.85) if not baixo else Color(0.95, 0.2, 0.15, pisca)
+	_tela.draw_rect(Rect2(r.position, Vector2(larg * clampf(folego, 0.0, 1.0), r.size.y)), cor)
+	_tela.draw_rect(r, Color(1, 1, 1, 0.35), false, 1.0)
+	var txt := "FÔLEGO" if segurando else "SEGURE A TELA"
+	var w := fonte.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_tela.draw_string(fonte, Vector2(tam.x / 2.0 - w / 2.0, r.position.y - 6), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.8))
+
+
 func _desenhar() -> void:
 	var tam := get_viewport().get_visible_rect().size
 	var ctrl_ok: bool = controles_visiveis and jogador != null and jogador.controle
+	if folego >= 0.0:
+		_desenhar_folego(tam)
 	if not ctrl_ok:
 		_btn_rect = Rect2()
 		_pausa_rect = Rect2()
