@@ -258,6 +258,66 @@ func _iniciar() -> void:
 					await RenderingServer.frame_post_draw
 					get_viewport().get_texture().get_image().save_png("%s/v%02d.png" % [pasta, i])
 				await espera(0.5)
+		"teste-tanque":
+			hud.preto(0.0)
+			jog.controle = false
+			jog.lanterna.visible = true
+			jog.lanterna.light_energy = 2.0
+			casa.fita2.visible = true
+			jog.lanterna.visible = OS.get_environment("CASO73_VULTO") == ""
+			luz_geral(true)
+			var D := OS.get_environment("CASO73_SHOT")
+			casa.vulto_quintal.visible = OS.get_environment("CASO73_VULTO") != ""
+			var vt := [[Vector3(7.3, 0, -0.2), Vector3(8.55, 0.7, -0.6)], [Vector3(6.1, 0, 1.2), Vector3(6.12, 0.98, 0.4)],
+				[Vector3(6.6, 0, 0.9), Vector3(7.0, 1.08, 0.2)], [Vector3(7.0, 0, 1.4), Vector3(7.05, 1.45, -2.0)]]
+			for i in vt.size():
+				jog.position = vt[i][0]
+				await get_tree().physics_frame
+				await jog.virar_para(vt[i][1], 0.05)
+				await espera(0.8)
+				if D != "":
+					await RenderingServer.frame_post_draw
+					get_tree().root.get_texture().get_image().save_png("%s/tanque%d.png" % [D, i])
+			get_tree().quit()
+		"teste-rafa-olha":
+			hud.preto(0.0)
+			jog.controle = false
+			_amb_dentro(true)
+			rafa.visible = true
+			rafa.position = Vector3(2.4, 0, 2.9)
+			rafa.rotation_degrees = Vector3.ZERO
+			npc_virar_para(rafa, Vector3(2.4, 0, 0.0), 0.05)
+			var D2 := OS.get_environment("CASO73_SHOT")
+			var vr := [Vector3(1.4, 0, 1.6), Vector3(3.6, 0, 1.8)]
+			for i in vr.size():
+				jog.position = vr[i]
+				await get_tree().physics_frame
+				await jog.virar_para(rafa.position + Vector3(0, 1.5, 0), 0.05)
+				await espera(1.8)
+				if D2 != "":
+					await RenderingServer.frame_post_draw
+					get_tree().root.get_texture().get_image().save_png("%s/olha%d.png" % [D2, i])
+			get_tree().quit()
+		"teste-fone":
+			hud.preto(0.0)
+			jog.controle = false
+			rafa.visible = false
+			jog.position = Vector3(1.3, 0, 3.6)
+			await get_tree().physics_frame
+			await jog.virar_para(Vector3(0.4, 0.8, 3.95), 0.05)
+			var D3 := OS.get_environment("CASO73_SHOT")
+			await espera(0.6)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/fone0.png" % D3)
+			await fone_ouvido(true)
+			await espera(0.4)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/fone1.png" % D3)
+			await fone_ouvido(false)
+			await espera(0.4)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/fone2.png" % D3)
+			get_tree().quit()
 		"teste-pausa":
 			hud.preto(0.0)
 			jog.position = Vector3(3.8, 0, 3.8)
@@ -610,6 +670,7 @@ func _process(_dt: float) -> void:
 		return
 	if casa.fogo.visible:
 		casa.luz_fogo.light_energy = randf_range(1.4, 2.6)
+	_rafa_cabeca_tick(_dt)
 	if caca_ativa:
 		_cacar(_dt)
 	if _forro_caca:
@@ -623,14 +684,82 @@ func _process(_dt: float) -> void:
 
 # ---------------------------------------------------------------- personagens
 
+## O Rafa mais humano: a cabeca dele acompanha voce quando voce esta perto e na frente dele.
+## (De costas, parado, olhando a parede: a cabeca nao vira. Isso fica para os momentos estranhos.)
+var _rafa_olhar: LookAtModifier3D
+var rafa_olha := true      # os momentos "o Rafa nao e o Rafa" desligam
+
+
+func _rafa_cabeca() -> void:
+	var sks := rafa.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty():
+		return
+	var sk: Skeleton3D = sks[0]
+	var m := LookAtModifier3D.new()
+	m.bone_name = "Head"
+	var eixo := OS.get_environment("CASO73_EIXO")
+	m.forward_axis = int(eixo) if eixo != "" else SkeletonModifier3D.BONE_AXIS_MINUS_Z
+	m.primary_rotation_axis = Vector3.AXIS_Y
+	m.use_secondary_rotation = true
+	m.duration = 0.45
+	m.transition_type = Tween.TRANS_SINE
+	m.ease_type = Tween.EASE_IN_OUT
+	m.use_angle_limitation = true
+	m.symmetry_limitation = true
+	m.primary_limit_angle = deg_to_rad(140.0)
+	m.secondary_limit_angle = deg_to_rad(50.0)
+	m.influence = 0.0
+	sk.add_child(m)
+	m.target_node = m.get_path_to(jog.camera)
+	_rafa_olhar = m
+
+
+func _rafa_cabeca_tick(dt: float) -> void:
+	if _rafa_olhar == null:
+		return
+	var alvo := 0.0
+	if rafa.visible and rafa_olha:
+		var para: Vector3 = jog.camera.global_position - rafa.global_position
+		para.y = 0.0
+		var frente: Vector3 = rafa.global_transform.basis.z
+		frente.y = 0.0
+		if para.length() < 5.5 and frente.normalized().dot(para.normalized()) > 0.2:
+			alvo = 0.85
+	_rafa_olhar.influence = move_toward(_rafa_olhar.influence, alvo, dt * 1.5)
+
+
 var _rosto_altura: Array[float] = []
 var _vela_forro: OmniLight3D
+
+
+## Pega o fone e leva ao ouvido (lado direito da tela, inclinado) / devolve ao gancho.
+func fone_ouvido(no_ouvido: bool) -> void:
+	var f: Node3D = casa.fone
+	if f == null:
+		return
+	if no_ouvido:
+		var g := f.global_transform
+		f.get_parent().remove_child(f)
+		jog.camera.add_child(f)
+		f.global_transform = g
+		var alvo := Transform3D(Basis.from_euler(Vector3(deg_to_rad(10), deg_to_rad(-20), deg_to_rad(80))), Vector3(-0.17, -0.05, -0.22))   # mao esquerda, ouvido esquerdo, conchas viradas pro rosto
+		var tw := create_tween()
+		tw.tween_property(f, "transform", alvo, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await tw.finished
+	else:
+		var tw2 := create_tween()
+		tw2.tween_property(f, "position", f.position + Vector3(0.05, -0.25, 0.05), 0.3)
+		await tw2.finished
+		f.get_parent().remove_child(f)
+		casa.fone_pai.add_child(f)
+		f.transform = casa.fone_gancho
 
 
 func _personagens() -> void:
 	var arq_rafa := "res://modelos/rafa_anim.glb" if ResourceLoader.exists("res://modelos/rafa_anim.glb") else "res://modelos/rafa.glb"
 	rafa = casa.modelo("rafa", arq_rafa, 1.74, Vector3(1.45, 0, 3.6), 180)
 	anim(rafa, "idle")
+	_rafa_cabeca()
 	entregador = casa.modelo("entregador", "res://modelos/entregador.glb", 1.78, Vector3(1.7, 0, 11.2), 180)
 	entregador.visible = false
 	# rosto do susto: a Coisa bem perto da camera (fica escondida)
@@ -1024,7 +1153,7 @@ func prologo() -> void:
 	jog.controle = false
 	await jog.virar_para(Vector3(0.4, 0.8, 3.95), 0.6)
 	som("fone", -4)
-	await espera(0.5)
+	await fone_ouvido(true)
 	for i in 3:
 		som("disco", -6)
 		await espera(1.7)
@@ -1040,6 +1169,7 @@ func prologo() -> void:
 	await espera(1.2)
 	await fala("ATENDENTE", "...")
 	await fala("ATENDENTE", "Setenta e três. Tudo bem. Uns quarenta minutos.")
+	await fone_ouvido(false)
 	som("fone", -4)
 	jog.controle = true
 
@@ -1072,7 +1202,7 @@ func prologo() -> void:
 	jog.controle = true
 	# some quando o jogador desvia o olhar (ou depois de um tempo)
 	var t := 0.0
-	while t < 6.0 and jog.vendo(Vector3(7.15, 1.7, -4.4), 28.0, false):
+	while t < 6.0 and jog.vendo(Vector3(7.75, 1.7, -4.1), 28.0, false):
 		t += get_process_delta_time()
 		await get_tree().process_frame
 	casa.vulto_quintal.visible = false
@@ -1496,6 +1626,7 @@ func ato1() -> void:
 	jog.controle = false
 	await jog.virar_para(Vector3(0.4, 0.8, 3.95), 0.5)
 	som("fone", -4)
+	await fone_ouvido(true)
 	volume(musica, -60.0, 1.0)
 	await fala("VOCÊ", "Alô?")
 	var resp := som("respiracao_tel", -2)
@@ -1508,6 +1639,7 @@ func ato1() -> void:
 		resp.stop()
 	som("linha_muda", -10)
 	await espera(1.5)
+	await fone_ouvido(false)
 	som("fone", -4)
 	volume(musica, -26.0, 4.0)
 	jog.controle = true
@@ -1777,10 +1909,11 @@ func ato2() -> void:
 
 	# 5. volta para dentro: pedras e pratos
 	# o Rafa nao e mais o Rafa (1): parado de cara pra parede, sem responder
-	rafa.position = Vector3(3.7, 0, 4.12)
+	# de cara pra porta da frente (longe da cortina, que vai pegar fogo)
+	rafa.position = Vector3(1.25, 0, 4.12)
 	rafa.rotation_degrees = Vector3.ZERO
 	anim(rafa, "idle")
-	npc_virar_para(rafa, Vector3(3.7, 0, 6.0), 0.05)
+	npc_virar_para(rafa, Vector3(1.25, 0, 6.0), 0.05)
 	await esperar_chegar(Vector3(3.1, 0, 3.1), 1.4, "Volte para a sala")
 	_amb_dentro(true)
 	jog.controle = false
@@ -2000,6 +2133,10 @@ func _fogo(aceso: bool) -> void:
 	casa.fogo.visible = aceso
 	if aceso:
 		print("FOGO")
+		# ninguem fica parado dentro do fogo
+		if rafa.visible and Vector2(rafa.position.x - 3.7, rafa.position.z - 4.3).length() < 1.6:
+			rafa.position = Vector3(2.4, 0, 2.9)
+			npc_virar_para(rafa, casa.fogo.global_position, 0.1)
 		var f := _player3d("fogo", casa.fogo.global_position, 0, 7)
 		f.name = "som_fogo"
 		f.play()
@@ -2178,6 +2315,7 @@ func vizinha() -> void:
 	rafa.position = casa.rafa_rua.position
 	npc_virar_para(rafa, Vector3(13.6, 0, 9.0), 0.05)
 	anim(rafa, "idle")
+	jog.controle = true
 	await esperar_chegar(Vector3(1.7, 0, 11.0), 0.8, "Saia para a rua")
 	jog.controle = false
 	await jog.virar_para(rafa.position + Vector3(0, 1.5, 0), 0.8)

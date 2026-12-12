@@ -51,6 +51,9 @@ var tampa_quadro: Node3D
 var mao: Node3D
 var cortina_sala: Node3D
 var fogo: Node3D
+var fone: Node3D            # o fone do telefone (sai do gancho e vai ao ouvido)
+var fone_gancho: Transform3D
+var fone_pai: Node3D
 var luz_fogo: OmniLight3D
 var lanterna_obj: Node3D
 var pratos: Array[Node3D] = []
@@ -327,15 +330,60 @@ func _pia_cozinha(banc: Material) -> void:
 	_cilindro(Vector3(6.86, 0.745, 0.33), 0.1, 0.01, PS1.liso(Color(0.85, 0.83, 0.78)))
 	_torneira()
 	# escorredor com copos (agora na bancada da esquerda)
-	var arame := PS1.liso(Color(0.75, 0.75, 0.7))
-	caixa(Vector3(5.9, 0.92, 0.2), Vector3(6.35, 0.94, 0.6), arame, false)
-	caixa(Vector3(5.9, 0.94, 0.2), Vector3(5.92, 1.08, 0.6), arame, false)
-	caixa(Vector3(6.33, 0.94, 0.2), Vector3(6.35, 1.08, 0.6), arame, false)
-	var vidro := PS1.liso(Color(0.65, 0.75, 0.72))
-	for i in 3:
-		var z := 0.26 + i * 0.12
-		caixa(Vector3(6.0, 0.94, z), Vector3(6.08, 1.06, z + 0.08), vidro, false)
+	# escorredor de arame cromado sobre bandeja de aluminio: grade fina, copos de boca pra baixo
+	var alu := PS1.liso(Color(0.7, 0.71, 0.7))
+	var arame := PS1.liso(Color(0.82, 0.82, 0.8))
+	caixa(Vector3(5.88, 0.915, 0.18), Vector3(6.37, 0.925, 0.62), alu, false)          # bandeja
+	caixa(Vector3(5.88, 0.925, 0.18), Vector3(6.37, 0.94, 0.19), alu, false)           # borda
+	caixa(Vector3(5.88, 0.925, 0.61), Vector3(6.37, 0.94, 0.62), alu, false)
+	for i in 9:                                                                         # grade do fundo
+		var x := 5.91 + i * 0.054
+		caixa(Vector3(x, 0.95, 0.2), Vector3(x + 0.006, 0.956, 0.6), arame, false)
+	for z in [0.21, 0.4, 0.59]:
+		caixa(Vector3(5.9, 0.95, z), Vector3(6.35, 0.956, z + 0.006), arame, false)
+	for z in [0.21, 0.59]:                                                              # alcas
+		for x in [5.9, 6.344]:
+			caixa(Vector3(x, 0.95, z), Vector3(x + 0.006, 1.06, z + 0.006), arame, false)
+		caixa(Vector3(5.9, 1.054, z), Vector3(6.35, 1.06, z + 0.006), arame, false)
+	for i in 6:                                                                         # dentes dos pratos
+		var z := 0.25 + i * 0.05
+		caixa(Vector3(6.27, 0.95, z), Vector3(6.276, 1.03, z + 0.006), arame, false)
+	var vidro := PS1.liso(Color(0.72, 0.8, 0.78), 0.05)
+	for z in [0.27, 0.39, 0.51]:                                                        # copos americanos
+		_cilindro(Vector3(6.02, 1.0, z), 0.034, 0.09, vidro)
+		_cilindro(Vector3(6.02, 0.958, z), 0.038, 0.008, vidro)
+	_cilindro(Vector3(6.13, 1.0, 0.33), 0.04, 0.085, PS1.liso(Color(0.7, 0.3, 0.2)))    # caneca esmaltada
 	interagivel("pia", "PEGAR ÁGUA", Vector3(7.0, 1.0, 0.4), Vector3(0.8, 0.4, 0.5))
+
+
+## Telefone de disco dos anos 70, montado em pecas: o fone sai do gancho.
+func _telefone(p: Vector3) -> void:
+	var bak := PS1.liso(Color(0.12, 0.1, 0.09))             # baquelite preto
+	var t := Node3D.new()
+	t.position = p
+	t.rotation_degrees.y = 90                                # disco virado para a sala (+x)
+	add_child(t)
+	caixa(Vector3(-0.11, 0, -0.1), Vector3(0.11, 0.07, 0.1), bak, false, t)
+	caixa(Vector3(-0.1, 0.07, -0.08), Vector3(0.1, 0.1, 0.07), bak, false, t)
+	# disco: prato branco com o anel de furos
+	var d := _cilindro(Vector3(0, 0.095, 0.075), 0.055, 0.01, PS1.liso(Color(0.85, 0.83, 0.78)), t, true)
+	d.rotation_degrees.x = 60
+	var anel := _cilindro(Vector3(0, 0.097, 0.081), 0.045, 0.006, bak, t, true)
+	anel.rotation_degrees.x = 60
+	# gancho
+	for x in [-0.085, 0.085]:
+		caixa(Vector3(x - 0.012, 0.1, -0.05), Vector3(x + 0.012, 0.125, -0.02), bak, false, t)
+	# fone: alca + bocal + escuta
+	fone = Node3D.new()
+	fone.position = Vector3(0, 0.135, -0.035)
+	t.add_child(fone)
+	caixa(Vector3(-0.1, -0.012, -0.018), Vector3(0.1, 0.012, 0.018), bak, false, fone)
+	for x in [-0.09, 0.09]:
+		var c := _cilindro(Vector3(x, -0.018, 0), 0.03, 0.03, bak, fone)
+	fone_gancho = fone.transform
+	fone_pai = t
+	# fio enrolado ate a base
+	caixa(Vector3(0.1, -0.06, -0.01), Vector3(0.115, 0.0, 0.005), bak, false, t)
 
 
 func _cilindro(pos: Vector3, raio: float, altura: float, m: Material, pai: Node3D = self, deitado := false) -> MeshInstance3D:
@@ -367,19 +415,36 @@ const FUNDO_CUBA := 0.742
 
 
 func _torneira() -> void:
-	var metal := PS1.liso(Color(0.78, 0.79, 0.82))
-	# base, cano em pe, cano deitado (bica) e o bico virado para baixo
-	_cilindro(Vector3(7.0, 0.95, 0.14), 0.028, 0.04, metal)
-	_cilindro(Vector3(7.0, 1.06, 0.14), 0.012, 0.2, metal)
-	_cilindro(Vector3(7.0, 1.16, 0.25), 0.011, 0.24, metal, self, true)
-	_cilindro(Vector3(7.0, 1.148, 0.36), 0.013, 0.03, metal)
-	# registro: alavanca em cima do cano, com o pino vermelho
+	# torneira de bancada cromada, anos 70: canopla, corpo grosso, bica em pescoco de ganso
+	# (tres gomos) com arejador, e registro em cruz com botao de porcelana
+	var metal := PS1.liso(Color(0.8, 0.81, 0.84), 0.04)
+	var escuro := PS1.liso(Color(0.45, 0.46, 0.48))
+	_cilindro(Vector3(7.0, 0.948, 0.14), 0.035, 0.012, metal)          # canopla
+	_cilindro(Vector3(7.0, 0.985, 0.14), 0.022, 0.06, metal)           # corpo
+	_cilindro(Vector3(7.0, 1.02, 0.14), 0.026, 0.012, escuro)          # anel
+	var g1 := _cilindro(Vector3(7.0, 1.075, 0.155), 0.014, 0.11, metal)  # sobe, inclinando
+	g1.rotation_degrees.x = 15
+	var g2 := _cilindro(Vector3(7.0, 1.14, 0.215), 0.014, 0.1, metal)    # curva
+	g2.rotation_degrees.x = 60
+	var g3 := _cilindro(Vector3(7.0, 1.158, 0.295), 0.013, 0.12, metal)  # sai para a cuba
+	g3.rotation_degrees.x = 95
+	var g4 := _cilindro(Vector3(7.0, 1.15, 0.352), 0.014, 0.035, metal)  # desce no bico
+	g4.rotation_degrees.x = 20
+	_cilindro(Vector3(7.0, 1.135, 0.36), 0.016, 0.014, escuro)         # arejador
+	# registro em cruz, no corpo (gira para abrir)
 	registro = Node3D.new()
-	registro.position = Vector3(7.0, 1.17, 0.14)
+	registro.position = Vector3(7.0, 1.04, 0.14)
 	add_child(registro)
-	_cilindro(Vector3.ZERO, 0.02, 0.025, metal, registro)
-	caixa(Vector3(-0.008, 0.008, -0.075), Vector3(0.008, 0.022, 0.0), metal, false, registro)
-	_cilindro(Vector3(0, 0.027, 0), 0.008, 0.008, PS1.liso(Color(0.8, 0.18, 0.14)), registro)
+	_cilindro(Vector3(0, 0.01, 0), 0.012, 0.02, metal, registro)
+	for ang in [0, 90]:
+		var braco := Node3D.new()
+		braco.rotation_degrees.y = ang
+		registro.add_child(braco)
+		caixa(Vector3(-0.045, 0.016, -0.006), Vector3(0.045, 0.028, 0.006), metal, false, braco)
+		for x in [-0.045, 0.045]:
+			_cilindro(Vector3(x, 0.022, 0), 0.009, 0.014, metal, braco)
+	_cilindro(Vector3(0, 0.034, 0), 0.011, 0.01, PS1.liso(Color(0.92, 0.92, 0.9)), registro)   # porcelana
+	_cilindro(Vector3(0, 0.04, 0), 0.006, 0.003, PS1.liso(Color(0.8, 0.18, 0.14)), registro)    # Q (vermelho)
 	# agua (material transparente, sem luz: brilha um pouco no escuro)
 	var agua_mat := StandardMaterial3D.new()
 	agua_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -697,8 +762,10 @@ func _ato2_moveis() -> void:
 	lanterna_obj = Node3D.new()
 	lanterna_obj.position = Vector3(5.6, 0.92, 0.45)
 	add_child(lanterna_obj)
-	caixa(Vector3(-0.12, 0, -0.03), Vector3(0.08, 0.05, 0.03), PS1.liso(Color(0.75, 0.15, 0.1)), false, lanterna_obj)
-	caixa(Vector3(0.08, -0.005, -0.04), Vector3(0.12, 0.055, 0.04), PS1.liso(Color(0.8, 0.8, 0.75), 0.3), false, lanterna_obj)
+	var lm := PS1.lanterna_modelo()
+	lm.position = Vector3(0, 0.032, 0)
+	lm.rotation_degrees.y = -90          # deitada na bancada, cabeca para +x
+	lanterna_obj.add_child(lm)
 	var brilho := OmniLight3D.new()
 	brilho.name = "brilho"
 	brilho.position = Vector3(0.0, 0.25, 0.1)
@@ -716,7 +783,10 @@ func _ato2_moveis() -> void:
 		var pr := Node3D.new()
 		pr.position = Vector3(6.2, 1.02, 0.25 + i * 0.1)
 		add_child(pr)
-		caixa(Vector3(-0.01, -0.09, -0.09), Vector3(0.01, 0.09, 0.09), PS1.liso(Color(0.88, 0.86, 0.8)), false, pr)
+		var disco := _cilindro(Vector3.ZERO, 0.09, 0.012, PS1.liso(Color(0.9, 0.88, 0.82)), pr)
+		disco.rotation_degrees.z = 90
+		var aro := _cilindro(Vector3(0.007, 0, 0), 0.075, 0.002, PS1.liso(Color(0.35, 0.5, 0.45)), pr)   # friso
+		aro.rotation_degrees.z = 90
 		pratos.append(pr)
 
 
@@ -1424,13 +1494,34 @@ func _quintal_fundos() -> void:
 	add_child(lencol)
 	caixa(Vector3(6.6, 0.55, -3.57), Vector3(7.5, 1.86, -3.55), PS1.liso(Color(0.62, 0.62, 0.58)), false, lencol)
 	# tanque (com o balde e a fita 2 dentro)
-	var conc := PS1.liso(Color(0.45, 0.45, 0.43))
-	caixa(Vector3(8.15, 0, -1.0), Vector3(8.95, 0.7, -0.2), conc)
-	caixa(Vector3(8.15, 0.7, -1.0), Vector3(8.95, 0.9, -0.92), conc)
-	caixa(Vector3(8.15, 0.7, -0.28), Vector3(8.95, 0.9, -0.2), conc)
-	caixa(Vector3(8.15, 0.7, -1.0), Vector3(8.23, 0.9, -0.2), conc)
-	caixa(Vector3(8.87, 0.7, -1.0), Vector3(8.95, 0.9, -0.2), conc)
-	caixa(Vector3(8.2, 0.68, -0.95), Vector3(8.9, 0.7, -0.25), PS1.liso(Color(0.2, 0.25, 0.3)), false)
+	# tanque de cimento de quintal: dois pes, a cuba de um lado e o esfregador de frisos do outro,
+	# torneira de metal no cano que sobe atras. Encardido, com limo na base.
+	var conc := PS1.mat("cimento", 0.5, Color(0.62, 0.6, 0.56))
+	var conc_esc := PS1.mat("cimento", 0.5, Color(0.36, 0.37, 0.33))      # molhado, limo
+	var metal := PS1.liso(Color(0.55, 0.55, 0.52))
+	colisor(Vector3(8.55, 0.45, -0.6), Vector3(0.8, 0.9, 0.8))
+	for zp in [-0.95, -0.4]:                                               # pes
+		caixa(Vector3(8.2, 0, zp), Vector3(8.9, 0.55, zp + 0.15), conc, false)
+	caixa(Vector3(8.2, 0, -0.95), Vector3(8.9, 0.12, -0.25), conc_esc, false)   # limo no pe
+	caixa(Vector3(8.15, 0.55, -1.0), Vector3(8.95, 0.62, -0.2), conc, false)     # laje
+	# cuba (z -0.62..-0.2): paredes grossas, fundo escuro e molhado
+	caixa(Vector3(8.15, 0.62, -0.26), Vector3(8.95, 0.92, -0.2), conc, false)
+	caixa(Vector3(8.15, 0.62, -0.66), Vector3(8.95, 0.92, -0.6), conc, false)
+	caixa(Vector3(8.15, 0.62, -0.6), Vector3(8.21, 0.92, -0.26), conc, false)
+	caixa(Vector3(8.89, 0.62, -0.6), Vector3(8.95, 0.92, -0.26), conc, false)
+	caixa(Vector3(8.21, 0.62, -0.6), Vector3(8.89, 0.64, -0.26), conc_esc, false)
+	# esfregador (z -1.0..-0.66): rampa com frisos
+	caixa(Vector3(8.15, 0.62, -1.0), Vector3(8.95, 0.8, -0.66), conc, false)
+	for i in 6:
+		var z0 := -0.98 + i * 0.053
+		caixa(Vector3(8.2, 0.8, z0), Vector3(8.9, 0.825, z0 + 0.022), conc, false)
+	# cano e torneira
+	caixa(Vector3(8.92, 0.0, -0.45), Vector3(8.96, 1.25, -0.41), metal, false)
+	caixa(Vector3(8.72, 1.1, -0.45), Vector3(8.96, 1.14, -0.41), metal, false)
+	caixa(Vector3(8.72, 1.02, -0.45), Vector3(8.76, 1.14, -0.41), metal, false)
+	caixa(Vector3(8.78, 1.14, -0.47), Vector3(8.84, 1.2, -0.39), PS1.liso(Color(0.6, 0.15, 0.12)), false)   # registro
+	# pingando: uma mancha de agua parada no fundo da cuba
+	caixa(Vector3(8.4, 0.641, -0.5), Vector3(8.75, 0.645, -0.3), PS1.liso(Color(0.16, 0.2, 0.24)), false)
 	balde = Node3D.new()
 	balde.position = Vector3(7.85, 0, -0.6)
 	add_child(balde)
@@ -1439,7 +1530,7 @@ func _quintal_fundos() -> void:
 	# a agua dentro (aparece por cima da boca do balde)
 	caixa(Vector3(-0.12, 0.27, -0.12), Vector3(0.12, 0.28, 0.12), PS1.liso(Color(0.25, 0.4, 0.55)), false, balde)
 	interagivel("tanque", "PEGAR BALDE", Vector3(8.2, 0.7, -0.6), Vector3(1.2, 0.6, 0.9))
-	fita2 = _fita_obj(Vector3(8.55, 0.7, -0.6), 90.0)
+	fita2 = _fita_obj(Vector3(8.5, 0.65, -0.42), 90.0)
 	# quadro de luz no muro da vizinha (x = 9), com uma fresta do lado
 	quadro_luz = Node3D.new()
 	quadro_luz.position = Vector3(8.98, 1.35, -2.3)
@@ -1500,7 +1591,7 @@ func _moveis() -> void:
 	add_child(tela_tv)
 	# mesinha do telefone
 	caixa(Vector3(0.15, 0, 3.6), Vector3(0.65, 0.7, 4.3), PS1.mat("madeira", 0.6))
-	modelo("telefone", "res://modelos/telefone.glb", 0.14, Vector3(0.4, 0.7, 3.95), 90)
+	_telefone(Vector3(0.4, 0.7, 3.95))
 	interagivel("telefone", "USAR TELEFONE", Vector3(0.4, 0.8, 3.95), Vector3(0.5, 0.4, 0.6))
 	# abajur de pe no canto (ia3d; se faltar, caixas)
 	if objeto_ia("abajur", 1.6, Vector3(4.7, 0, 3.05), 45):
@@ -1602,9 +1693,26 @@ func _moveis() -> void:
 	_ato3_moveis()
 	_forro()
 	# a Coisa no quintal dos fundos, meio atras do lencol
-	vulto_quintal = modelo("coisa_quintal", COISA, 2.35, Vector3(7.15, 0, -4.4), 0)
+	vulto_quintal = modelo("coisa_quintal", COISA, 2.35, Vector3(7.75, 0, -4.1), -12)   # metade atras do lencol
 	vulto_quintal.rotation_degrees.z = 7     # cabeca torta
-	PS1.tingir(vulto_quintal, Color(0.55, 0.56, 0.62))
+	PS1.tingir(vulto_quintal, Color(0.78, 0.8, 0.86))
+	# o shader da Coisa e escuro de proposito; pela janela ela precisa ser LIDA: corpo, nao so olhos
+	PS1.parametro(vulto_quintal, "escuro", 0.62)
+	PS1.parametro(vulto_quintal, "emissao", 0.12)
+	PS1.parametro(vulto_quintal, "borda_cor", Vector3(0.42, 0.48, 0.6))
+	# luar frio por tras e de cima: recorta a silhueta (antes so se viam os olhos)
+	var luar_v := OmniLight3D.new()
+	luar_v.light_color = Color(0.6, 0.7, 0.95)
+	luar_v.light_energy = 1.6
+	luar_v.omni_range = 3.2
+	luar_v.position = Vector3(0.6, 2.6, -0.9)
+	vulto_quintal.add_child(luar_v)
+	var frente_v := OmniLight3D.new()                   # o pouco da luz da cozinha que chega nela
+	frente_v.light_color = Color(1.0, 0.85, 0.6)
+	frente_v.light_energy = 0.5
+	frente_v.omni_range = 2.2
+	frente_v.position = Vector3(0, 1.6, 1.2)
+	vulto_quintal.add_child(frente_v)
 	vulto_quintal.visible = false
 
 

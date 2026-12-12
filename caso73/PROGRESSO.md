@@ -302,3 +302,14 @@ O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parec
 - Sustos colados na tela: só a Coisa (65%) e o alto de boca. Saíram o "sorriso" (parecia um homem comum de camisa), o esqueleto e a rastejante (viravam borrão de perto) — continuam só como vultos de longe. As da ia3d agora aparecem quase em silhueta (sem brilho que expunha os defeitos).
 - Teste `--teste-sustos` agora salva a foto de cada susto (CASO73_ROSTOS=n).
 - teste-ato2-auto: 0 erros, 0 travadas até o susto final do ato.
+
+## Rodada 21 — correções do playtest do usuário
+- "Saia para a rua": o controle era tirado e nunca devolvido (o joystick sumia). Corrigido; varredura no jogo todo não achou outro caso igual.
+- Rafa não fica mais dentro da cortina pegando fogo (o lugar dele de "cara pra parede" agora é a porta da frente; e uma trava tira qualquer um de perto do fogo).
+- Tanque de cimento novo (pés, cuba, esfregador de frisos, cano e torneira com registro). Escorredor de arame com bandeja, copos de boca pra baixo, caneca e pratos redondos. Torneira da cozinha nova (cromada, bica curva, registro em cruz).
+- Modelos da nossa IA estavam pretos porque vinham SEM NORMAIS (a luz não pegava): agora as normais são calculadas ao carregar. Geladeira, fogão, mesinha, abajur etc. aparecem.
+- Telefone de disco montado em peças: o fone sai do gancho e vai à orelha esquerda, conchas viradas pro rosto, e volta ao desligar.
+- Rafa mais humano: a cabeça dele acompanha você quando você está perto e na frente dele (de costas, não vira — os momentos estranhos continuam).
+- Lanterna: luz amarelada de pilha, borda suave, halo fraco em volta, atrasa um pouco atrás do olhar; lanterna na mão aparece no canto da tela; a lanterna da bancada virou uma lanterna de verdade.
+- A Coisa na janela da cozinha: agora aparece o corpo (metade atrás do lençol, recortada pelo luar), não só os olhos.
+- Testes: teste-auto e teste-ato1-auto 0 erros; ato2 0 erros/0 travadas; vizinha passou pela rua.

@@ -11,6 +11,7 @@ uniform float tile_m = 1.0;          // quantos metros por repeticao da textura
 uniform float grade = 240.0;         // resolucao do "tremido" dos vertices
 uniform float emissao = 0.0;
 uniform bool cor_vertice = false;    // modelos da IA 3D: cor pintada nos vertices (sRGB)
+uniform float ganho = 1.0;           // clareia os modelos da IA 3D (saem escuros demais)
 
 varying vec2 uv_v;
 varying vec4 cor_v;
@@ -49,6 +50,6 @@ void fragment() {
 	if (c.a < 0.5) {
 		discard;
 	}
-	ALBEDO = c.rgb;
+	ALBEDO = min(c.rgb * ganho, vec3(1.0));
 	EMISSION = c.rgb * emissao;
 }

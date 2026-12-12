@@ -26,6 +26,7 @@ var _som_passo: AudioStreamPlayer3D
 var _fov_base := 70.0
 var _andando_sozinho := false
 var lanterna: SpotLight3D
+var mao_lanterna: Node3D
 
 
 func _ready() -> void:
@@ -47,18 +48,34 @@ func _ready() -> void:
 	camera.far = 40.0
 	camera.current = true
 	cabeca.add_child(camera)
+	# lanterna de pilha velha: luz amarelada, centro forte e borda que se desfaz (nada de disco
+	# recortado), um halo fraco em volta, e ela atrasa um pouco atras do olhar, como na mao.
 	lanterna = SpotLight3D.new()
-	lanterna.light_color = Color(1.0, 0.95, 0.82)
+	lanterna.light_color = Color(1.0, 0.88, 0.66)
 	lanterna.light_energy = 3.0
-	lanterna.spot_range = 10.0
-	lanterna.spot_angle = 26.0
-	lanterna.spot_attenuation = 1.1
+	lanterna.spot_range = 11.0
+	lanterna.spot_angle = 30.0
+	lanterna.spot_angle_attenuation = 2.4
+	lanterna.spot_attenuation = 1.3
 	lanterna.light_specular = 0.0
 	lanterna.shadow_enabled = true
 	lanterna.add_to_group("sombra")
-	lanterna.position = Vector3(0.15, -0.12, 0.0)
 	lanterna.visible = false
+	lanterna.top_level = true
 	camera.add_child(lanterna)
+	var halo := SpotLight3D.new()
+	halo.light_color = Color(1.0, 0.85, 0.62)
+	halo.light_energy = 0.35
+	halo.spot_range = 7.0
+	halo.spot_angle = 52.0
+	halo.spot_angle_attenuation = 1.6
+	halo.spot_attenuation = 1.6
+	halo.light_specular = 0.0
+	lanterna.add_child(halo)
+	mao_lanterna = PS1.lanterna_modelo()
+	mao_lanterna.position = Vector3(0.27, -0.23, -0.45)
+	mao_lanterna.rotation_degrees = Vector3(6, 9, 0)
+	camera.add_child(mao_lanterna)
 	raio = RayCast3D.new()
 	raio.target_position = Vector3(0, 0, -1.7)
 	raio.collision_mask = 1 | 2
@@ -171,6 +188,7 @@ func usar() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	_seguir_lanterna(dt)
 	var entrada := mover
 	if controle:
 		var k := Vector2(
@@ -244,3 +262,16 @@ func _passo() -> void:
 	_som_passo.stream = lista[randi() % lista.size()]
 	_som_passo.pitch_scale = randf_range(0.9, 1.08)
 	_som_passo.play()
+
+
+func _seguir_lanterna(dt: float) -> void:
+	mao_lanterna.visible = lanterna.visible
+	if not lanterna.visible:
+		lanterna.global_transform = mao_lanterna.global_transform
+		return
+	var ponta: Transform3D = mao_lanterna.global_transform
+	lanterna.global_position = ponta.origin + ponta.basis.z * -0.14
+	var q_atual := lanterna.global_basis.get_rotation_quaternion()
+	var q_alvo := camera.global_basis.get_rotation_quaternion()
+	lanterna.global_basis = Basis(q_atual.slerp(q_alvo, clampf(dt * 14.0, 0.0, 1.0)))
+	mao_lanterna.rotation_degrees = Vector3(6, 9, 0)
