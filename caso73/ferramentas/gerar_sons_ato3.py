@@ -69,7 +69,8 @@ def pancadas():
 
 
 if __name__ == "__main__":
-    save("respiracao_coisa", respiracao_coisa(), 0.8)
+    # a respiracao da Coisa foi trocada por rosnados reais (sons/rosnado_coisa.wav, CC0)
+    # save("respiracao_coisa", respiracao_coisa(), 0.8)
     save("grito_coisa", grito_coisa(), 0.85)
     save("interruptor", interruptor(), 0.7)
     save("lampada", lampada(), 0.5)

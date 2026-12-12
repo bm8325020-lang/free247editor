@@ -57,6 +57,7 @@ var amb_fora: AudioStreamPlayer
 var amb_dentro: AudioStreamPlayer
 var musica: AudioStreamPlayer
 var tensao: AudioStreamPlayer
+var perseguicao: AudioStreamPlayer
 var geladeira: AudioStreamPlayer3D
 var tv_som: AudioStreamPlayer3D
 var _acao_pendente := ""
@@ -416,7 +417,7 @@ func _buses() -> void:
 
 
 const LOOPS := ["garoa", "chuva_telhado", "geladeira", "tv", "pad_medo", "tensao", "drone", "rua",
-	"chuveiro", "fita", "ventilador", "torcida", "fogo", "respiracao_coisa"]
+	"chuveiro", "fita", "ventilador", "torcida", "fogo", "rosnado_coisa", "perseguicao"]
 
 
 ## Carrega um som (os do ElevenLabs sao .mp3; os sintetizados, .wav) e liga o loop dos ambientes.
@@ -478,6 +479,7 @@ func _sons() -> void:
 	amb_dentro = _player("chuva_telhado", "Amb", -60, false)
 	musica = _player("pad_medo", "Musica", -60, false)
 	tensao = _player("tensao", "Musica", -60, false)
+	perseguicao = _player("perseguicao", "Musica", -60, false)
 	geladeira = _player3d("geladeira", Vector3(8.55, 1.0, 0.55), -14, 5)
 	tv_som = _player3d("tv", Vector3(4.4, 0.9, 2.2), -18, 4)
 	var rua := _player3d("rua", Vector3(5, 1, 14), -6, 14)
@@ -1156,7 +1158,7 @@ func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 		2:
 			# a respiracao dela bem atras, e a camera vira sozinha
 			var atras: Vector3 = jog.camera.global_position + jog.camera.global_transform.basis.z * 2.0
-			var r := _player3d("respiracao_coisa", atras, 4, 6)
+			var r := _player3d("rosnado_coisa", atras, 4, 6)
 			r.bus = "Susto"     # os outros sons estao cortados
 			r.play()
 			await espera(1.1)
@@ -2392,7 +2394,7 @@ func _soltar_coisa(pos: Vector3) -> void:
 	if coisa_caca == null:
 		coisa_caca = casa.modelo("coisa_caca", casa.COISA, 2.15, pos, 0)
 		PS1.tingir(coisa_caca, Color(0.38, 0.36, 0.35))
-		var r := _player3d("respiracao_coisa", Vector3.ZERO, 2, 9)
+		var r := _player3d("rosnado_coisa", Vector3.ZERO, 2, 9)
 		r.reparent(coisa_caca, false)
 		r.position = Vector3(0, 1.7, 0)
 		r.play()
@@ -2415,10 +2417,17 @@ func _coisa_foge() -> void:
 
 
 func _amb_coisa(perto: float) -> void:
-	# quando ela esta perto, o resto do som some e fica so a respiracao dela
-	var db := lerpf(0.0, -30.0, clampf(perto, 0.0, 1.0))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Amb"), db)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musica"), db)
+	# quando ela esta perto, o ambiente some e a musica de perseguicao sobe
+	var p := clampf(perto, 0.0, 1.0)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Amb"), lerpf(0.0, -30.0, p))
+	var cacando := caca_ativa or _forro_caca
+	if cacando and not perseguicao.playing:
+		perseguicao.play()
+		volume(tensao, -60.0, 1.0)
+	var alvo := lerpf(-22.0, -4.0, p) if cacando else -60.0
+	perseguicao.volume_db = move_toward(perseguicao.volume_db, alvo, 40.0 * get_process_delta_time()) if cacando else alvo
+	if not cacando:
+		perseguicao.stop()
 
 
 func _cacar(dt: float) -> void:
@@ -2628,7 +2637,7 @@ func forro() -> void:
 		# a mesma criatura do susto (a de terno, alta demais): continuidade, e ela nao some no escuro
 		coisa_forro = casa.modelo("coisa_forro", "res://modelos/criatura_boca.glb", 2.2, _f(Vector3(6.9, 0, 0)), -90)
 		PS1.tingir(coisa_forro, Color(0.75, 0.73, 0.7))
-		var r := _player3d("respiracao_coisa", Vector3.ZERO, 4, 10)
+		var r := _player3d("rosnado_coisa", Vector3.ZERO, 4, 10)
 		r.reparent(coisa_forro, false)
 		r.position = Vector3(0, 1.7, 0)
 	coisa_forro.visible = false
@@ -2672,7 +2681,7 @@ func forro() -> void:
 	if not virou:
 		# demorou: o bafo no pescoco, e a cabeca vira sozinha
 		var atras: Vector3 = jog.camera.global_position + jog.camera.global_transform.basis.z * 1.2
-		som3d("respiracao_coisa", atras, 6)
+		som3d("rosnado_coisa", atras, 6)
 		await espera(0.9)
 		await jog.virar_para(Vector3(atras.x, jog.camera.global_position.y, atras.z), 0.14)
 	print("SUSTO FORRO virou=", virou)
@@ -2684,7 +2693,7 @@ func forro() -> void:
 	hud.preto(0.0)
 	jog.lanterna.visible = true
 	som("lanterna_click", -4)
-	await fala("", "Sumiu. Mas a respiração continua. Lá no fundo do forro.")
+	await fala("", "Sumiu. Mas o rosnado continua. Lá no fundo do forro.")
 	# ela fica no escuro, no comeco do forro, e vem chegando a cada vez que voce chama
 	# depois do susto, nada: ela so volta a ser vista quando voce chama o Rafa
 	coisa_forro.position = _f(Vector3(casa.FORRO_L - 9.6, 0, 0))
@@ -2869,8 +2878,9 @@ func _creditos(titulo: String, sub: String) -> void:
 	await hud.tela_texto(["CASO 73",
 		"Inspirado no caso de Guarulhos (1973). Nomes, personagens e acontecimentos foram alterados.",
 		"Existem três finais. Você viu um.",
-		"Recortes de jornal encontrados: %d de 5" % maxi(recortes_achados().size(), recortes_lidos.size())],
-		[30, 13, 13, 12], [Color(0.85, 0.2, 0.15), Color(0.8, 0.8, 0.75), Color(0.55, 0.55, 0.55), Color(0.6, 0.55, 0.42)], "TOQUE PARA VOLTAR AO MENU")
+		"Recortes de jornal encontrados: %d de 5" % maxi(recortes_achados().size(), recortes_lidos.size()),
+		"Música: Cleyton Kauffman, yd  ·  Rosnados: silent beast growls (OpenGameArt, CC0)"],
+		[30, 13, 13, 12, 10], [Color(0.85, 0.2, 0.15), Color(0.8, 0.8, 0.75), Color(0.55, 0.55, 0.55), Color(0.6, 0.55, 0.42), Color(0.45, 0.45, 0.45)], "TOQUE PARA VOLTAR AO MENU")
 	print("CREDITOS")
 	get_tree().reload_current_scene()
 
@@ -3197,7 +3207,7 @@ func _evento(ev: String) -> void:
 		"uivo":
 			som3d("uivo", Vector3(4.0, 3.0, 16.0), 6)
 		"respiracao_nuca":
-			var r := _player3d("respiracao_coisa", atras + Vector3(0, 0.3, 0), -8, 4)
+			var r := _player3d("rosnado_coisa", atras + Vector3(0, 0.3, 0), -8, 4)
 			r.play()
 			await espera(2.5)
 			r.queue_free()

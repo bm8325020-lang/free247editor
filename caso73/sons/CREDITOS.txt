@@ -1,0 +1,10 @@
+Sons de terceiros usados no CASO 73 (todos CC0 1.0, dominio publico: uso comercial livre, credito opcional)
+
+tensao.wav        "Ambient Horror Track 01" - Cleyton Kauffman
+                  https://opengameart.org/content/ambient-horror-track-01
+perseguicao.wav   "Insistent: background loop" - yd
+                  https://opengameart.org/content/insistent-background-loop
+rosnado_coisa.wav "silent beast growls" (3 rosnados, mais graves e com pausas entre eles)
+                  https://opengameart.org/content/silent-beast-growls4
+
+Os demais sons foram sintetizados pelos scripts em ferramentas/.

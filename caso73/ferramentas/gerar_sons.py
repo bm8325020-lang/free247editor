@@ -463,7 +463,8 @@ if __name__ == "__main__":
     save("geladeira", geladeira(), 0.5)
     save("tv", tv(), 0.4)
     save("pad_medo", pad_medo(), 0.8)
-    save("tensao", tensao(), 0.7)
+    # tensao.wav agora e musica de verdade (CC0, ver sons/CREDITOS.txt): nao sobrescrever
+    # save("tensao", tensao(), 0.7)
     save("drone", drone(), 0.7)
     save("rua", rua(), 0.7)
     save("coracao", coracao(), 0.85)
