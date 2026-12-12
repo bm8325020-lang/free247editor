@@ -330,3 +330,9 @@ Antes de acender as luzes, no Ato 3, agora tem uma noite de verdade (scripts/noi
 9. **Voz falsa do Rafa**: "Mano...? Tô aqui, na cozinha. Vem." Ela está lá, parada no escuro, esperando.
 10. **Ser pego custa caro**: ela arranca um fusível da sua mão e espalha de novo, gasta pilha e fica mais rápida. Na fase das luzes, ela apaga duas que você já tinha acendido.
 - Testes: teste-noite-auto (resolve tudo) 0 erros; teste-noite-ia confirma patrulha, ouvir, ver, perseguir, perder o rastro, voz falsa e portas; teste-pontos confere os 20 lugares (livres e visíveis).
+- Quarto da menina mobiliado com a biblioteca nova da ia3d: cavalo de balanço, baú, espelho de pé e a boneca de porcelana (que também é a boneca que anda pela casa). Refeitos só na CPU com o reprocessador, versão leve para celular.
+
+## Biblioteca da ia3d (lote de 20 na GPU)
+- Bons: cadeira de madeira, cadeira de rodas, bicicleta, carrinho de bebê, cavalo de balanço, espelho de pé, fantasma, lampião, mala, relógio de pêndulo, baú, ventilador.
+- Quebrados: berço e caixote (ripas finas viram estilhaço), máquina de escrever (bolha), vitrola (tampa em caco), manequim (saiu duplicado). A boneca ficou mole de forma, mas com textura e no escuro funciona.
+- Ficam em ia3d/biblioteca/ só a forma bruta e a imagem (refaz o modelo na CPU em segundos).

@@ -530,6 +530,12 @@ func _iniciar() -> void:
 			await espera(0.6)
 			await RenderingServer.frame_post_draw
 			get_tree().root.get_texture().get_image().save_png("%s/n9_desenhos.png" % pasta)
+			jog.position = Vector3(8.6, casa.Y2, 2.3)
+			await get_tree().physics_frame
+			await jog.virar_para(Vector3(5.9, casa.Y2 + 0.3, 4.0), 0.05)
+			await espera(0.6)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/n11_moveis.png" % pasta)
 			hud.cadeado(3)
 			await espera(1.0)
 			await RenderingServer.frame_post_draw

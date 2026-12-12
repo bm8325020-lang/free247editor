@@ -224,6 +224,12 @@ func _montar_quarto_menina() -> void:
 			var x := -0.12 + j * 0.05
 			var cj: Color = [Color(0.8, 0.2, 0.15), Color(0.2, 0.35, 0.75), Color(0.85, 0.6, 0.15)][j]
 			casa.caixa(Vector3(x, -0.17, 0.005), Vector3(x + 0.025, -0.07, 0.008), PS1.liso(cj), false, d)
+	# moveis da menina (biblioteca da ia3d, refeitos na CPU para celular)
+	if casa.objeto_ia("cavalo_balanco", 0.8, Vector3(5.75, Y2, 3.85), 60, q):
+		casa.colisor(Vector3(5.75, Y2 + 0.4, 3.85), Vector3(0.9, 0.8, 0.5))
+	if casa.objeto_ia("bau", 0.55, Vector3(6.25, Y2, 4.15), 180, q):
+		casa.colisor(Vector3(6.25, Y2 + 0.28, 4.15), Vector3(0.75, 0.55, 0.45))
+	casa.objeto_ia("espelho_pe", 1.55, Vector3(8.55, Y2, 2.45), -135, q)
 	# a boneca da menina: sentada na cama (e depois ela anda pela casa quando voce nao olha)
 	boneca = _criar_boneca()
 	boneca.position = Vector3(7.5, Y2 + 0.62, 3.4)
