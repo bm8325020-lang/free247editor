@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal toque_tela   # qualquer toque (para "toque para continuar")
 signal glitch_tv    # o quadro estranho apareceu na TV (o main toca o som)
+signal lanterna_tocada   # botao da lanterna (so na noite)
 
 const SENS_OLHAR := 0.0085
 
@@ -11,6 +12,9 @@ var jogador: Node = null
 var filtro_pai: Node = null        # o filtro PS1 fica dentro do mundo 3D (baixa resolucao)
 var alvo: Variant = null          # Vector3 do objetivo atual, ou null
 var controles_visiveis := true
+var bateria := -1.0          # 0..1 mostra o botao da lanterna e a pilha; < 0 esconde
+var lanterna_ligada := true
+var _lant_rect := Rect2()
 
 var fonte: FontFile
 var _tela: Control
@@ -502,6 +506,95 @@ func escolher(titulo: String, opcoes: Array, rodape: String = "", auto := false)
 	return escolha[0]
 
 
+## Botao no estilo do menu (fundo escuro, borda vermelha).
+func _botao(texto: String, tam: Vector2, fsize: int = 17) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.custom_minimum_size = tam
+	b.add_theme_font_size_override("font_size", fsize)
+	b.add_theme_color_override("font_color", Color(0.9, 0.86, 0.78))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.05, 0.05, 0.85)
+	sb.border_color = Color(0.5, 0.15, 0.1)
+	sb.set_border_width_all(1)
+	for k in ["normal", "hover", "focus"]:
+		b.add_theme_stylebox_override(k, sb)
+	var sp := sb.duplicate()
+	sp.bg_color = Color(0.3, 0.06, 0.05, 0.9)
+	b.add_theme_stylebox_override("pressed", sp)
+	if fonte != null:
+		b.add_theme_font_override("font", fonte)
+	return b
+
+
+## Cadeado de segredo: n rodinhas (0-9). Devolve o numero montado, ou "" se saiu.
+## auto: (testes) ja devolve esse codigo.
+func cadeado(n: int, auto: String = "") -> String:
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.7)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fundo)
+	var caixa := VBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
+	caixa.add_theme_constant_override("separation", 8)
+	fundo.add_child(caixa)
+	var t := _label(22, Color(0.85, 0.82, 0.75))
+	t.text = "CADEADO"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(t)
+	var linha := HBoxContainer.new()
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_theme_constant_override("separation", 14)
+	caixa.add_child(linha)
+	var dig: Array[int] = []
+	var rotulos: Array[Label] = []
+	for i in n:
+		dig.append(0)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 4)
+		linha.add_child(col)
+		var cima := _botao("▲", Vector2(54, 34))
+		var l := _label(34, Color(1, 0.9, 0.6))
+		l.text = "0"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var baixo := _botao("▼", Vector2(54, 34))
+		col.add_child(cima)
+		col.add_child(l)
+		col.add_child(baixo)
+		rotulos.append(l)
+		cima.pressed.connect(func() -> void:
+			dig[i] = (dig[i] + 1) % 10
+			rotulos[i].text = str(dig[i])
+			_blip.play())
+		baixo.pressed.connect(func() -> void:
+			dig[i] = (dig[i] + 9) % 10
+			rotulos[i].text = str(dig[i])
+			_blip.play())
+	var botoes := HBoxContainer.new()
+	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
+	botoes.add_theme_constant_override("separation", 12)
+	caixa.add_child(botoes)
+	var res := [null]
+	var abrir := _botao("ABRIR", Vector2(110, 32))
+	var sair := _botao("SAIR", Vector2(110, 32))
+	botoes.add_child(abrir)
+	botoes.add_child(sair)
+	abrir.pressed.connect(func() -> void:
+		var c := ""
+		for d in dig:
+			c += str(d)
+		res[0] = c)
+	sair.pressed.connect(func() -> void: res[0] = "")
+	if auto != "":
+		await get_tree().create_timer(0.5, false).timeout
+		res[0] = auto
+	while res[0] == null:
+		await get_tree().process_frame
+	fundo.queue_free()
+	return res[0]
+
+
 # ---------------------------------------------------------------- toque
 
 func _input(e: InputEvent) -> void:
@@ -509,6 +602,9 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if (e as InputEventKey).keycode == KEY_ESCAPE and _pausa_rect.has_area():
 			pausar()
+			return
+		if (e as InputEventKey).keycode == KEY_F and _lant_rect.has_area():
+			lanterna_tocada.emit()
 			return
 		toque_tela.emit()
 	if e is InputEventScreenTouch:
@@ -522,6 +618,9 @@ func _input(e: InputEvent) -> void:
 				return
 			if _btn_rect.has_point(t.position) and jogador.foco != null:
 				jogador.usar()
+				return
+			if _lant_rect.has_point(t.position):
+				lanterna_tocada.emit()
 				return
 			if t.position.x < tam.x * 0.45 and _joy_id == -1:
 				_joy_id = t.index
@@ -565,7 +664,9 @@ func _desenhar() -> void:
 	if not ctrl_ok:
 		_btn_rect = Rect2()
 		_pausa_rect = Rect2()
+		_lant_rect = Rect2()
 		return
+	_desenhar_lanterna(tam)
 	# botao de pausa (canto de cima, a direita)
 	_pausa_rect = Rect2(tam.x - 44, 2, 42, 34)
 	_tela.draw_rect(Rect2(tam.x - 28, 10, 4, 14), Color(1, 1, 1, 0.45))
@@ -636,6 +737,29 @@ func _desenhar() -> void:
 			_tela.draw_polyline(pts, Color(1, 0.9, 0.6, a), 1.5)
 			var dist := (p - cam.global_position).length()
 			_tela.draw_string(fonte, s + Vector2(-10, 24), "%dm" % int(round(dist)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.9, 0.6, a))
+
+
+## Botao da lanterna (acima do botao usar) com a pilha embaixo. Pilha fraca pisca vermelho.
+func _desenhar_lanterna(tam: Vector2) -> void:
+	if bateria < 0.0:
+		_lant_rect = Rect2()
+		return
+	_lant_rect = Rect2(tam.x - 62, tam.y - 136, 48, 48)
+	var cor := Color(1, 0.9, 0.6, 0.75) if lanterna_ligada else Color(1, 1, 1, 0.3)
+	_tela.draw_rect(_lant_rect, Color(0, 0, 0, 0.45))
+	_tela.draw_rect(_lant_rect, cor, false, 1.0)
+	# lanterna desenhada: corpo, cabeca e o facho
+	var o := _lant_rect.position + Vector2(10, 18)
+	_tela.draw_rect(Rect2(o, Vector2(16, 8)), cor)
+	_tela.draw_colored_polygon(PackedVector2Array([o + Vector2(16, -2), o + Vector2(22, -4), o + Vector2(22, 12), o + Vector2(16, 10)]), cor)
+	if lanterna_ligada:
+		_tela.draw_colored_polygon(PackedVector2Array([o + Vector2(22, -4), o + Vector2(30, -9), o + Vector2(30, 17), o + Vector2(22, 12)]), Color(1, 0.9, 0.6, 0.25))
+	# pilha
+	var b := Rect2(_lant_rect.position + Vector2(6, 36), Vector2(36, 6))
+	var fraca := bateria < 0.2
+	var cb := Color(1, 0.25, 0.2, 0.5 + 0.5 * absf(sin(_t * 6.0))) if fraca else Color(0.8, 1, 0.7, 0.8)
+	_tela.draw_rect(b, Color(1, 1, 1, 0.25), false, 1.0)
+	_tela.draw_rect(Rect2(b.position, Vector2(b.size.x * clampf(bateria, 0, 1), b.size.y)), cb)
 
 
 # ---------------------------------------------------------------- minigame: penaltis na TV

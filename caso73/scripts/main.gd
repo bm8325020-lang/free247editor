@@ -6,8 +6,10 @@ extends Node3D
 const Casa := preload("res://scripts/casa.gd")
 const Jogador := preload("res://scripts/jogador.gd")
 const Hud := preload("res://scripts/hud.gd")
+const Noite := preload("res://scripts/noite.gd")
 
 var casa: Node3D
+var noite: Node
 var jog: CharacterBody3D
 var hud: CanvasLayer
 var rafa: Node3D
@@ -79,6 +81,10 @@ func _ready() -> void:
 	hud.filtro_pai = self
 	(camada_ui if camada_ui != null else self).add_child(hud)
 	hud.jogador = jog
+	noite = Noite.new(self)
+	add_child(noite)
+	hud.lanterna_tocada.connect(noite.alternar_lanterna)
+	jog.barulho.connect(noite.ouviu)
 	_personagens()
 	_sons()
 	diretor()
@@ -460,6 +466,89 @@ func _iniciar() -> void:
 			await forro()
 		"teste-forro-tour":
 			await _teste_forro_tour()
+		"teste-pontos":
+			await _teste_pontos()
+		"teste-noite-ia":
+			# a Coisa sozinha com o jogador parado/andando: patrulha, ouve, ve, voz, casa muda
+			Engine.time_scale = 4.0
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+			luz_geral(false)
+			noite.preparar()
+			noite._prox_muda = 5.0
+			noite._prox_voz = 30.0
+			_soltar_coisa(Vector3(-11.0, 0, 2.5))
+			jog.controle = true
+			var lugares := [Vector3(2.4, 0, 2.6), Vector3(7.0, 0, 2.4), Vector3(4.25, 0, -2.5), Vector3(-3.0, 0, 1.2)]
+			for i in 40:
+				jog.position = lugares[(i / 6) % lugares.size()]
+				if i % 6 == 3:
+					jog.barulho.emit(jog.global_position)
+				if i == 20:
+					noite.alternar_lanterna()
+				await espera(2.0)
+				print("IA t=", i * 2, " estado=", noite.estado, " zona_coisa=", _zona(coisa_caca.global_position), " dist=", snappedf(coisa_caca.global_position.distance_to(jog.global_position), 0.1), " vis=", coisa_caca.visible, " bat=", snappedf(noite.bateria, 0.01))
+			get_tree().quit()
+		"teste-noite-fotos":
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+			luz_geral(false)
+			noite.preparar()
+			jog.controle = true
+			var pasta := OS.get_environment("CASO73_SHOT")
+			var fotos := []
+			for id in noite.itens:
+				fotos.append([noite.itens[id]["tipo"], noite.itens[id]["pos"]])
+			var vistas := [["porta", Vector3(6.6, casa.Y2, 0.9), Vector3(6.7, casa.Y2 + 0.9, 2.0)]]
+			for f in fotos.slice(0, 4):
+				vistas.append([f[0], f[1], f[1]])
+			for i in vistas.size():
+				var v: Array = vistas[i]
+				noite._teleportar(Vector3(v[1].x, casa.Y2 if v[1].y > 1.0 else 0.0, v[1].z), 1.0 if i > 0 else 0.0)
+				await get_tree().physics_frame
+				await jog.virar_para(v[2], 0.05)
+				await espera(0.6)
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_png("%s/n%d_%s.png" % [pasta, i, v[0]])
+			# o quarto da menina por dentro
+			noite.cadeado_aberto = true
+			casa.porta_trancado.rotation_degrees.y = 95
+			(casa.get_meta("cadeado_no") as Node3D).visible = false
+			jog.position = Vector3(6.6, casa.Y2, 2.4)
+			await get_tree().physics_frame
+			await jog.virar_para(Vector3(7.8, casa.Y2 + 0.7, 3.8), 0.05)
+			await espera(0.6)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/n8_quarto.png" % pasta)
+			jog.position = Vector3(7.8, casa.Y2, 3.3)
+			await get_tree().physics_frame
+			await jog.virar_para(Vector3(5.0, casa.Y2 + 1.3, 3.3), 0.05)
+			await espera(0.6)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/n9_desenhos.png" % pasta)
+			hud.cadeado(3)
+			await espera(1.0)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/n10_cadeado.png" % pasta)
+			get_tree().quit()
+		"teste-noite-auto", "teste-noite":
+			if _teste.ends_with("auto"):
+				Engine.time_scale = 3.0
+				_auto_toque()
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+			luz_geral(false)
+			jog.lanterna.visible = true
+			jog.position = Vector3(2.0, 0, -0.8)
+			await _noite_escura()
+			print("TESTE NOITE OK")
+			get_tree().quit()
 		"teste-pia-tour":
 			await _teste_pia_tour()
 		"teste-coisa-tour":
@@ -671,6 +760,7 @@ func _process(_dt: float) -> void:
 	if casa.fogo.visible:
 		casa.luz_fogo.light_energy = randf_range(1.4, 2.6)
 	_rafa_cabeca_tick(_dt)
+	noite.tick(_dt)
 	if caca_ativa:
 		_cacar(_dt)
 	if _forro_caca:
@@ -854,6 +944,8 @@ func npc_virar_para(npc: Node3D, alvo: Vector3, tempo: float = 0.4) -> void:
 # ---------------------------------------------------------------- fluxo
 
 func _on_interagiu(acao: String) -> void:
+	if noite.trata(acao):
+		return
 	if acao == "pia" and pia_livre:
 		torneira(not casa.torneira_aberta)
 		return
@@ -1304,7 +1396,7 @@ func susto_entregador() -> void:
 
 
 func _grito() -> void:
-	await impacto_coisa()
+	await _susto_variante()
 	await espera(2.4)
 	# respiracao ofegante que vai acalmando (toca uma vez, sem loop)
 	var resp := _player("respiracao", "Sfx", -8)
@@ -1332,6 +1424,45 @@ func _grito() -> void:
 ## Antes do golpe, todo o som do jogo corta (o silencio e o que prepara o susto).
 var _susto_ultimo := -1
 var _susto_congela := 0.0   # so nos testes: segura o quadro do susto para a captura
+
+
+## [SUSTO] "Vira e ela esta ali" com variante sorteada, para o jogador nao aprender o padrao:
+##   direto     - vira e ela esta na cara (o classico)
+##   atrasado   - vira, nao tem nada; respira... passos atras, e ai sim
+##   de_novo    - vira, nao tem nada; um sussurro ATRAS de novo: vira outra vez e ela esta la
+## Nao repete a mesma variante duas vezes seguidas.
+var _variante_ultima := ""
+
+
+func _susto_variante() -> void:
+	var ops := ["direto", "atrasado", "de_novo"]
+	ops.erase(_variante_ultima)
+	var v: String = ops.pick_random()
+	if OS.get_environment("CASO73_VARIANTE") != "":
+		v = OS.get_environment("CASO73_VARIANTE")
+	_variante_ultima = v
+	print("SUSTO variante ", v)
+	match v:
+		"atrasado":
+			await espera(randf_range(2.2, 3.4))
+			var atras: Vector3 = jog.global_position + jog.cabeca.global_transform.basis.z * 1.2 + Vector3(0, 0.1, 0)
+			som3d("passos_atras", atras, -2)
+			await espera(0.7)
+			await impacto_coisa()
+		"de_novo":
+			await espera(1.1)
+			var atras2: Vector3 = jog.global_position + jog.cabeca.global_transform.basis.z * 0.9 + Vector3(0, 1.5, 0)
+			som3d("sussurro", atras2, 2)
+			var yaw0: float = jog.yaw_graus()
+			var t := 0.0
+			while t < 6.0 and not _teste.ends_with("auto"):
+				t += get_process_delta_time()
+				if absf(wrapf(jog.yaw_graus() - yaw0, -180.0, 180.0)) > 100.0:
+					break
+				await get_tree().process_frame
+			await impacto_coisa()
+		_:
+			await impacto_coisa()
 
 
 func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
@@ -1704,7 +1835,7 @@ func ato1() -> void:
 		if abs(wrapf(jog.yaw_graus() - yaw0, -180.0, 180.0)) > 100.0:
 			break
 		await get_tree().process_frame
-	await impacto_coisa()
+	await _susto_variante()
 	await espera(2.0)
 
 	# 7. acordando no chao do banheiro
@@ -2577,6 +2708,7 @@ func _ato3_fitas() -> void:
 	jog.tremer(0.3)
 	await espera(1.5)
 	await fala("VOCÊ", "Todas as luzes. Eu tenho que acender a casa inteira.")
+	await _noite_escura()
 
 	# 2. acender a casa enquanto a Coisa caca
 	_soltar_coisa(Vector3(7.2, 0, -4.2))
@@ -2616,6 +2748,54 @@ func _ato3_fitas() -> void:
 	coisa_caca.visible = false
 	casa.interagiveis["fita_extra"].set_meta("ativo", false)
 	_recortes_ativos(false)
+
+
+## [NOITE] A energia cai: ela arrancou os 3 fusiveis e espalhou pela casa (noite.gd).
+## Sem luz nenhuma, ela patrulha, ouve passo correndo e caca quem ela ve.
+func _noite_escura() -> void:
+	jog.controle = false
+	som("queda_luz", -2)
+	jog.tremer(0.3)
+	await espera(1.2)
+	await fala("", "Um estalo no quintal. A geladeira para de zumbir. A luz da rua, pela janela, some.")
+	await fala("VOCÊ", "O quadro de luz.")
+	jog.controle = true
+	casa.interagiveis["quadro_luz"].set_meta("auto_pos", Vector3(8.25, 0, -2.3))
+	await esperar_usar("quadro_luz", "Vá até o quadro de luz no quintal", "ABRIR")
+	jog.controle = false
+	await jog.virar_para(casa.quadro_luz.global_position, 0.5)
+	await fala("", "A tampa está arrancada. Os três fusíveis sumiram. No lugar, marcas de dedo. Dedos compridos demais.")
+	await fala("VOCÊ", "Ela espalhou pela casa. Eu tenho que achar.")
+	noite.preparar()
+	var ql: StaticBody3D = casa.interagiveis["quadro_luz"]
+	ql.set_meta("rotulo", "COLOCAR FUSÍVEL")
+	ql.set_meta("ativo", true)
+	casa.interagiveis["esconder_beliche"].set_meta("ativo", true)
+	casa.interagiveis["esconder_box"].set_meta("ativo", true)
+	_recortes_ativos(true)
+	_soltar_coisa(Vector3(-11.0, 0, 2.5))
+	volume(tensao, -26.0, 4.0)
+	hud.cartao("", "Correndo, ela escuta. Com a lanterna acesa, ela te vê de longe.", 4.5)
+	jog.controle = true
+	noite._atualizar_objetivo()
+	if _teste.ends_with("auto"):
+		await noite.auto_resolver()
+	while noite.fusiveis_postos < 3:
+		await get_tree().process_frame
+	jog.controle = false
+	caca_ativa = false
+	_amb_coisa(0.0)
+	coisa_caca.visible = false
+	noite.terminar()
+	ql.set_meta("ativo", false)
+	ql.set_meta("rotulo", "LIGAR")
+	casa.interagiveis["esconder_beliche"].set_meta("ativo", false)
+	casa.interagiveis["esconder_box"].set_meta("ativo", false)
+	som3d("interruptor", casa.quadro_luz.global_position, 0)
+	await espera(0.8)
+	await fala("", "O quadro estala. A geladeira volta a zumbir.")
+	print("NOITE FIM pegos=", noite.agressao)
+	jog.controle = true
 
 
 ## A cacada: acender as 5 luzes. A Coisa apaga as que ela alcanca.
@@ -2726,6 +2906,9 @@ func _cacar(dt: float) -> void:
 		return
 	# escondido: ela vem ate perto, fareja uns segundos e vai embora pelo quintal
 	var destino := Vector3(jog.global_position.x, 0, jog.global_position.z)
+	if noite.ativa:
+		# casa sem luz: ela patrulha, ouve e so caca quem ela ve (noite.gd)
+		destino = noite.destino(coisa_caca, dist, dt)
 	if escondido and dist < 1.3:
 		_caca_perdeu += dt
 	if _caca_perdeu > 0.0 and escondido and _caca_perdeu < 3.5 and dist < 1.3:
@@ -2761,7 +2944,7 @@ func _cacar(dt: float) -> void:
 	if d.length() < 0.15:
 		_caca_rota.pop_front()
 		return
-	coisa_caca.position += d.normalized() * min(VEL_COISA * dt, d.length())
+	coisa_caca.position += d.normalized() * min(VEL_COISA * (noite.vel_mult() if noite.ativa else 1.0) * dt, d.length())
 	coisa_caca.rotation.y = lerp_angle(coisa_caca.rotation.y, atan2(d.x, d.z), 0.15)
 	if dist < 0.95 and not _aceso(zj) and not _pego and jog.controle:
 		if _teste.ends_with("auto"):
@@ -2780,7 +2963,15 @@ func _pegar() -> void:
 	await espera(2.5)
 	jog.position = Vector3(2.6, 0, 2.0) if _aceso("sala") else Vector3(4.25, 0, -2.0)
 	await hud.fade(0.0, 1.5)
-	await fala("", "Ela me pegou. Mas me soltou. Ainda não acabou.")
+	if noite.ativa:
+		await fala("", noite.punir())
+	else:
+		# ser pego custa caro: ela apaga duas das luzes que voce ja tinha acendido
+		var acesas: Array = COMODOS.filter(func(c: String) -> bool: return _aceso(c))
+		acesas.shuffle()
+		for c in acesas.slice(0, 2):
+			apagar(c)
+		await fala("", "Ela me pegou. Mas me soltou. E apagou luz que eu tinha acendido." if not acesas.is_empty() else "Ela me pegou. Mas me soltou. Ainda não acabou.")
 	jog.controle = true
 	_caca_volta = 6.0
 	_pego = false
@@ -3158,6 +3349,42 @@ func _creditos(titulo: String, sub: String) -> void:
 		[30, 13, 13, 12, 10], [Color(0.85, 0.2, 0.15), Color(0.8, 0.8, 0.75), Color(0.55, 0.55, 0.55), Color(0.6, 0.55, 0.42), Color(0.45, 0.45, 0.45)], "TOQUE PARA VOLTAR AO MENU")
 	print("CREDITOS")
 	get_tree().reload_current_scene()
+
+
+## Confere cada lugar sorteavel da noite: livre de colisao e visivel (foto em CASO73_SHOT).
+func _teste_pontos() -> void:
+	hud.preto(0.0)
+	_estado_pos_ato2()
+	luz_geral(true)
+	jog.controle = false
+	var pasta := OS.get_environment("CASO73_SHOT")
+	var marca := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 0.12, 0.12)
+	marca.mesh = bm
+	marca.material_override = PS1.liso(Color(1, 0.1, 0.1), 2.0)
+	add_child(marca)
+	await get_tree().physics_frame
+	for nome in noite.PONTOS:
+		var p: Vector3 = noite.PONTOS[nome]
+		marca.global_position = p + Vector3(0, 0.06, 0)
+		var base := Vector3(p.x, p.y if p.y > 1.0 else 0.0, p.z)
+		var achou := false
+		for k in 8:
+			var a := k * PI / 4.0
+			var c := base + Vector3(cos(a), 0, sin(a)) * 1.3
+			if noite.ponto_livre(c) and _zona(c) == _zona(base):
+				jog.position = c
+				achou = true
+				break
+		await get_tree().physics_frame
+		await jog.virar_para(p, 0.05)
+		await espera(0.4)
+		print("PONTO ", nome, " livre=", noite.ponto_livre(p), " jogador=", achou, " zona=", _zona(p))
+		if pasta != "":
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/p_%s.png" % [pasta, nome])
+	get_tree().quit()
 
 
 func _teste_forro_tour() -> void:

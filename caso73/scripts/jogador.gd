@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## ou do teclado/mouse, e avisa quando interage com algo.
 
 signal interagiu(acao: String)
+signal barulho(pos: Vector3)    # passo correndo (a Coisa ouve)
 
 const VEL := 1.9
 const ALTURA_OLHO := 1.58
@@ -26,6 +27,8 @@ var _som_passo: AudioStreamPlayer3D
 var _fov_base := 70.0
 var _andando_sozinho := false
 var lanterna: SpotLight3D
+var pode_correr := false      # so na noite: joystick no talo = corre (e faz barulho)
+var correndo := false
 var mao_lanterna: Node3D
 
 
@@ -209,8 +212,10 @@ func _physics_process(dt: float) -> void:
 	if controle:
 		var base := Basis(Vector3.UP, _yaw)
 		var dir := base * Vector3(entrada.x, 0, entrada.y)
-		velocity.x = dir.x * VEL
-		velocity.z = dir.z * VEL
+		correndo = pode_correr and (entrada.length() > 0.93 or Input.is_key_pressed(KEY_SHIFT)) and entrada.length() > 0.5
+		var vel := VEL * (1.6 if correndo else 1.0)
+		velocity.x = dir.x * vel
+		velocity.z = dir.z * vel
 	velocity.y -= 9.8 * dt if not is_on_floor() else 0.0
 	move_and_slide()
 
@@ -261,7 +266,10 @@ func _passo() -> void:
 		return
 	_som_passo.stream = lista[randi() % lista.size()]
 	_som_passo.pitch_scale = randf_range(0.9, 1.08)
+	_som_passo.volume_db = -2.0 if correndo else -8.0
 	_som_passo.play()
+	if correndo:
+		barulho.emit(global_position)
 
 
 func _seguir_lanterna(dt: float) -> void:

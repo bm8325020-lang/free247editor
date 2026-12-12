@@ -313,3 +313,20 @@ O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parec
 - Lanterna: luz amarelada de pilha, borda suave, halo fraco em volta, atrasa um pouco atrás do olhar; lanterna na mão aparece no canto da tela; a lanterna da bancada virou uma lanterna de verdade.
 - A Coisa na janela da cozinha: agora aparece o corpo (metade atrás do lençol, recortada pelo luar), não só os olhos.
 - Testes: teste-auto e teste-ato1-auto 0 erros; ato2 0 erros/0 travadas; vizinha passou pela rua.
+
+## Rodada 22 — forro mais alto
+- Cumeeira do forro de 2,1 m para 3 m, telhado mais inclinado, vigas horizontais, mureta lateral até as telhas (antes sobrava um vão preto).
+
+## Rodada 23 — a noite sem roteiro (itens 1 a 10)
+Antes de acender as luzes, no Ato 3, agora tem uma noite de verdade (scripts/noite.gd):
+1. **A energia cai** e a Coisa arrancou os 3 fusíveis do quadro. Eles ficam em lugares **sorteados** a cada partida (20 pontos pela casa toda, incluindo a ala oeste e o andar de cima). Sem seta: tem que procurar.
+2. **Cadeado com código sorteado**: o 3º fusível está sempre no quarto trancado de cima. O código está numa página do diário, **escrito de trás pra frente**.
+3. **Sustos com variante**: os "vira e ela está ali" (entregador e banheiro) sorteiam entre vir na hora, vir atrasado depois do alívio, ou ela estar atrás de você de novo. Não repete a mesma seguida.
+4. **Diário da menina** (1973, 11 anos): 5 páginas em lugares sorteados, contando o homem alto do lado dela.
+5. **Quarto da menina** aberto pela primeira vez: tapete, mesinha, desenhos de giz na parede (a família e um risco preto comprido maior que todos), a boneca na cama.
+6. **Pilha da lanterna**: acaba (cerca de 4 min acesa), pisca quando está fraca, apaga. Botão de liga/desliga na tela com a barra de pilha; 3 pares de pilhas escondidos.
+7. **Barulho**: joystick no talo = correr (mais rápido, passo mais alto). Ela ouve até 12 m e vai ver. Lanterna acesa, ela te vê de 9 m; apagada, só de perto. Ela patrulha a casa e só caça quem ela vê.
+8. **A casa muda quando você não olha**: portas abrem e fecham sozinhas, a boneca aparece em outro lugar, virada para você.
+9. **Voz falsa do Rafa**: "Mano...? Tô aqui, na cozinha. Vem." Ela está lá, parada no escuro, esperando.
+10. **Ser pego custa caro**: ela arranca um fusível da sua mão e espalha de novo, gasta pilha e fica mais rápida. Na fase das luzes, ela apaga duas que você já tinha acendido.
+- Testes: teste-noite-auto (resolve tudo) 0 erros; teste-noite-ia confirma patrulha, ouvir, ver, perseguir, perder o rastro, voz falsa e portas; teste-pontos confere os 20 lugares (livres e visíveis).
