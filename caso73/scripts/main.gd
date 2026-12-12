@@ -2030,6 +2030,7 @@ func vizinha() -> void:
 	jog.controle = true
 	hud.objetivo("Vá até o Rafa", rafa.position + Vector3(0, 1.0, 0))
 	print("OBJETIVO Vá até o Rafa")
+	_vulto_na_janela()      # nao espera: so quem olhar pra tras ve
 	if _teste.ends_with("auto"):
 		await _auto_ir(rafa.position, 3.6)
 	while jog.global_position.distance_to(rafa.position) > 4.0:
@@ -3241,6 +3242,24 @@ func _relance_corredor() -> void:
 		await get_tree().process_frame
 	v.visible = false
 	v.position = pos_antes
+
+
+## Na rua, de costas para a casa: na janela de cima tem alguem olhando. Um rangido chama.
+## Some se voce olhar direto (ou quando o Rafa some).
+func _vulto_na_janela() -> void:
+	var v: Node3D = casa.vulto_janela
+	v.visible = true
+	await espera(3.0)
+	som3d("rangido", v.global_position + Vector3(0, 1.4, 0), 0)
+	var t := 0.0
+	while t < 25.0 and rafa.visible:
+		t += get_process_delta_time()
+		if jog.vendo(v.global_position + Vector3(0, 1.2, 0), 12.0, false):
+			print("JANELA visto")
+			await espera(0.45)
+			break
+		await get_tree().process_frame
+	v.visible = false
 
 
 ## Do pe da escada: no alto, no escuro do corredor de cima, alguem espia. Some quando voce olha.
