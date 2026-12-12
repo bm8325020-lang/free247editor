@@ -3194,6 +3194,9 @@ func _teste_forro_tour() -> void:
 		await jog.virar_para(vistas[i][1], 0.05)
 		await espera(1.5)
 		print("TOUR ", i)
+		if OS.get_environment("CASO73_SHOT") != "":
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/forro%d.png" % [OS.get_environment("CASO73_SHOT"), i])
 		await espera(2.0)
 	await hud.mostrar_imagem(load("res://texturas/foto1973.png"), "Abril de 1973. A família na frente da casa. E na janela da sala...")
 

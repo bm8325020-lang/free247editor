@@ -927,30 +927,41 @@ func _forro() -> void:
 					f.add_child(fr)
 					frestas_chao.append(fr)
 				x += comp + randf_range(0.1, 0.6)
-	# telhado inclinado (duas aguas) com telhas por dentro
-	placa(Vector3(FORRO_L * 0.5 - 0.25, 1.45, -1.05), Vector3(FORRO_L + 0.5, 0.06, 2.55), -31.0, tel, f)
-	placa(Vector3(FORRO_L * 0.5 - 0.25, 1.45, 1.05), Vector3(FORRO_L + 0.5, 0.06, 2.55), 31.0, tel, f)
+	# telhado inclinado (duas aguas) com telhas por dentro. Cumeeira a 3 m: com 2,1 m o
+	# forro parecia um tunel apertado e a Coisa (2,2 m) batia a cabeca nas telhas
+	var ang := 40.0
+	var cume := 3.0
+	var meia := 2.2
+	var tg := tan(deg_to_rad(ang))
+	var comp_placa := meia / cos(deg_to_rad(ang)) + 0.15
+	var y_meio := cume - meia * 0.5 * tg
+	placa(Vector3(FORRO_L * 0.5 - 0.25, y_meio, -meia * 0.5), Vector3(FORRO_L + 0.5, 0.06, comp_placa), -ang, tel, f)
+	placa(Vector3(FORRO_L * 0.5 - 0.25, y_meio, meia * 0.5), Vector3(FORRO_L + 0.5, 0.06, comp_placa), ang, tel, f)
 	# frestas entre as telhas (de dia, o sol entra por aqui)
 	for i in int(FORRO_L / 1.3) - 1:
 		for lado in [-1, 1]:
 			# so alguns pedacos de cada fresta deixam a luz passar
 			for k in 3:
 				if randf() < 0.6:
-					var zz: float = lado * (0.35 + k * 0.7)
-					var yy := 2.081 - (0.35 + k * 0.7) * tan(deg_to_rad(31.0))
-					var fr := placa(Vector3(0.8 + i * 1.3 + randf_range(-0.2, 0.2), yy, zz), Vector3(0.05, 0.075, randf_range(0.2, 0.45)), lado * 31.0, PS1.liso(Color(0, 0, 0)), f)
+					var d := 0.35 + k * 0.7
+					var zz: float = lado * d
+					var yy := cume - 0.035 - d * tg
+					var fr := placa(Vector3(0.8 + i * 1.3 + randf_range(-0.2, 0.2), yy, zz), Vector3(0.05, 0.075, randf_range(0.2, 0.45)), lado * ang, PS1.liso(Color(0, 0, 0)), f)
 					frestas_telha.append(fr)
 	# cumeeira e caibros
-	caixa(Vector3(-0.5, 2.15, -0.08), Vector3(FORRO_L, 2.3, 0.08), mad_esc, false, f)
+	caixa(Vector3(-0.5, cume, -0.08), Vector3(FORRO_L, cume + 0.15, 0.08), mad_esc, false, f)
 	for i in int(FORRO_L / 2.0) + 1:
 		var x := i * 2.0
-		placa(Vector3(x, 1.4, -1.05), Vector3(0.1, 0.12, 2.5), -31.0, mad_esc, f)
-		placa(Vector3(x, 1.4, 1.05), Vector3(0.1, 0.12, 2.5), 31.0, mad_esc, f)
+		placa(Vector3(x, y_meio - 0.06, -meia * 0.5), Vector3(0.1, 0.12, comp_placa - 0.1), -ang, mad_esc, f)
+		placa(Vector3(x, y_meio - 0.06, meia * 0.5), Vector3(0.1, 0.12, comp_placa - 0.1), ang, mad_esc, f)
+		# linha (viga horizontal) amarrando as duas aguas: da escala e quebra o tunel
+		if i % 2 == 0:
+			caixa(Vector3(x - 0.05, 2.35, -0.95), Vector3(x + 0.05, 2.45, 0.95), mad_esc, false, f)
 	# paredes de fundo e colisao nas laterais (onde o telhado fica baixo)
-	caixa(Vector3(-0.6, 0, -2.2), Vector3(-0.5, 2.3, 2.2), mad_esc, true, f)
-	caixa(Vector3(FORRO_L, 0, -2.2), Vector3(FORRO_L + 0.1, 2.3, 2.2), mad_esc, true, f)
-	caixa(Vector3(-0.5, 0, -1.75), Vector3(FORRO_L, 0.9, -1.6), mad_esc, true, f)
-	caixa(Vector3(-0.5, 0, 1.6), Vector3(FORRO_L, 0.9, 1.75), mad_esc, true, f)
+	caixa(Vector3(-0.6, 0, -2.3), Vector3(-0.5, cume + 0.2, 2.3), mad_esc, true, f)
+	caixa(Vector3(FORRO_L, 0, -2.3), Vector3(FORRO_L + 0.1, cume + 0.2, 2.3), mad_esc, true, f)
+	caixa(Vector3(-0.5, 0, -1.75), Vector3(FORRO_L, 1.65, -1.6), mad_esc, true, f)
+	caixa(Vector3(-0.5, 0, 1.6), Vector3(FORRO_L, 1.65, 1.75), mad_esc, true, f)
 	# buraco do alcapao (por onde voce subiu)
 	caixa(Vector3(0.0, 0.0, -0.4), Vector3(0.8, 0.005, 0.4), PS1.liso(Color(0.9, 0.75, 0.5), 1.5), false, f)
 	# caixas da familia antiga (formam um zigue-zague)
