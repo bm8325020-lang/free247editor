@@ -2,6 +2,19 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 16: truco com o Rafa, trilha de terror real, monstro sem respiração
+
+- **Estudo do vídeo do Jazzghost:** a casa do jogo é pequena como a nossa. O medo vem dos 15 a 20 minutos de convivência com o amigo antes do terror, de uma atividade em cada cômodo e do amigo que deixa de ser ele. Nas cenas de susto, o jogo quase não tem música: é silêncio, um grave baixo e o telefone tocando.
+- **Truco na cozinha (Ato 1):**
+  - duas mãos de truco mineiro contra o Rafa, com pedido de truco, aceitar ou correr;
+  - na terceira mão o Rafa dá carta pra três, e a carta da cadeira vazia vira sozinha: é o zap;
+  - os três montes ficam na mesa da cozinha pelo resto do jogo.
+- **Trilha:**
+  - a "tensão" sintética virou "Ambient Horror Track 01", de cordas dissonantes;
+  - a perseguição ganhou "Insistent", que sobe de volume quando a Coisa chega perto, em vez de a música sumir;
+  - as duas são CC0, e os créditos estão no fim do jogo e em sons/CREDITOS.txt.
+- **Monstro:** a respiração da Coisa saiu. Entraram rosnados graves reais (CC0) com pausas entre eles.
+
 ## Rodada 15: modelos da GPU no jogo, 6 luzes, foto vira 3D no app
 
 - **Modelos da GPU no jogo:**
