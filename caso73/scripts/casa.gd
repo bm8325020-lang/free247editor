@@ -1517,7 +1517,7 @@ func _moveis() -> void:
 	abajur_luz.omni_range = 2.6
 	abajur_luz.position = Vector3(4.7, 1.45, 3.05)
 	add_child(abajur_luz)
-	interagivel("sofa", "SENTAR", Vector3(0.75, 0.6, 2.2), Vector3(0.7, 0.5, 1.7))
+	interagivel("sofa", "SENTAR", Vector3(0.75, 0.6, 2.2), Vector3(0.7, 0.5, 1.7)).set_meta("auto_pos", Vector3(1.4, 0, 3.15))
 	rasgo_sofa = Node3D.new()
 	rasgo_sofa.position = Vector3(0.72, 0.5, 2.45)
 	add_child(rasgo_sofa)
@@ -1624,6 +1624,7 @@ func _luzes() -> void:
 	e.fog_depth_curve = 1.4
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
+	env.add_to_group("ambiente")
 	add_child(env)
 
 	luz_sala = _omni(Vector3(0.45, 1.6, 0.45), Color(1.0, 0.62, 0.32), 1.6, 6.5, true)

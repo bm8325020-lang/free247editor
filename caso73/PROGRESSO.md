@@ -289,3 +289,10 @@ O ponto mais fraco do jogo, segundo a minha própria crítica, era a Coisa parec
 - Corrigido: abajur atravessado na passagem sala→corredor (foi para o lado da TV); livros da biblioteca com textura e cor desbotada; cama de casal e cômoda da IA (quebradas) trocadas por versões montadas no código.
 - Em aberto: jogador nasce dentro da mesinha no início do Ato 1; trava breve no topo da escada (robô de teste); biblioteca muito escura (decidir no playtest).
 - Nota honesta da IA 3D: Tripo 8/10, nossa 5/10 (boa em móvel velho; quebra em formas finas, camas e personagens).
+
+## Rodada 19 — acabamento profissional
+- Pausa: VOLUME (100/75/50/25/0%) e BRILHO (80–150%) novos, ao lado de sensibilidade e sombras; tudo salvo. Menu de pausa redimensionado (cabia cortado na tela).
+- Menu inicial sem "JOGAR COM AMIGOS (em breve)" — não se anuncia o que não existe.
+- FPS limitado a 60 (bateria e aquecimento no celular).
+- "Preso na mesinha" era só o robô de teste (rota dele cortava a mesa); corrigido o ponto de chegada do sofá. Ato 1 e final: 0 erros, 0 travadas.
+- Teste novo `--teste-pausa` (foto do menu de pausa).

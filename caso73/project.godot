@@ -6,6 +6,7 @@ config_version=5
 config/name="Caso 73"
 config/description="Terror em primeira pessoa baseado em fatos reais."
 run/main_scene="res://raiz.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icone.png"
 

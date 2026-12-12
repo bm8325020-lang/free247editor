@@ -257,6 +257,16 @@ func _iniciar() -> void:
 					await RenderingServer.frame_post_draw
 					get_viewport().get_texture().get_image().save_png("%s/v%02d.png" % [pasta, i])
 				await espera(0.5)
+		"teste-pausa":
+			hud.preto(0.0)
+			jog.position = Vector3(3.8, 0, 3.8)
+			await espera(0.5)
+			hud.pausar()
+			await get_tree().create_timer(0.5, true).timeout
+			if OS.get_environment("CASO73_SHOT") != "":
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_png(OS.get_environment("CASO73_SHOT") + "/pausa.png")
+			get_tree().quit()
 		"teste-vistoria":
 			# vistoria visual: tudo aceso, portas abertas, uma foto por canto da casa
 			hud.preto(0.0)
@@ -919,7 +929,7 @@ func abertura() -> int:
 	if salvo > 0:
 		opcoes.insert(0, "CONTINUAR")
 		atos.insert(0, salvo)
-	var i: int = await hud.escolher("CASO 73", opcoes, "JOGAR COM AMIGOS (em breve)", _teste.ends_with("auto"))
+	var i: int = await hud.escolher("CASO 73", opcoes, "", _teste.ends_with("auto"))
 	volume(musica, -60.0, 2.0)
 	await espera(1.0)
 	return atos[i]

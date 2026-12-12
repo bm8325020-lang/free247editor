@@ -36,6 +36,10 @@ var _btn_rect := Rect2()
 var _pausa_rect := Rect2()
 const _ARQ_CONFIG := "user://config.cfg"
 const _SENS := [0.5, 0.75, 1.0, 1.5, 2.0]
+const _VOLUMES := [1.0, 0.75, 0.5, 0.25, 0.0]
+const _BRILHOS := [1.0, 1.25, 1.5, 0.8]
+var volume_geral := 1.0
+var brilho := 1.0
 var sens_mult := 1.0
 var sombras := true
 var _pausa_ui: CanvasLayer
@@ -53,7 +57,11 @@ func _ready() -> void:
 	if cfg.load(_ARQ_CONFIG) == OK:
 		sens_mult = float(cfg.get_value("op", "sens", 1.0))
 		sombras = bool(cfg.get_value("op", "sombras", true))
+		volume_geral = float(cfg.get_value("op", "volume", 1.0))
+		brilho = float(cfg.get_value("op", "brilho", 1.0))
 	_aplicar_sombras.call_deferred()
+	_aplicar_volume()
+	get_tree().create_timer(0.3).timeout.connect(_aplicar_brilho)
 	fonte = load("res://fonts/VT323-Regular.ttf")
 	fonte.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	fonte.hinting = TextServer.HINTING_NONE
@@ -290,19 +298,19 @@ func pausar() -> void:
 	var vb := VBoxContainer.new()
 	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 4)
 	_pausa_ui.add_child(vb)
-	var t := _label(30, Color(0.85, 0.2, 0.15))
+	var t := _label(24, Color(0.85, 0.2, 0.15))
 	t.text = "PAUSADO"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	for i in 4:
+	for i in 6:
 		var b := Button.new()
-		b.text = ["CONTINUAR", _txt_sens(), _txt_sombras(), "SAIR PARA O MENU"][i]
-		b.custom_minimum_size = Vector2(240, 34)
+		b.text = ["CONTINUAR", _txt_sens(), _txt_volume(), _txt_brilho(), _txt_sombras(), "SAIR PARA O MENU"][i]
+		b.custom_minimum_size = Vector2(240, 26)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.add_theme_font_override("font", fonte)
-		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_font_size_override("font_size", 15)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.08, 0.05, 0.05, 0.9)
 		sb.border_color = Color(0.5, 0.15, 0.1)
@@ -319,15 +327,27 @@ func pausar() -> void:
 					_salvar_config())
 			2:
 				b.pressed.connect(func() -> void:
+					volume_geral = _VOLUMES[(_VOLUMES.find(volume_geral) + 1) % _VOLUMES.size()]
+					_aplicar_volume()
+					b.text = _txt_volume()
+					_salvar_config())
+			3:
+				b.pressed.connect(func() -> void:
+					brilho = _BRILHOS[(_BRILHOS.find(brilho) + 1) % _BRILHOS.size()]
+					_aplicar_brilho()
+					b.text = _txt_brilho()
+					_salvar_config())
+			4:
+				b.pressed.connect(func() -> void:
 					sombras = not sombras
 					_aplicar_sombras()
 					b.text = _txt_sombras()
 					_salvar_config())
-			3:
+			5:
 				b.pressed.connect(_sair_menu)
 		vb.add_child(b)
 	var r := _label(12, Color(0.5, 0.5, 0.5))
-	r.text = "O progresso fica salvo no começo de cada ato."
+	r.text = "O progresso é salvo automaticamente."
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(r)
 
@@ -341,7 +361,29 @@ func _salvar_config() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("op", "sens", sens_mult)
 	cfg.set_value("op", "sombras", sombras)
+	cfg.set_value("op", "volume", volume_geral)
+	cfg.set_value("op", "brilho", brilho)
 	cfg.save(_ARQ_CONFIG)
+
+
+func _aplicar_volume() -> void:
+	var m := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_mute(m, volume_geral <= 0.0)
+	if volume_geral > 0.0:
+		AudioServer.set_bus_volume_db(m, linear_to_db(volume_geral))
+
+
+func _aplicar_brilho() -> void:
+	for n in get_tree().get_nodes_in_group("ambiente"):
+		(n as WorldEnvironment).environment.tonemap_exposure = brilho
+
+
+func _txt_volume() -> String:
+	return "VOLUME: %d%%" % int(volume_geral * 100)
+
+
+func _txt_brilho() -> String:
+	return "BRILHO: %d%%" % int(brilho * 100)
 
 
 func _txt_sens() -> String:
