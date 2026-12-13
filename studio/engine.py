@@ -8,6 +8,8 @@ PI = math.pi
 
 def hx(h, a=1.0):
     h = h.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(ch * 2 for ch in h)
     return (int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255, a)
 
 def col(c, h, a=1.0):
@@ -351,7 +353,9 @@ def head(c, hx_, hy, t, expr='neutral', o=KEEPER, look=1.0, r=40):
     big = expr in ('scared', 'surprised')
     # eyes
     for ex in (fx - 13, fx + 14):
-        if expr == 'sick' or blink:
+        if expr == 'zombie':
+            circle(c, ex, ey, 7); col(c, '#E8EAD0'); c.fill()
+        elif expr == 'sick' or blink:
             line(c, [(ex - 6, ey), (ex + 6, ey)], 3.5, '#1B1B2A')
         elif big:
             ellipse(c, ex, ey, 9, 11); col(c, '#FFFFFF'); c.fill()
@@ -364,7 +368,7 @@ def head(c, hx_, hy, t, expr='neutral', o=KEEPER, look=1.0, r=40):
     B = {
         'neutral': ((0, 0), (0, 0)), 'happy': ((-3, -3), (-3, -3)), 'worried': ((3, -4), (-4, 3)),
         'scared': ((3, -6), (-6, 3)), 'sad': ((4, -2), (-2, 4)), 'determined': ((-4, 4), (4, -4)),
-        'surprised': ((-6, -6), (-6, -6)), 'sick': ((3, -2), (-2, 3)), 'cry': ((4, -4), (-4, 4)), 'angry': ((-6, 5), (5, -6)),
+        'surprised': ((-6, -6), (-6, -6)), 'zombie': ((2, 2), (2, 2)), 'sick': ((3, -2), (-2, 3)), 'cry': ((4, -4), (-4, 4)), 'angry': ((-6, 5), (5, -6)),
     }[expr]
     (a1, a2), (b1, b2) = B
     line(c, [(fx - 21, by + a1), (fx - 6, by + a2)], 3.5, '#2A1E1A')
@@ -376,6 +380,8 @@ def head(c, hx_, hy, t, expr='neutral', o=KEEPER, look=1.0, r=40):
         c.arc(fx, my - 6, 11, 0.15 * PI, 0.85 * PI); c.stroke()
     elif expr in ('sad', 'cry', 'angry'):
         c.arc(fx, my + 8, 9, 1.2 * PI, 1.8 * PI); c.stroke()
+    elif expr == 'zombie':
+        ellipse(c, fx, my + 4, 9, 11 + 3 * math.sin(t * 5)); col(c, '#2A1218'); c.fill()
     elif expr in ('scared', 'surprised'):
         ellipse(c, fx, my + 2, 6, 8); col(c, '#3A1E1A'); c.fill()
     elif expr in ('worried', 'sick'):
@@ -388,6 +394,10 @@ def head(c, hx_, hy, t, expr='neutral', o=KEEPER, look=1.0, r=40):
             line(c, [(ex, ey + 8), (ex - 1, ey + 8 + 30 * k)], 4, '#7FC4F0', 0.9)
     if expr == 'sick':
         ellipse(c, fx + 26, hy - 20, 4, 6); col(c, '#9AD0F0'); c.fill()
+    if o.get('glasses'):
+        for ex in (fx - 13, fx + 14):
+            circle(c, ex, ey, 11); c.set_line_width(3); col(c, '#2A2A35'); c.stroke()
+        line(c, [(fx - 2, ey), (fx + 3, ey)], 3, '#2A2A35')
     if o.get('beard'):
         c.arc(hx_ + 4, hy + 8, r * 0.75, 0.05 * PI, 0.95 * PI); c.close_path(); col(c, '#A8A8A8'); c.fill()
         line(c, [(fx - 8, my - 4), (fx + 8, my - 4)], 3, '#3A1E1A')
@@ -400,6 +410,15 @@ def head(c, hx_, hy, t, expr='neutral', o=KEEPER, look=1.0, r=40):
     elif hat == 'bucket':
         c.arc(hx_, hy - 8, r, PI, 2 * PI); c.close_path(); col(c, o['hatc']); c.fill()
         rrect(c, hx_ - r - 12, hy - 14, 2 * r + 24, 10, 5); col(c, o['hatc']); c.fill()
+    elif hat == 'hair':
+        c.arc(hx_, hy - 4, r + 3, PI * 1.02, PI * 1.98); c.close_path(); col(c, o['hatc']); c.fill()
+        for k in range(5):
+            circle(c, hx_ - 30 + k * 15, hy - r + 2 - (k % 2) * 6, 12); col(c, o['hatc']); c.fill()
+    elif hat == 'bun':
+        c.arc(hx_, hy - 4, r + 2, PI * 1.05, PI * 1.95); c.close_path(); col(c, o['hatc']); c.fill()
+        circle(c, hx_ - 18, hy - r - 12, 16); col(c, o['hatc']); c.fill()
+    elif hat == 'hood':
+        c.arc(hx_, hy, r + 9, PI * 0.95, PI * 2.05); c.set_line_width(14); col(c, o['hatc']); c.stroke()
     elif hat == 'beanie':
         c.arc(hx_, hy - 8, r + 1, PI, 2 * PI); c.close_path(); col(c, o['hatc']); c.fill()
         circle(c, hx_, hy - r - 10, 8); col(c, o['hatc']); c.fill()
@@ -421,8 +440,8 @@ def person(c, x, y, s, t, pose='stand', expr='neutral', o=KEEPER, facing=1, hold
         dy = 70
     # legs
     pc = o['pants']
-    if pose in ('walk', 'climb'):
-        ph = t * 7
+    if pose in ('walk', 'climb', 'zombie', 'push', 'run'):
+        ph = t * (3 if pose == 'zombie' else (11 if pose == 'run' else 7))
         a = math.sin(ph) * 14
         line(c, [(-8, -70), (-8 + a, -32), (-8 + a * 1.2, 0)], 17, pc)
         line(c, [(8, -70), (8 - a, -32), (8 - a * 1.2, 0)], 17, pc)
@@ -444,6 +463,12 @@ def person(c, x, y, s, t, pose='stand', expr='neutral', o=KEEPER, facing=1, hold
         c.rotate(0.9)
     rrect(c, -32, -152 + breathe, 64, 96 - breathe, 26); col(c, o['coat']); c.fill()
     c.rectangle(-2, -146 + breathe, 4, 84); col(c, o['coat2']); c.fill()
+    if o.get('apron'):
+        rrect(c, -24, -128 + breathe, 48, 72, 8); col(c, o['apron']); c.fill()
+        rrect(c, -10, -108 + breathe, 20, 12, 3); col(c, '#F4F1E8'); c.fill()
+    if o.get('torn'):
+        poly(c, [(-32, -70), (-20, -56), (-8, -70), (6, -56), (20, -70), (32, -58), (32, -56), (-32, -56)], o['coat2'])
+        circle(c, 12, -110, 7); col(c, '#6A2A2A', 0.8); c.fill()
     circle(c, 10, -125, 3); col(c, o['coat2']); c.fill(); circle(c, 10, -100, 3); col(c, o['coat2']); c.fill()
     # arms
     sh = [(-24, -140 + breathe), (24, -140 + breathe)]
@@ -473,6 +498,11 @@ def person(c, x, y, s, t, pose='stand', expr='neutral', o=KEEPER, facing=1, hold
         hands = [(-30 - sw, -82), (30 + sw, -82)]
     elif pose == 'point':
         hands = [(-36, -82), (90, -150)]
+    elif pose == 'zombie':
+        sw = math.sin(t * 3) * 6
+        hands = [(70, -150 + sw), (82, -140 - sw)]
+    elif pose == 'push':
+        hands = [(64, -110), (70, -100)]
     for (sx, sy), (hx_, hy) in zip(sh, hands):
         line(c, [(sx, sy), (hx_, hy)], 15, o['coat'])
         circle(c, hx_, hy, 9); col(c, o['skin']); c.fill()
@@ -522,11 +552,23 @@ def icon_food(c, x, y, s=1):
     c.rectangle(x - 11 * s, y - 2 * s, 22 * s, 8 * s); col(c, '#8E6A2E'); c.fill()
     ellipse(c, x, y - 9 * s, 11 * s, 3 * s); col(c, '#E2C27E'); c.fill()
 
-def hud(c, day, water, diesel, food, a=1.0):
+def icon_battery(c, x, y, s=1):
+    rrect(c, x - 13 * s, y - 8 * s, 24 * s, 16 * s, 3 * s); c.set_line_width(2.5 * s); col(c, '#2A2A35'); c.stroke()
+    c.rectangle(x + 11 * s, y - 4 * s, 4 * s, 8 * s); col(c, '#2A2A35'); c.fill()
+    c.rectangle(x - 10 * s, y - 5 * s, 15 * s, 10 * s); col(c, '#3FAE5A'); c.fill()
+
+def icon_heart(c, x, y, s=1):
+    c.move_to(x, y + 10 * s); c.curve_to(x - 16 * s, y - 2 * s, x - 8 * s, y - 14 * s, x, y - 5 * s)
+    c.curve_to(x + 8 * s, y - 14 * s, x + 16 * s, y - 2 * s, x, y + 10 * s); col(c, '#E04A4A'); c.fill()
+
+ICONS = {'water': icon_drop, 'can': icon_can, 'diesel': icon_can, 'food': icon_food, 'battery': icon_battery, 'heart': icon_heart}
+
+def hud(c, vals, items=None, a=1.0):
     if a <= 0:
         return
+    items = items or [['water', 'L'], ['can', 'L'], ['food', 'dias']]
     x, y, hh = 40, 30, 58
-    parts = [(None, f"DIA {day} de 100"), (icon_drop, f"{water} L"), (icon_can, f"{diesel} L"), (icon_food, f"{food} dias")]
+    parts = [(None, f"DIA {vals[0]} de 100")] + [(ICONS.get(ic, icon_food), f"{v}{'' if u == '%' else ' '}{u}") for (ic, u), v in zip(items, vals[1:])]
     size = 27
     widths = []
     for ic, s in parts:

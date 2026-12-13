@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio — Dia 1 ao Dia 100</title>
+<style>
+  :root { --bg:#14111c; --card:#1f1a2b; --line:#332b45; --txt:#efe8da; --mut:#a59bb8; --acc:#ffc93c; --blue:#6ea8ff; --red:#e05a4a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:18px 28px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; }
+  header h1 { font-size:20px; margin:0; font-weight:900; letter-spacing:.3px; }
+  header span { color:var(--mut); font-size:14px; }
+  main { max-width:1200px; margin:0 auto; padding:24px 28px 80px; }
+  h2 { font-size:16px; text-transform:uppercase; letter-spacing:1px; color:var(--mut); margin:28px 0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap:14px; }
+  .proj { cursor:pointer; transition: border-color .15s; }
+  .proj:hover { border-color: var(--acc); }
+  .proj b { display:block; margin-bottom:6px; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:#2c2440; color:var(--mut); margin-right:6px; }
+  label { display:block; font-size:13px; color:var(--mut); margin:10px 0 6px; }
+  textarea, input, select { width:100%; background:#15111e; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font:inherit; }
+  textarea { resize:vertical; }
+  .row { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:160px; }
+  button { background:var(--acc); color:#1a1408; border:0; border-radius:10px; padding:11px 18px; font-weight:800; cursor:pointer; font-size:14px; }
+  button.sec { background:#2c2440; color:var(--txt); }
+  button:disabled { opacity:.5; cursor:default; }
+  .bar { height:10px; background:#2c2440; border-radius:99px; overflow:hidden; margin-top:10px; }
+  .bar i { display:block; height:100%; background:var(--acc); width:0; transition: width .4s; }
+  .muted { color:var(--mut); font-size:13px; }
+  .lines { max-height:560px; overflow:auto; border:1px solid var(--line); border-radius:10px; }
+  .ln { display:grid; grid-template-columns: 44px 1fr 150px; gap:8px; padding:8px; border-bottom:1px solid var(--line); align-items:start; }
+  .ln:nth-child(odd) { background:#1b1726; }
+  .ln .n { color:var(--mut); font-size:12px; padding-top:10px; text-align:right; }
+  .ln.scene { border-top:2px solid var(--acc); }
+  .ln textarea { min-height:44px; padding:8px; }
+  .gallery { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap:10px; }
+  .gallery img { width:100%; border-radius:8px; border:1px solid var(--line); }
+  video { width:100%; border-radius:12px; background:#000; }
+  .err { color:var(--red); white-space:pre-wrap; font-size:13px; }
+  .hidden { display:none; }
+  details summary { cursor:pointer; color:var(--mut); margin-top:12px; }
+</style>
+</head>
+<body>
+<header><h1>ESTÚDIO</h1><span>vídeos animados “do Dia 1 ao Dia 100”</span></header>
+<main>
+  <section id="home">
+    <h2>Novo vídeo</h2>
+    <div class="card">
+      <label>Premissa — onde ele está preso, por quê, e qual o dilema? Quanto mais específico, melhor.</label>
+      <textarea id="premissa" rows="4" placeholder="Ex.: Um entregador fica preso numa estação de metrô desativada durante um apocalipse zumbi. Tem um vagão cheio de água mineral, mas a lanterna está acabando…"></textarea>
+      <div class="row">
+        <div><label>Mundo (cenários que o motor sabe desenhar)</label><select id="mundo"></select></div>
+        <div><label>Duração (minutos)</label><input id="minutos" type="number" min="1" max="20" value="10"></div>
+        <div><label>Nome curto (opcional)</label><input id="nome" placeholder="metro-zumbi"></div>
+        <div style="flex:0"><button id="btnNovo">Escrever roteiro com IA</button></div>
+      </div>
+      <p class="muted">A IA usa a API do Claude (paga, centavos por roteiro). Precisa de <code>ant auth login</code> ou <code>ANTHROPIC_API_KEY</code> no arquivo .env. Sem isso, peça o roteiro ao Claude Code e abra o projeto aqui.</p>
+      <div id="novoStatus"></div>
+    </div>
+    <h2>Projetos</h2>
+    <div class="grid" id="projetos"></div>
+  </section>
+
+  <section id="proj" class="hidden">
+    <p><button class="sec" onclick="home()">← Projetos</button></p>
+    <h2 id="pTitle"></h2>
+    <div class="card">
+      <div class="row">
+        <div><label>Título do vídeo</label><input id="fTitle"></div>
+        <div><label>Cartão de título (2 linhas, separadas por |)</label><input id="fCard"></div>
+      </div>
+      <div class="row">
+        <div><label>Pergunta final</label><input id="fQ"></div>
+        <div><label>Opção A</label><input id="fA"></div>
+        <div><label>Opção B</label><input id="fB"></div>
+      </div>
+      <label>Falas (a linha amarela marca o começo de um novo dia/cena). O plano define o cenário.</label>
+      <div class="lines" id="lines"></div>
+      <details><summary>Editar o roteiro completo (JSON, para ajustes finos de cena)</summary>
+        <textarea id="json" rows="18" style="font-family:monospace;font-size:12px;margin-top:8px"></textarea>
+        <p><button class="sec" onclick="loadFromJson()">Aplicar JSON</button></p>
+      </details>
+      <div class="row" style="margin-top:14px">
+        <div style="flex:0"><button class="sec" id="btnSave">Salvar</button></div>
+        <div style="flex:0"><button class="sec" id="btnPrev">Ver prévias</button></div>
+        <div style="flex:0"><button id="btnRender">Renderizar vídeo</button></div>
+        <div class="muted" id="dur"></div>
+      </div>
+      <div id="jobBox" class="hidden"><div class="muted" id="jobStep"></div><div class="bar"><i id="jobBar"></i></div><div class="err" id="jobErr"></div></div>
+    </div>
+    <h2>Prévias</h2><div class="gallery" id="gallery"><p class="muted">Clique em “Ver prévias”.</p></div>
+    <h2>Vídeos</h2><div id="videos"></div>
+  </section>
+</main>
+<script>
+let cur = null, data = null, shotNames = {};
+const $ = id => document.getElementById(id);
+const api = async (u, body) => { const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {}); const j = await r.json(); if (!r.ok) throw new Error(j.erro || r.status); return j; };
+
+async function boot() {
+  const ws = await api('/api/worlds');
+  $('mundo').innerHTML = ws.map(w => `<option value="${w.id}">${w.id}</option>`).join('');
+  ws.forEach(w => { const m = w.guide.match(/^- (\w+):/gm) || []; shotNames[w.id] = m.map(s => s.slice(2, -1)).concat(['face','card_math','card_list','diary','title','end_card']).filter((v,i,a)=>a.indexOf(v)===i); });
+  home();
+}
+async function home() {
+  $('proj').classList.add('hidden'); $('home').classList.remove('hidden');
+  const ps = await api('/api/projects');
+  $('projetos').innerHTML = ps.map(p => `<div class="card proj" onclick="openP('${p.slug}')"><b>${esc(p.title)}</b><span class="tag">${p.world}</span><span class="tag">${p.falas} falas</span><span class="tag">${p.videos.length} vídeo(s)</span></div>`).join('') || '<p class="muted">Nenhum projeto ainda.</p>';
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+$('btnNovo').onclick = async () => {
+  const premissa = $('premissa').value.trim(); if (premissa.length < 20) { alert('Escreva uma premissa com pelo menos uma frase completa.'); return; }
+  $('btnNovo').disabled = true;
+  try {
+    const r = await api('/api/new', {premissa, mundo:$('mundo').value, minutos:+$('minutos').value, nome:$('nome').value});
+    await watch(r.job, $('novoStatus'));
+    openP(r.slug);
+  } catch (e) { $('novoStatus').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  $('btnNovo').disabled = false;
+};
+
+async function watch(id, box) {
+  box = box || $('jobBox'); box.classList.remove('hidden');
+  const stepEl = box.querySelector('#jobStep') || box, barEl = box.querySelector('#jobBar'), errEl = box.querySelector('#jobErr');
+  if (errEl) errEl.textContent = '';
+  while (true) {
+    const j = await api('/api/job/' + id);
+    if (box === $('jobBox')) { stepEl.textContent = j.step + (j.status === 'rodando' ? '…' : ''); barEl.style.width = Math.round(j.progress * 100) + '%'; }
+    else box.innerHTML = `<p class="muted">${esc(j.step)}…</p>`;
+    if (j.status === 'pronto') return j.result;
+    if (j.status === 'erro' || j.status === 'desconhecido') { if (errEl) errEl.textContent = j.log; else box.innerHTML = `<p class="err">${esc(j.log)}</p>`; throw new Error('falhou'); }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+
+async function openP(slug) {
+  cur = slug; data = await api('/api/project/' + slug);
+  $('home').classList.add('hidden'); $('proj').classList.remove('hidden');
+  render(); $('gallery').innerHTML = '<p class="muted">Clique em “Ver prévias”.</p>';
+  const ps = await api('/api/projects'); const p = ps.find(x => x.slug === slug);
+  $('videos').innerHTML = (p && p.videos.length) ? p.videos.slice().reverse().map(v => `<p class="muted">${v.split('/').pop()}</p><video controls preload="metadata" src="${v}"></video>`).join('') : '<p class="muted">Nenhum vídeo renderizado ainda.</p>';
+}
+function render() {
+  $('pTitle').textContent = data.title; $('fTitle').value = data.title;
+  $('fCard').value = (data.title_card || []).join(' | ');
+  const e = data.end_card || {}; $('fQ').value = e.question || ''; $('fA').value = e.a || ''; $('fB').value = e.b || '';
+  const names = shotNames[data.world] || [];
+  $('lines').innerHTML = data.script.map((s, i) => `<div class="ln ${('scene' in s) ? 'scene' : ''}"><div class="n">${i + 1}</div><textarea data-i="${i}" class="t">${esc(s.t)}</textarea><select data-i="${i}" class="k">${names.map(n => `<option ${n === s.k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('');
+  $('json').value = JSON.stringify(data, null, 1);
+  const words = data.script.reduce((a, s) => a + s.t.split(/\s+/).length, 0);
+  $('dur').textContent = `${data.script.length} falas · ${words} palavras · ~${Math.round(words / 140)} min`;
+}
+function collect() {
+  data.title = $('fTitle').value; data.title_card = $('fCard').value.split('|').map(s => s.trim());
+  data.end_card = {question:$('fQ').value, a:$('fA').value, b:$('fB').value};
+  document.querySelectorAll('#lines .t').forEach(t => data.script[t.dataset.i].t = t.value);
+  document.querySelectorAll('#lines .k').forEach(k => data.script[k.dataset.i].k = k.value);
+}
+function loadFromJson() { try { data = JSON.parse($('json').value); render(); } catch (e) { alert('JSON inválido: ' + e.message); } }
+async function save() { collect(); await api(`/api/project/${cur}/save`, {roteiro:data}); render(); }
+$('btnSave').onclick = async () => { try { await save(); $('jobBox').classList.remove('hidden'); $('jobStep').textContent = 'Salvo.'; } catch (e) { alert(e.message); } };
+$('btnPrev').onclick = async () => {
+  try { await save(); const r = await api(`/api/project/${cur}/preview`, {}); const res = await watch(r.job);
+    $('gallery').innerHTML = res.images.map(u => `<img src="${u}">`).join(''); $('dur').textContent += ` · vídeo ≈ ${Math.floor(res.duracao/60)}:${String(res.duracao%60).padStart(2,'0')}`;
+  } catch (e) {}
+};
+$('btnRender').onclick = async () => {
+  if (!confirm('Renderizar o vídeo completo? Leva de 10 a 30 minutos.')) return;
+  $('btnRender').disabled = true;
+  try { await save(); const r = await api(`/api/project/${cur}/render`, {}); const res = await watch(r.job);
+    $('videos').innerHTML = `<p class="muted">${res.video.split('/').pop()}</p><video controls src="${res.video}"></video>` + $('videos').innerHTML;
+  } catch (e) {}
+  $('btnRender').disabled = false;
+};
+boot();
+</script>
+</body>
+</html>

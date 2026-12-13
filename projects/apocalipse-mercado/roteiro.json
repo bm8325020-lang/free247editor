@@ -1,0 +1,972 @@
+{
+ "title": "Apocalipse Zumbi: Preso num Supermercado do Dia 1 ao Dia 100",
+ "world": "apocalipse",
+ "title_card": [
+  "PRESO NUM SUPERMERCADO",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ],
+  [
+   "battery",
+   "%"
+  ]
+ ],
+ "end_card": {
+  "question": "NO DIA 47, VOCÊ...",
+  "a": "ABRIA A PORTA",
+  "b": "FICAVA SEGURO"
+ },
+ "script": [
+  {
+   "shake": 0.9,
+   "expr": "scared",
+   "h": [
+    47,
+    1290,
+    480,
+    40
+   ],
+   "scene": 0,
+   "t": "Dia quarenta e sete. A porta dos fundos do mercado está cedendo, e tem mais de trinta deles lá fora.",
+   "k": "backdoor"
+  },
+  {
+   "tod": "night",
+   "cam": "cross",
+   "kid": true,
+   "zombies": 10,
+   "t": "E agora mesmo, do outro lado da rua, eu ouvi uma criança chorando.",
+   "k": "street"
+  },
+  {
+   "expr": "scared",
+   "mood": "night",
+   "t": "Se eu abrir aquela porta, eu posso perder tudo. Se eu não abrir, eu nunca mais vou conseguir dormir.",
+   "k": "face"
+  },
+  {
+   "t": "Mas pra entender como eu vim parar aqui, a gente precisa voltar pro dia um.",
+   "k": "title"
+  },
+  {
+   "power": "on",
+   "pose": "stand",
+   "expr": "neutral",
+   "h": [
+    1,
+    600,
+    500,
+    100
+   ],
+   "scene": 1,
+   "t": "Dia um. Eu era repositor no Supermercado Estrela. Turno da manhã, corredor quatro, enlatados.",
+   "k": "aisle"
+  },
+  {
+   "tod": "day",
+   "cam": "wide",
+   "zombies": 4,
+   "char": "stand",
+   "expr": "scared",
+   "t": "Às dez e meia, começaram as sirenes. Depois os gritos. Depois as pessoas correndo pela rua, sem olhar pra trás.",
+   "k": "street"
+  },
+  {
+   "tod": "day",
+   "cam": "wide",
+   "zombies": 7,
+   "t": "O gerente baixou a grade de aço da frente e saiu pela porta dos fundos com as chaves.",
+   "k": "street"
+  },
+  {
+   "power": "on",
+   "pose": "stand",
+   "expr": "worried",
+   "who": [
+    "lurdes"
+   ],
+   "t": "Dentro ficamos só eu e a dona Lurdes, a caixa mais antiga da loja. Sessenta e oito anos, ex-enfermeira.",
+   "k": "aisle"
+  },
+  {
+   "expr": "determined",
+   "mood": "day",
+   "t": "Primeira coisa que a gente fez foi contar o que tinha.",
+   "k": "face"
+  },
+  {
+   "items": [
+    [
+     "water",
+     "ÁGUA",
+     "600 L"
+    ]
+   ],
+   "t": "Seiscentos litros de água em garrafa.",
+   "k": "card_list"
+  },
+  {
+   "items": [
+    [
+     "water",
+     "ÁGUA",
+     "600 L"
+    ],
+    [
+     "food",
+     "COMIDA",
+     "500 DIAS"
+    ]
+   ],
+   "t": "Comida pra nós dois por mais de um ano. Comida nunca ia ser o problema.",
+   "k": "card_list"
+  },
+  {
+   "items": [
+    [
+     "water",
+     "ÁGUA",
+     "600 L"
+    ],
+    [
+     "food",
+     "COMIDA",
+     "500 DIAS"
+    ],
+    [
+     "battery",
+     "PILHAS",
+     "100%"
+    ]
+   ],
+   "t": "E uma caixa de pilhas no corredor de eletrônicos.",
+   "k": "card_list"
+  },
+  {
+   "power": "on",
+   "pose": "lie",
+   "expr": "scared",
+   "who": [
+    "lurdes"
+   ],
+   "t": "Naquela primeira noite, a gente dormiu atrás do balcão da padaria, ouvindo eles arranhando a grade.",
+   "k": "aisle"
+  },
+  {
+   "power": "off",
+   "pose": "stand",
+   "expr": "scared",
+   "h": [
+    4,
+    576,
+    498,
+    100
+   ],
+   "scene": 2,
+   "t": "Dia quatro. A energia caiu.",
+   "k": "aisle"
+  },
+  {
+   "power": "off",
+   "prop": "freezer",
+   "pose": "stand",
+   "expr": "sick",
+   "flashlight": true,
+   "t": "Sem energia, os freezers pararam. E em dois dias, o cheiro do açougue tomou conta do mercado inteiro.",
+   "k": "aisle"
+  },
+  {
+   "tod": "dusk",
+   "cam": "wide",
+   "zombies": 22,
+   "t": "Só que não era só a gente que sentia o cheiro. A rua foi enchendo. Dez. Vinte. Trinta.",
+   "k": "street"
+  },
+  {
+   "tod": "dusk",
+   "pose": "build",
+   "expr": "determined",
+   "who": [
+    "lurdes"
+   ],
+   "tank": false,
+   "t": "A dona Lurdes teve a ideia. A gente subiu toda aquela carne pro telhado e jogou do outro lado do prédio, no terreno baldio.",
+   "k": "roof"
+  },
+  {
+   "tod": "dusk",
+   "cam": "wide",
+   "zombies": 18,
+   "lure": "left",
+   "t": "Eles foram atrás do cheiro. Em uma hora, a frente do mercado ficou vazia.",
+   "k": "street"
+  },
+  {
+   "power": "off",
+   "pose": "sit",
+   "expr": "worried",
+   "flashlight": true,
+   "h": [
+    9,
+    536,
+    491,
+    98
+   ],
+   "scene": 3,
+   "t": "Dia nove. Foi aí que eu fiz a conta que me tirou o sono.",
+   "k": "aisle"
+  },
+  {
+   "lines": [
+    [
+     "536 L",
+     "blue"
+    ],
+    [
+     "÷ 8 L/DIA",
+     "orange"
+    ],
+    [
+     "= 67 DIAS",
+     "cream"
+    ]
+   ],
+   "t": "Quinhentos e trinta e seis litros, dividido por oito litros por dia, pra duas pessoas.",
+   "k": "card_math"
+  },
+  {
+   "expr": "scared",
+   "mood": "dusk",
+   "t": "Sessenta e sete dias. A gente tinha comida pra um ano, e ia morrer de sede em dois meses.",
+   "k": "face"
+  },
+  {
+   "tod": "day",
+   "pose": "walk",
+   "expr": "neutral",
+   "h": [
+    12,
+    512,
+    488,
+    97
+   ],
+   "tank": false,
+   "scene": 4,
+   "t": "Dia doze. Procurando um jeito de colher chuva, eu achei uma escada de serviço atrás do estoque.",
+   "k": "roof"
+  },
+  {
+   "tod": "day",
+   "pose": "point",
+   "expr": "surprised",
+   "tank": true,
+   "t": "E lá em cima, no telhado, uma caixa d'água de mil litros. Cheia.",
+   "k": "roof"
+  },
+  {
+   "lines": [
+    [
+     "512 L + 1000 L",
+     "blue"
+    ],
+    [
+     "÷ 8 L/DIA",
+     "orange"
+    ],
+    [
+     "= 189 DIAS",
+     "cream"
+    ]
+   ],
+   "h": [
+    12,
+    1512,
+    488,
+    97
+   ],
+   "t": "Mil e quinhentos litros. Duzentos dias. Eu ri tão alto que a dona Lurdes me deu um tapa na nuca.",
+   "k": "card_math"
+  },
+  {
+   "expr": "worried",
+   "mood": "day",
+   "who": "lurdes",
+   "t": "Porque o barulho chama eles. Essa foi a primeira regra.",
+   "k": "face"
+  },
+  {
+   "power": "off",
+   "pose": "stand",
+   "expr": "neutral",
+   "who": [
+    "lurdes"
+   ],
+   "h": [
+    18,
+    1464,
+    476,
+    95
+   ],
+   "scene": 5,
+   "t": "Dia dezoito. A dona Lurdes escreveu as regras num pedaço de papelão e pendurou no caixa um.",
+   "k": "aisle"
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama."
+   ],
+   "t": "Regra um: barulho chama.",
+   "k": "diary"
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama.",
+    "2. Luz chama."
+   ],
+   "keep": 1,
+   "t": "Regra dois: luz chama.",
+   "k": "diary"
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama.",
+    "2. Luz chama.",
+    "3. Ninguém fica pra trás."
+   ],
+   "keep": 2,
+   "t": "Regra três: ninguém fica pra trás.",
+   "k": "diary"
+  },
+  {
+   "expr": "neutral",
+   "mood": "day",
+   "t": "Eu achei a terceira estranha. Éramos só dois. Ninguém pra deixar pra trás.",
+   "k": "face"
+  },
+  {
+   "power": "off",
+   "prop": "radio",
+   "pose": "stand",
+   "expr": "neutral",
+   "flashlight": true,
+   "h": [
+    23,
+    1424,
+    466,
+    100
+   ],
+   "scene": 6,
+   "t": "Dia vinte e três. No corredor de eletrônicos, eu montei um rádio a pilha.",
+   "k": "aisle"
+  },
+  {
+   "power": "off",
+   "prop": "radio",
+   "pose": "sit",
+   "expr": "surprised",
+   "flashlight": true,
+   "h": [
+    23,
+    1424,
+    466,
+    92
+   ],
+   "t": "Quase tudo era chiado. Mas, uma vez por dia, uma voz repetia a mesma mensagem.",
+   "k": "aisle"
+  },
+  {
+   "expr": "surprised",
+   "mood": "night",
+   "t": "Resgates aéreos ativos. Sobreviventes, permaneçam onde estão.",
+   "k": "face"
+  },
+  {
+   "tod": "dusk",
+   "pose": "sit",
+   "expr": "happy",
+   "who": [
+    "lurdes"
+   ],
+   "t": "A gente não sabia quando. Mas pela primeira vez, existia um depois.",
+   "k": "roof"
+  },
+  {
+   "power": "off",
+   "pose": "stand",
+   "expr": "scared",
+   "who": [
+    "lurdes"
+   ],
+   "h": [
+    31,
+    1360,
+    450,
+    80
+   ],
+   "scene": 7,
+   "t": "Dia trinta e um. A dona Lurdes acordou queimando de febre.",
+   "k": "aisle"
+  },
+  {
+   "expr": "worried",
+   "mood": "night",
+   "t": "Não era mordida. Eu conferi três vezes. Era infecção, de um corte na mão com uma lata.",
+   "k": "face"
+  },
+  {
+   "power": "off",
+   "prop": "pharmacy",
+   "pose": "stand",
+   "expr": "determined",
+   "flashlight": true,
+   "t": "Ela mesma me ditou o remédio, de olho fechado. Corredor nove, farmácia, segunda prateleira.",
+   "k": "aisle"
+  },
+  {
+   "power": "off",
+   "pose": "sit",
+   "expr": "happy",
+   "who": [
+    "lurdes"
+   ],
+   "h": [
+    35,
+    1328,
+    442,
+    76
+   ],
+   "t": "Quatro dias depois, ela sentou, olhou pra mim e falou: você é um péssimo enfermeiro. E sorriu.",
+   "k": "aisle"
+  },
+  {
+   "tod": "day",
+   "cam": "wide",
+   "zombies": 16,
+   "alarm": true,
+   "h": [
+    38,
+    1304,
+    436,
+    70
+   ],
+   "scene": 8,
+   "t": "Dia trinta e oito. Um carro bateu no poste da esquina, e o alarme disparou por seis horas.",
+   "k": "street"
+  },
+  {
+   "tod": "dusk",
+   "cam": "wide",
+   "zombies": 30,
+   "t": "Quando ele finalmente parou, a rua estava cheia. Eles não foram mais embora.",
+   "k": "street"
+  },
+  {
+   "tod": "day",
+   "pose": "stand",
+   "expr": "neutral",
+   "who": [
+    "lurdes"
+   ],
+   "garden": 0.1,
+   "t": "Então a gente passou a viver mais em cima do que embaixo.",
+   "k": "roof"
+  },
+  {
+   "power": "off",
+   "prop": "seeds",
+   "pose": "hold",
+   "expr": "happy",
+   "t": "No corredor de jardinagem tinha semente de alface, tomate e cebolinha. A gente plantou em baldes de tinta.",
+   "k": "aisle"
+  },
+  {
+   "tod": "dawn",
+   "pose": "stand",
+   "expr": "happy",
+   "garden": 0.4,
+   "t": "Não era pela comida. Era porque ver uma coisa crescendo, no meio daquilo tudo, deixava a gente de pé.",
+   "k": "roof"
+  },
+  {
+   "shake": 0.7,
+   "expr": "scared",
+   "who": [
+    "lurdes"
+   ],
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ],
+   "scene": 9,
+   "t": "Dia quarenta e sete. A gente voltou pro começo.",
+   "k": "backdoor"
+  },
+  {
+   "tod": "night",
+   "cam": "cross",
+   "kid": true,
+   "zombies": 12,
+   "t": "A porta dos fundos rangendo. E do outro lado da rua, no segundo andar, um menino de uns nove anos chorando na janela.",
+   "k": "street"
+  },
+  {
+   "expr": "scared",
+   "mood": "night",
+   "t": "Se eu fosse até lá, eu podia trazer a horda inteira pro mercado.",
+   "k": "face"
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama.",
+    "2. Luz chama.",
+    "3. Ninguém fica pra trás."
+   ],
+   "keep": 3,
+   "highlight": 2,
+   "t": "A dona Lurdes não falou nada. Só apontou pro papelão.",
+   "k": "diary"
+  },
+  {
+   "expr": "determined",
+   "mood": "night",
+   "t": "Eu pensei na regra um. Barulho chama. E se o barulho estivesse longe da gente?",
+   "k": "face"
+  },
+  {
+   "power": "off",
+   "prop": "alarm_clock",
+   "pose": "hold",
+   "expr": "determined",
+   "flashlight": true,
+   "t": "No corredor de eletrônicos, eu peguei seis despertadores e acertei todos pras três da manhã.",
+   "k": "aisle"
+  },
+  {
+   "tod": "night",
+   "pose": "point",
+   "expr": "determined",
+   "garden": 0.5,
+   "t": "Joguei do telhado, um por um, o mais longe que eu consegui, pro lado do terreno baldio.",
+   "k": "roof"
+  },
+  {
+   "tod": "night",
+   "cam": "wide",
+   "zombies": 24,
+   "lure": "left",
+   "t": "Três da manhã. Os despertadores tocaram. E a horda inteira virou pro lado do barulho.",
+   "k": "street"
+  },
+  {
+   "tod": "night",
+   "cam": "wide",
+   "zombies": 8,
+   "lure": "left",
+   "char": "run_cart",
+   "expr": "scared",
+   "t": "Eu saí pela porta da frente com um carrinho de compras e atravessei a rua correndo.",
+   "k": "street"
+  },
+  {
+   "expr": "scared",
+   "mood": "night",
+   "who": "teo",
+   "t": "O nome dele era Téo. Ele subiu no carrinho sem eu precisar pedir.",
+   "k": "face"
+  },
+  {
+   "tod": "night",
+   "cam": "wide",
+   "zombies": 10,
+   "char": "run_cart",
+   "kid_in_cart": true,
+   "expr": "scared",
+   "t": "Na volta, um deles virou. Depois outro. Eu nunca empurrei nada tão rápido na minha vida.",
+   "k": "street"
+  },
+  {
+   "power": "off",
+   "pose": "hug",
+   "expr": "cry",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "t": "A dona Lurdes baixou a grade atrás da gente, e ficou um minuto inteiro abraçada no menino sem falar nada.",
+   "k": "aisle"
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama.",
+    "2. Luz chama.",
+    "3. Ninguém fica pra trás."
+   ],
+   "keep": 3,
+   "highlight": 2,
+   "t": "Regra três: ninguém fica pra trás. Agora eu entendia.",
+   "k": "diary"
+  },
+  {
+   "lines": [
+    [
+     "1250 L",
+     "blue"
+    ],
+    [
+     "÷ 12 L/DIA",
+     "orange"
+    ],
+    [
+     "= 104 DIAS",
+     "cream"
+    ]
+   ],
+   "h": [
+    55,
+    1250,
+    380,
+    52
+   ],
+   "scene": 10,
+   "t": "Agora éramos três. E a conta da água mudou.",
+   "k": "card_math"
+  },
+  {
+   "power": "off",
+   "pose": "stand",
+   "expr": "happy",
+   "who": [
+    "teo"
+   ],
+   "t": "O Téo riscava os dias na parede do estoque. Disse que era pra lembrar que o tempo ainda estava passando.",
+   "k": "aisle"
+  },
+  {
+   "power": "off",
+   "prop": "radio",
+   "pose": "sit",
+   "expr": "worried",
+   "who": [
+    "teo"
+   ],
+   "h": [
+    55,
+    1250,
+    380,
+    44
+   ],
+   "t": "À noite, ele pedia pra ouvir o rádio, mesmo quando era só chiado. As pilhas iam embora.",
+   "k": "aisle"
+  },
+  {
+   "shake": 1.0,
+   "expr": "scared",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "h": [
+    66,
+    1118,
+    340,
+    35
+   ],
+   "scene": 11,
+   "t": "Dia sessenta e seis. A porta dos fundos cedeu.",
+   "k": "backdoor"
+  },
+  {
+   "tod": "night",
+   "pose": "push",
+   "expr": "scared",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "garden": 0.6,
+   "t": "A gente subiu pro telhado com o que conseguiu carregar, e puxou a escada de serviço atrás.",
+   "k": "roof"
+  },
+  {
+   "tod": "storm",
+   "pose": "sit",
+   "expr": "sad",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "garden": 0.6,
+   "rain": 1.0,
+   "t": "Dois dias lá em cima. Chovendo. Ouvindo eles derrubando prateleira lá embaixo.",
+   "k": "roof"
+  },
+  {
+   "tod": "rainy",
+   "cam": "wide",
+   "zombies": 6,
+   "lure": "right",
+   "rain": 0.8,
+   "h": [
+    69,
+    1600,
+    336,
+    33
+   ],
+   "t": "Mas a chuva encheu a caixa d'água até a boca. E no terceiro dia, a tempestade levou a horda embora.",
+   "k": "street"
+  },
+  {
+   "shake": 0.1,
+   "hands": false,
+   "pose": "push",
+   "expr": "determined",
+   "who": [
+    "lurdes"
+   ],
+   "h": [
+    70,
+    1590,
+    332,
+    33
+   ],
+   "t": "A gente desceu, fechou a porta de novo com o freezer do açougue, e recomeçou.",
+   "k": "backdoor"
+  },
+  {
+   "power": "off",
+   "prop": "radio",
+   "pose": "stand",
+   "expr": "surprised",
+   "who": [
+    "teo"
+   ],
+   "h": [
+    81,
+    1460,
+    290,
+    15
+   ],
+   "scene": 12,
+   "t": "Dia oitenta e um. O rádio falou de novo, mais claro. Helicópteros sobrevoando a região, buscando sinais nos telhados.",
+   "k": "aisle"
+  },
+  {
+   "power": "off",
+   "prop": "paint",
+   "pose": "hold",
+   "expr": "happy",
+   "t": "No corredor de casa e construção, tinha tinta branca. Muita tinta branca.",
+   "k": "aisle"
+  },
+  {
+   "tod": "day",
+   "pose": "build",
+   "expr": "determined",
+   "who": [
+    "teo"
+   ],
+   "sos": true,
+   "garden": 0.8,
+   "t": "A gente pintou S O S no telhado, com letras do tamanho de um ônibus.",
+   "k": "roof"
+  },
+  {
+   "tod": "day",
+   "pose": "point",
+   "expr": "surprised",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "sos": true,
+   "garden": 0.9,
+   "heli": "far",
+   "h": [
+    92,
+    1330,
+    250,
+    5
+   ],
+   "scene": 13,
+   "t": "Dia noventa e dois. A gente ouviu primeiro. Um barulho de hélice, longe.",
+   "k": "roof"
+  },
+  {
+   "tod": "day",
+   "pose": "wave",
+   "expr": "scared",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "sos": true,
+   "garden": 0.9,
+   "heli": "pass",
+   "t": "Ele passou a dois quarteirões. A gente gritou, acenou, o Téo jogou o boné pra cima.",
+   "k": "roof"
+  },
+  {
+   "expr": "sad",
+   "mood": "dusk",
+   "t": "E ele foi embora.",
+   "k": "face"
+  },
+  {
+   "tod": "dusk",
+   "pose": "sit",
+   "expr": "sad",
+   "sos": true,
+   "garden": 0.9,
+   "t": "De dia, um telhado pintado é só mais um telhado. Ninguém olha pra baixo.",
+   "k": "roof"
+  },
+  {
+   "power": "off",
+   "prop": "radio",
+   "pose": "sit",
+   "expr": "sad",
+   "h": [
+    99,
+    1250,
+    226,
+    0
+   ],
+   "scene": 14,
+   "t": "Dia noventa e nove. As pilhas tinham acabado. O rádio estava mudo há três dias.",
+   "k": "aisle"
+  },
+  {
+   "power": "off",
+   "prop": "lights",
+   "pose": "hold",
+   "expr": "surprised",
+   "who": [
+    "teo"
+   ],
+   "t": "Foi o Téo que lembrou do corredor de Natal. Caixas e caixas de pisca-pisca, e um gerador pequeno no estoque.",
+   "k": "aisle"
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama.",
+    "2. Luz chama.",
+    "3. Ninguém fica pra trás."
+   ],
+   "keep": 3,
+   "highlight": 1,
+   "t": "Regra dois: luz chama. Chama eles. Mas chama todo mundo.",
+   "k": "diary"
+  },
+  {
+   "tod": "night",
+   "pose": "stand",
+   "expr": "determined",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "sos": true,
+   "lights": true,
+   "garden": 1.0,
+   "t": "A gente cobriu o telhado inteiro de luz. Sabendo que a rua ia encher de novo.",
+   "k": "roof"
+  },
+  {
+   "tod": "night",
+   "cam": "wide",
+   "zombies": 30,
+   "lights": true,
+   "t": "E encheu.",
+   "k": "street"
+  },
+  {
+   "tod": "dawn",
+   "pose": "lie",
+   "expr": "surprised",
+   "who": [
+    "teo"
+   ],
+   "sos": true,
+   "lights": true,
+   "garden": 1.0,
+   "h": [
+    100,
+    1238,
+    224,
+    0
+   ],
+   "scene": 15,
+   "t": "Dia cem. Cinco e meia da manhã. O Téo me acordou batendo no meu ombro, sem conseguir falar.",
+   "k": "roof"
+  },
+  {
+   "tod": "dawn",
+   "pose": "point",
+   "expr": "surprised",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "sos": true,
+   "lights": true,
+   "garden": 1.0,
+   "heli": "arrive",
+   "t": "Um helicóptero, vindo direto na nossa direção.",
+   "k": "roof"
+  },
+  {
+   "expr": "cry",
+   "mood": "dawn",
+   "t": "Eles tinham visto as luzes do outro lado do rio, às três da manhã. Disseram que era o único ponto aceso da cidade.",
+   "k": "face"
+  },
+  {
+   "expr": "happy",
+   "mood": "dawn",
+   "who": "lurdes",
+   "t": "A dona Lurdes subiu por último. Fez questão.",
+   "k": "face"
+  },
+  {
+   "tod": "dawn",
+   "cam": "wide",
+   "zombies": 20,
+   "lights": true,
+   "heli": true,
+   "scene": 16,
+   "t": "Lá de cima, eu vi o mercado ficando pequeno. O S O S, as luzes ainda piscando, e a hortinha nos baldes de tinta.",
+   "k": "street"
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama.",
+    "2. Luz chama.",
+    "3. Ninguém fica pra trás."
+   ],
+   "keep": 3,
+   "t": "Cem dias. Três regras. E uma porta que eu quase não abri.",
+   "k": "diary"
+  },
+  {
+   "t": "E você? No dia quarenta e sete, você abria a porta pro Téo, ou ficava em segurança? Me conta nos comentários.",
+   "k": "end_card"
+  }
+ ]
+}

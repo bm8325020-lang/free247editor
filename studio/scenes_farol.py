@@ -427,7 +427,7 @@ def shot_face(c, sh, lt, d, gt):
     for i, (x, y, r, s) in enumerate(DUST[:24]):
         circle(c, x * W, (y * H - lt * 20 * s) % H, 30 + r * 90); col(c, '#FFFFFF', 0.04 + 0.04 * s); c.fill()
     who = sh.get('who')
-    o = DICO if who == 'dico' else KEEPER
+    o = sh.get('_outfits', {}).get(who) or (DICO if who == 'dico' else KEEPER)
     z = 1 + 0.06 * ease(lt / d)
     c.save(); c.translate(W / 2 - 60, 700); c.scale(z, z)
     sc = 4.2
@@ -474,7 +474,7 @@ def shot_card_math(c, sh, lt, d, gt):
 def shot_card_list(c, sh, lt, d, gt):
     card_bg(c, lt)
     items = sh['items']
-    icons = {'water': icon_drop, 'diesel': icon_can, 'food': icon_food}
+    icons = ICONS
     y0 = 540 - (len(items) - 1) * 90
     for i, (ic, lab, val) in enumerate(items):
         new = i == len(items) - 1
@@ -483,7 +483,7 @@ def shot_card_list(c, sh, lt, d, gt):
         y = y0 + i * 180
         c.save(); c.translate(W / 2, y); c.scale(sc, sc)
         rrect(c, -520, -70, 1040, 140, 30); col(c, '#FFFFFF', 0.08); c.fill()
-        icons[ic](c, -420, 0, 3.2)
+        icons.get(ic, icon_food)(c, -420, 0, 3.2)
         text(c, lab, -330, 24, 64, '#F3E6C8', 'Montserrat', weight=1)
         text(c, val, 480, 26, 76, '#FFC93C', 'Montserrat', align='right', weight=1)
         c.restore()
@@ -504,7 +504,10 @@ def shot_diary(c, sh, lt, d, gt):
     keep = sh.get('keep', 0)
     hl = sh.get('highlight')
     if title:
-        text(c, title, -500, -335, 52, '#2A2A5A', 'Caveat', weight=1)
+        ts = 52
+        while ts > 30 and text_w(c, title, ts, 'Caveat', 1) > 480:
+            ts -= 2
+        text(c, title, -500, -335, ts, '#2A2A5A', 'Caveat', weight=1)
     allc = sum(len(l) for l in lines[keep:]) or 1
     done = (lt / (d * 0.8)) * allc
     acc = 0
@@ -582,21 +585,54 @@ def shot_sea_boat(c, sh, lt, d, gt):
     rain(c, gt, sh.get('rain', 1.0))
     c.restore()
 
+def title_overlay(c, sh, lt):
+    c.rectangle(0, 0, W, H); col(c, '#000000', 0.62); c.fill()
+    k = back_out(lt / 0.5)
+    tc = sh.get('meta', {}).get('title_card', ["", ""])
+    c.save(); c.translate(W / 2, 440); c.scale(k, k)
+    text(c, tc[0], 0, 0, 120 if len(tc[0]) < 20 else 96, '#FFFFFF', 'Inter Black', align='center', stroke=14)
+    c.restore()
+    k2 = back_out((lt - 0.5) / 0.5)
+    if k2 > 0 and len(tc) > 1:
+        c.save(); c.translate(W / 2, 580); c.scale(k2, k2)
+        text(c, tc[1], 0, 0, 76, '#FFC93C', 'Inter Black', align='center', stroke=12)
+        c.restore()
+
+def end_overlay(c, sh, lt):
+    e = sh.get('meta', {}).get('end_card', {"question": "E VOCÊ?", "a": "A", "b": "B"})
+    c.rectangle(0, 0, W, H); col(c, '#000000', 0.5); c.fill()
+    text(c, e['question'], W / 2, 300, 90, '#FFFFFF', 'Inter Black', align='center', stroke=12, a=ease(lt / 0.4))
+    for i, (s_, hcol) in enumerate(((e['a'], '#FFC93C'), (e['b'], '#6EA8FF'))):
+        k = back_out((lt - 0.6 - i * 0.5) / 0.4)
+        if k <= 0:
+            continue
+        c.save(); c.translate(W / 2 + (-420 if i == 0 else 420), 520); c.scale(k, k)
+        rrect(c, -380, -90, 760, 180, 30); col(c, '#FFFFFF', 0.12); c.fill_preserve(); c.set_line_width(5); col(c, hcol); c.stroke()
+        size = 56 if len(s_) <= 18 else 44
+        text(c, s_, 0, 20, size, hcol, 'Inter Black', align='center')
+        c.restore()
+    text(c, "COMENTA AÍ", W / 2, 760, 64, '#FFFFFF', 'Inter Black', align='center', stroke=10, a=ease((lt - 2) / 0.5))
+
 def shot_title(c, sh, lt, d, gt):
     shot_ext(c, {'tod': 'night', 'beam': 'diesel', 'cam': 'wide'}, lt, d, gt)
+    title_overlay(c, sh, lt)
+    return
     c.rectangle(0, 0, W, H); col(c, '#000000', 0.45); c.fill()
     k = back_out(lt / 0.5)
     c.save(); c.translate(W / 2, 440); c.scale(k, k)
-    text(c, "PRESO NUM FAROL", 0, 0, 120, '#FFFFFF', 'Inter Black', align='center', stroke=14)
+    tc = sh.get('meta', {}).get('title_card', ["PRESO NUM FAROL", "DO DIA 1 AO DIA 100"])
+    text(c, tc[0], 0, 0, 120, '#FFFFFF', 'Inter Black', align='center', stroke=14)
     c.restore()
     k2 = back_out((lt - 0.5) / 0.5)
     if k2 > 0:
         c.save(); c.translate(W / 2, 580); c.scale(k2, k2)
-        text(c, "DO DIA 1 AO DIA 100", 0, 0, 76, '#FFC93C', 'Inter Black', align='center', stroke=12)
+        text(c, tc[1] if len(tc) > 1 else "", 0, 0, 76, '#FFC93C', 'Inter Black', align='center', stroke=12)
         c.restore()
 
 def shot_end_card(c, sh, lt, d, gt):
     shot_ext(c, {'tod': 'night', 'beam': 'lamp', 'cam': 'wide'}, lt, d, gt)
+    end_overlay(c, sh, lt)
+    return
     c.rectangle(0, 0, W, H); col(c, '#000000', 0.5); c.fill()
     text(c, "NO DIA 63, VOCÊ...", W / 2, 300, 90, '#FFFFFF', 'Inter Black', align='center', stroke=12, a=ease(lt / 0.4))
     for i, (s, hcol) in enumerate((("LIGAVA O FAROL", '#FFC93C'), ("GUARDAVA O DIESEL", '#6EA8FF'))):
@@ -616,3 +652,17 @@ SHOTS = {
     'title': shot_title, 'end_card': shot_end_card,
 }
 NO_HUD = {'title', 'end_card', 'lens_diagram'}
+
+GUIDE = """Mundo 'farol' (faroleiro preso numa ilha de pedra no mar).
+Planos (k) e parâmetros:
+- ext: ilha com farol. tod (day|dawn|dusk|night|storm|green|rainy), cam (wide|sea|aerial), beam (diesel|lamp|off|fadeout), boat (supply_leave|supply_far|fishing_far|fishing_turn|fishing_blink|cargo_far|cargo_leave|rescue_arrive|rescue_leave|rescue_far), char (wave|stand_top|walk|stand_rock|stand_rock_back|wave_rock), rain (0-1), lightning (bool), bigwaves, megawave, reef, gull
+- dock: cais de perto. tod, pose (stand|sit|wave|hug), expr, boat (supply_far|fishing_dock|fishing_leave|rescue_dock), fishermen (bool)
+- room: casinha. tod, pose (stand|sit_table|radio|lie|lie_wake), expr, radio (smoke|dead), prop (paper|pantry|fish|diary|lamp|gull|window_empty|diary_write), rain
+- lantern: sala da lente. tod, light (off|diesel|lamp|lamp_place|diesel_on|sos), pose (stand|sit|clean), expr, clock (bool), prop (diary_open), rain
+- stairs: escada. tod, pose (climb|crawl)
+- rocks: pescando. tod, pose (stand|fish|fish_catch), rod, fish, bigfish
+- cistern: tod, state (broken|drum|collector|collector_fill), pose, expr, rain
+- sea_boat: barco na tempestade perto do recife. tod, rain, turn (bool)
+- lens_diagram: diagrama da lente
+- face, card_math, card_list, diary, title, end_card (como no mundo apocalipse)
+"""
