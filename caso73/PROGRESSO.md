@@ -379,3 +379,12 @@ Detalhes em **AUDITORIA_TERROR.md** e **AUDITORIA_MONOTONIA.md**. O resumo:
   - `teste-terror`: 15 min simulados, cerca de 1 evento por minuto, nenhum repetido em sequência, 0,5 ms por quadro;
   - `teste-perturbacao` e `teste-descobertas`, com fotos;
   - noite, ato 3 e esconderijo continuam passando.
+
+## Rodada 27 — os 6 itens (medo no corpo, porta, olhar atrás, sons-sinal, seta opcional, sons reais)
+
+1. **Medo no corpo** (`terror/medo.gd`): um número `p` (0..1) pela distância da Coisa. Coração acelera, bordas escurecem e pulsam, respiração curta, câmera treme, lanterna falha sozinha. Testado: `teste-medo` (p 0,32 longe → 0,55–0,86 perto) + captura.
+2. **Segurar a porta** (`terror/porta_segurar.gd`): ela te ouve no quarto/banheiro e fica no corredor; a maçaneta gira e ela empurra em ondas. Segure a tela na onda; segurar cansa. Máx. 3 por partida, intervalo de 90 s. Testes: `teste-porta` (segura → "segurou"), `teste-porta-solta` (não segura → pego).
+3. **Olhar para trás**: botão novo (acima da lanterna, tecla B) vira 180° em 0,22 s. Com a presença "seguindo", pode aparecer um vulto 3,5 m atrás por 0,7 s (máx. 2; não aparece se tiver parede no caminho). `teste-tras` com captura.
+4. **Sons que informam** (`terror/sinais.gd`): passos graves e lentos na patrulha (param quando ela escuta), rosnado ao "ouvir", rugido + passos rápidos ao "caçar". Cartão de dica uma única vez por tipo.
+5. **Seta do objetivo** liga/desliga no menu de pausa.
+6. **Sons reais CC0** no lugar dos piores (porta, rangido, pedra, cadeira, prato, batidas...). **Escolhi por palpite; não ouvi.** Os originais estão no git. Passos mantidos (você disse que estavam bons).

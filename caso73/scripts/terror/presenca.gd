@@ -14,6 +14,8 @@ var _passos: Array[AudioStream] = []
 var _som: AudioStreamPlayer3D
 var _ult_passo_jog := 0.0
 var _contou := 0
+var _vultos := 0
+var _vulto: Node3D
 
 
 func _init(main: Node) -> void:
@@ -166,3 +168,31 @@ func _rondar() -> void:
 		_som.play()
 		await m.espera(randf_range(0.9, 1.3))   # lento: ninguem anda assim
 	estado = "ausente"
+
+
+## Voce usou o botao de olhar para tras. Com ela seguindo, as vezes ela esta la:
+## parada, 3,5 m atras, por menos de um segundo. Depois nao tem nada. Maximo 2 por partida.
+func olhou_atras() -> void:
+	if estado != "seguindo" or _vultos >= 2 or _vulto != null:
+		return
+	if _vultos == 1 and randf() > 0.5:
+		return
+	var cam: Camera3D = m.jog.camera
+	var yaw: float = deg_to_rad(m.jog.yaw_graus())
+	var f := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var de: Vector3 = cam.global_position
+	var para: Vector3 = de + f * 3.5
+	var q := PhysicsRayQueryParameters3D.create(de, para)
+	q.exclude = [m.jog.get_rid()]
+	if not m.jog.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		return      # parede no caminho: nao aparece (nada de vulto dentro da parede)
+	_vultos += 1
+	_vulto = m.casa.modelo("coisa_vulto", m.casa.COISA, 2.15, Vector3(para.x, 0.0, para.z), 0)
+	PS1.tingir(_vulto, Color(0.3, 0.29, 0.29))
+	_vulto.rotation.y = atan2(de.x - para.x, de.z - para.z)
+	print("VULTO ATRAS")
+	m.medo.forcar(1.0, 2.5)
+	m.jog.tremer(0.6)
+	await m.espera(0.7)
+	_vulto.queue_free()
+	_vulto = null

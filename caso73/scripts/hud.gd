@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal toque_tela   # qualquer toque (para "toque para continuar")
 signal glitch_tv    # o quadro estranho apareceu na TV (o main toca o som)
+signal virar_tocado   # botao de olhar para tras
 signal lanterna_tocada   # botao da lanterna (so na noite)
 
 const SENS_OLHAR := 0.0085
@@ -15,8 +16,13 @@ var controles_visiveis := true
 var bateria := -1.0          # 0..1 mostra o botao da lanterna e a pilha; < 0 esconde
 var lanterna_ligada := true
 var _lant_rect := Rect2()
+var _tras_rect := Rect2()
+var tras_visivel := false      # o botao so aparece quando ha algo do que olhar para tras (noite/cacada)
 var segurando := false       # dedo apertando a tela (ou espaco): prender a respiracao
 var relatorio: Callable          # texto do relatorio da partida (terror/analise.gd)
+var seta_objetivo := true       # marcador do objetivo na tela (opcao do menu)
+var medo := 0.0              # 0..1 bordas escuras (ela esta perto)
+var barra_txt := ""          # texto da barra de folego (vazio = padrao)
 var folego := -1.0           # 0..1 barra de folego no esconderijo; < 0 esconde
 
 var fonte: FontFile
@@ -66,6 +72,7 @@ func _ready() -> void:
 		sombras = bool(cfg.get_value("op", "sombras", true))
 		volume_geral = float(cfg.get_value("op", "volume", 1.0))
 		brilho = float(cfg.get_value("op", "brilho", 1.0))
+		seta_objetivo = bool(cfg.get_value("op", "seta", true))
 	_aplicar_sombras.call_deferred()
 	_aplicar_volume()
 	get_tree().create_timer(0.3).timeout.connect(_aplicar_brilho)
@@ -311,9 +318,9 @@ func pausar() -> void:
 	t.text = "PAUSADO"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	for i in 7:
+	for i in 8:
 		var b := Button.new()
-		b.text = ["CONTINUAR", _txt_sens(), _txt_volume(), _txt_brilho(), _txt_sombras(), "RELATÓRIO DA PARTIDA", "SAIR PARA O MENU"][i]
+		b.text = ["CONTINUAR", _txt_sens(), _txt_volume(), _txt_brilho(), _txt_sombras(), _txt_seta(), "RELATÓRIO DA PARTIDA", "SAIR PARA O MENU"][i]
 		b.custom_minimum_size = Vector2(240, 26)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.add_theme_font_override("font", fonte)
@@ -351,8 +358,13 @@ func pausar() -> void:
 					b.text = _txt_sombras()
 					_salvar_config())
 			5:
-				b.pressed.connect(_mostrar_relatorio.bind(vb))
+				b.pressed.connect(func() -> void:
+					seta_objetivo = not seta_objetivo
+					b.text = _txt_seta()
+					_salvar_config())
 			6:
+				b.pressed.connect(_mostrar_relatorio.bind(vb))
+			7:
 				b.pressed.connect(_sair_menu)
 		vb.add_child(b)
 	var r := _label(12, Color(0.5, 0.5, 0.5))
@@ -406,6 +418,7 @@ func _salvar_config() -> void:
 	cfg.set_value("op", "sombras", sombras)
 	cfg.set_value("op", "volume", volume_geral)
 	cfg.set_value("op", "brilho", brilho)
+	cfg.set_value("op", "seta", seta_objetivo)
 	cfg.save(_ARQ_CONFIG)
 
 
@@ -431,6 +444,10 @@ func _txt_brilho() -> String:
 
 func _txt_sens() -> String:
 	return "SENSIBILIDADE: %sx" % str(sens_mult)
+
+
+func _txt_seta() -> String:
+	return "SETA DO OBJETIVO: " + ("LIGADA" if seta_objetivo else "DESLIGADA (EXPLORE)")
 
 
 func _txt_sombras() -> String:
@@ -649,6 +666,9 @@ func _input(e: InputEvent) -> void:
 		if (e as InputEventKey).keycode == KEY_F and _lant_rect.has_area():
 			lanterna_tocada.emit()
 			return
+		if (e as InputEventKey).keycode == KEY_B and _tras_rect.has_area():
+			virar_tocado.emit()
+			return
 		toque_tela.emit()
 	if e is InputEventScreenTouch:
 		var t := e as InputEventScreenTouch
@@ -664,6 +684,9 @@ func _input(e: InputEvent) -> void:
 				return
 			if _lant_rect.has_point(t.position):
 				lanterna_tocada.emit()
+				return
+			if _tras_rect.has_point(t.position):
+				virar_tocado.emit()
 				return
 			if t.position.x < tam.x * 0.45 and _joy_id == -1:
 				_joy_id = t.index
@@ -712,21 +735,42 @@ func _desenhar_folego(tam: Vector2) -> void:
 	_tela.draw_rect(Rect2(r.position, Vector2(larg * clampf(folego, 0.0, 1.0), r.size.y)), cor)
 	_tela.draw_rect(r, Color(1, 1, 1, 0.35), false, 1.0)
 	var txt := "FÔLEGO" if segurando else "SEGURE A TELA"
+	if barra_txt != "":
+		txt = barra_txt
 	var w := fonte.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_tela.draw_string(fonte, Vector2(tam.x / 2.0 - w / 2.0, r.position.y - 6), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.8))
+
+
+## Bordas que escurecem e pulsam com o medo.
+func _desenhar_medo(tam: Vector2) -> void:
+	var pulso := 0.8 + 0.2 * sin(_t * (6.0 + 6.0 * medo))
+	var n := 8
+	var passo := tam.y * 0.055
+	for i in n:
+		var a := medo * 0.5 * pow(1.0 - float(i) / n, 2.0) * pulso
+		var ins := passo * i
+		var c := Color(0.04, 0.0, 0.0, a)
+		_tela.draw_rect(Rect2(ins, ins, tam.x - 2.0 * ins, passo), c)
+		_tela.draw_rect(Rect2(ins, tam.y - ins - passo, tam.x - 2.0 * ins, passo), c)
+		_tela.draw_rect(Rect2(ins, ins + passo, passo, tam.y - 2.0 * ins - 2.0 * passo), c)
+		_tela.draw_rect(Rect2(tam.x - ins - passo, ins + passo, passo, tam.y - 2.0 * ins - 2.0 * passo), c)
 
 
 func _desenhar() -> void:
 	var tam := get_viewport().get_visible_rect().size
 	var ctrl_ok: bool = controles_visiveis and jogador != null and jogador.controle
+	if medo > 0.03:
+		_desenhar_medo(tam)
 	if folego >= 0.0:
 		_desenhar_folego(tam)
 	if not ctrl_ok:
 		_btn_rect = Rect2()
 		_pausa_rect = Rect2()
 		_lant_rect = Rect2()
+		_tras_rect = Rect2()
 		return
 	_desenhar_lanterna(tam)
+	_desenhar_tras(tam)
 	# botao de pausa (canto de cima, a direita)
 	_pausa_rect = Rect2(tam.x - 44, 2, 42, 34)
 	_tela.draw_rect(Rect2(tam.x - 28, 10, 4, 14), Color(1, 1, 1, 0.45))
@@ -758,7 +802,7 @@ func _desenhar() -> void:
 	else:
 		_btn_rect = Rect2()
 	# marcador do objetivo
-	if alvo != null:
+	if alvo != null and seta_objetivo:
 		var cam: Camera3D = jogador.camera
 		var p: Vector3 = alvo
 		var atras := cam.is_position_behind(p)
@@ -797,6 +841,23 @@ func _desenhar() -> void:
 			_tela.draw_polyline(pts, Color(1, 0.9, 0.6, a), 1.5)
 			var dist := (p - cam.global_position).length()
 			_tela.draw_string(fonte, s + Vector2(-10, 24), "%dm" % int(round(dist)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.9, 0.6, a))
+
+
+## Botao "olhar para tras" (acima da lanterna): vira a camera rapido. So na noite e na cacada.
+func _desenhar_tras(tam: Vector2) -> void:
+	if not tras_visivel:
+		_tras_rect = Rect2()
+		return
+	_tras_rect = Rect2(tam.x - 62, tam.y - 194, 48, 48)
+	var cor := Color(1, 1, 1, 0.65)
+	_tela.draw_rect(_tras_rect, Color(0, 0, 0, 0.45))
+	_tela.draw_rect(_tras_rect, cor, false, 1.0)
+	# seta de retorno (U): sobe, vira e desce
+	var c := _tras_rect.position + Vector2(24, 24)
+	_tela.draw_arc(c + Vector2(0, -2), 9, PI, TAU, 12, cor, 2.0)
+	_tela.draw_line(c + Vector2(9, -2), c + Vector2(9, 9), cor, 2.0)
+	_tela.draw_line(c + Vector2(-9, -2), c + Vector2(-9, 9), cor, 2.0)
+	_tela.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, 8), c + Vector2(-4, 8), c + Vector2(-9, 16)]), cor)
 
 
 ## Botao da lanterna (acima do botao usar) com a pilha embaixo. Pilha fraca pisca vermelho.

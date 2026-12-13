@@ -24,3 +24,25 @@ trovao.ogg        "Rain long thunder" (CC0) https://opengameart.org/content/rain
 gota_1..4.wav     pingos sintetizados por codigo (sem material de terceiros)
 garoa.wav / chuva_telhado.wav  sons antigos (sinteticos), nao sao mais usados no jogo; mantidos nos arquivos.
 Passos (passo_casa_*) nao foram alterados.
+
+Troca dos sons sinteticos por gravacoes reais (todas CC0; ferramentas/trocar_sons_reais.py ajusta o nivel):
+porta_abre.wav      "Door Open SFX" - ?
+                    https://opengameart.org/content/door-open-sfx
+porta_fecha.wav     "4 Door Closes" - RickM
+                    https://opengameart.org/content/4-door-closes
+rangido.wav         "Creaky Door Hinge Spooky" - Age of Fable
+                    https://opengameart.org/content/creaky-door-hinge-spooky
+batida_porta.wav    "Hit sounds" - ?
+                    https://opengameart.org/content/hit-sounds
+batida_parede.wav   "100 CC0 metal and wood SFX" - Barina
+                    https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+cadeira.wav         "Scrapes" - ?
+                    https://opengameart.org/content/scrapes
+prato_quebra.wav    "Glass Break" - ?
+                    https://opengameart.org/content/glass-break
+interruptor.wav     "Light Switch Turn On And Off SFX" - ?
+                    https://opengameart.org/content/light-switch-turn-on-and-off-sfx-0
+pedra.wav           "75 CC0 breaking / falling / hit sfx" - frances
+                    https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+passos_forro.wav    "Steps in wood floor" - Mehmet Adil
+                    https://opengameart.org/content/steps-in-wood-floor

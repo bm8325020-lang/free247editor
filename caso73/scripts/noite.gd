@@ -79,6 +79,9 @@ var _dica_feita := false
 var _relogio: AudioStreamPlayer3D
 var carrinho: Node3D
 var _pisca := 0.0
+var medo_p := 0.0               # 0..1: o quanto ela esta perto (terror/medo.gd)
+var _pisca_medo := 0.0
+var _falha_medo := 0.0
 
 
 func _init(main: Node) -> void:
@@ -440,6 +443,15 @@ func _lanterna_tick(dt: float) -> void:
 		if _pisca <= 0.0:
 			_pisca = randf_range(0.05, 0.9) * (bateria * 5.0 + 0.2)
 			e *= randf_range(0.0, 0.6)
+	# com ela perto, a luz falha sozinha (independe da pilha)
+	if medo_p > 0.45:
+		_pisca_medo -= dt
+		if _pisca_medo <= 0.0:
+			_pisca_medo = randf_range(0.25, 1.2) / (medo_p * 1.6)
+			_falha_medo = randf_range(0.06, 0.18)
+	if _falha_medo > 0.0:
+		_falha_medo -= dt
+		e *= 0.12
 	m.jog.lanterna.light_energy = e
 	if bateria <= 0.0:
 		lanterna_on = false

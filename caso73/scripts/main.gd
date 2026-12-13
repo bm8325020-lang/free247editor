@@ -13,6 +13,9 @@ const Presenca := preload("res://scripts/terror/presenca.gd")
 const AudioTerror := preload("res://scripts/terror/audio_terror.gd")
 const Descobertas := preload("res://scripts/terror/descobertas.gd")
 const Analise := preload("res://scripts/terror/analise.gd")
+const Medo := preload("res://scripts/terror/medo.gd")
+const Sinais := preload("res://scripts/terror/sinais.gd")
+const PortaSegurar := preload("res://scripts/terror/porta_segurar.gd")
 
 var casa: Node3D
 var noite: Node
@@ -20,6 +23,9 @@ var noite: Node
 var terror: Node
 var perturb: Node
 var presenca: Node
+var medo: Node
+var sinais: Node
+var porta_seg: Node
 var audio_terror: Node
 var chuva: Node
 var descobertas: Node
@@ -120,6 +126,13 @@ func _ready() -> void:
 	add_child(analise)
 	descobertas = Descobertas.new(self)
 	add_child(descobertas)
+	medo = Medo.new(self)
+	add_child(medo)
+	sinais = Sinais.new(self)
+	add_child(sinais)
+	porta_seg = PortaSegurar.new(self)
+	add_child(porta_seg)
+	hud.virar_tocado.connect(_virar_tras)
 	hud.relatorio = analise.relatorio
 	if OS.has_feature("web"):
 		_teste = str(JavaScriptBridge.eval("window.location.hash", true)).trim_prefix("#")
@@ -625,6 +638,70 @@ func _iniciar() -> void:
 			hud.toque_tela.emit()
 			await espera(2.0)
 			print("FIM ESCONDER controle=", jog.controle, " pego=", _pego)
+			get_tree().quit()
+		"teste-porta", "teste-porta-solta":
+			# no quarto, ela chega no corredor: segure a porta (solta = nao segura e deve ser pega)
+			Engine.time_scale = 2.0
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+			luz_geral(false)
+			jog.position = Vector3(1.6, 0, -2.0)
+			jog.controle = true
+			porta_seg._recarga = 0.0
+			_soltar_coisa(Vector3(4.25, 0, -3.4))
+			var t0 := 0.0
+			while porta_seg.resultado == "" and t0 < 90.0:
+				await espera(1.0)
+				t0 += 1.0
+				if int(t0) % 10 == 0:
+					print("DBG t=", t0, " zc=", _zona(coisa_caca.global_position), " zj=", _zona(jog.global_position), " rec=", snappedf(porta_seg._recarga, 1.0), " caca=", caca_ativa, " vis=", coisa_caca.visible, " ctrl=", jog.controle, " lendo=", lendo, " pos=", coisa_caca.position)
+				if porta_seg.ocupado and t0 < 25.0:
+					var dshot2 := OS.get_environment("CASO73_SHOT")
+					if dshot2 != "" and not FileAccess.file_exists(dshot2 + "/porta.png"):
+						await espera(2.5)
+						await RenderingServer.frame_post_draw
+						get_tree().root.get_texture().get_image().save_png(dshot2 + "/porta.png")
+			print("RESULTADO PORTA ", porta_seg.resultado, " pego=", _pego, " t=", t0)
+			get_tree().quit()
+		"teste-tras":
+			# segue atras e o botao de olhar para tras: o vulto aparece 3,5 m atras
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			jog.position = Vector3(0.7, 0, 2.2)
+			jog.definir_direcao(90, 0)
+			jog.controle = true
+			presenca.estado = "seguindo"
+			await espera(0.5)
+			_virar_tras()
+			await espera(0.4)
+			var dsh := OS.get_environment("CASO73_SHOT")
+			if dsh != "":
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_png(dsh + "/tras.png")
+			await espera(1.0)
+			print("YAW ", snappedf(jog.yaw_graus(), 1.0))
+			get_tree().quit()
+		"teste-medo":
+			# ela cacando a varios metros, depois perto: confere p, coracao, bordas
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			for c in COMODOS:
+				luz_acesa[c] = false
+			luz_geral(false)
+			jog.position = Vector3(1.6, 0, -2.0)
+			jog.controle = true
+			_soltar_coisa(Vector3(8.0, 0, -4.0))
+			await espera(0.5)
+			print("MEDO longe p=", snappedf(medo.p, 0.01))
+			coisa_caca.position = Vector3(5.3, 0, -3.0)
+			await espera(1.6)
+			print("MEDO perto p=", snappedf(medo.p, 0.01), " hud=", snappedf(hud.medo, 0.01))
+			var dsm := OS.get_environment("CASO73_SHOT")
+			if dsm != "":
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_png(dsm + "/medo.png")
 			get_tree().quit()
 		"teste-terror":
 			await _teste_terror()
@@ -3101,7 +3178,7 @@ func _amb_coisa(perto: float) -> void:
 
 
 func _cacar(dt: float) -> void:
-	if lendo:
+	if lendo or (porta_seg != null and porta_seg.ocupado):
 		return
 	if not coisa_caca.visible:
 		_amb_coisa(0.0)
@@ -3167,6 +3244,23 @@ func _cacar(dt: float) -> void:
 			_coisa_foge()
 		else:
 			_pegar()
+
+
+## Botao "olhar para tras": vira 180 graus rapido. Com a presenca seguindo, pode haver algo.
+func _virar_tras() -> void:
+	if not jog.controle or escondido or _virando:
+		return
+	_virando = true
+	var yaw := deg_to_rad(jog.yaw_graus())
+	var f := Vector3(-sin(yaw), 0.0, -cos(yaw))      # para onde ele olha
+	var alvo: Vector3 = jog.camera.global_position - f * 5.0
+	alvo.y = jog.camera.global_position.y
+	await jog.virar_para(alvo, 0.22)
+	_virando = false
+	presenca.olhou_atras()
+
+
+var _virando := false
 
 
 func _pegar() -> void:
