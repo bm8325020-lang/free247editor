@@ -398,3 +398,9 @@ Detalhes em **AUDITORIA_TERROR.md** e **AUDITORIA_MONOTONIA.md**. O resumo:
 - **Fase 2 (completa):** também sincronizam luzes (acender/apagar), todas as portas, esconderijo (a Coisa não vê quem está escondido e não "pega" ele), casa muda (boneca, cadeira de rodas, carrinho; só mexe no que NENHUM dos dois está vendo), voz falsa (os dois ouvem), eventos físicos (cadeira, copo, lâmpada, quadro, porta: o dono sorteia e os dois veem), fusível perdido ao ser pego, páginas do diário (o parceiro lê quando estiver seguro), passos do parceiro. Se o parceiro cai, o jogo segue sozinho e a Coisa passa a rodar no celular que ficou.
 - Cada um segue com seus próprios sustos psicológicos (presença, vulto, medo no corpo): é de propósito.
 - **Limites:** o relay precisa ser hospedado e `URL_PADRAO` em `scripts/rede.gd` ainda aponta para localhost (sem isso não conecta no celular). Nunca testado em 2 celulares reais nem com a latência de dados móveis.
+
+## Rodada 29 — Dupla SEM servidor (mesmo Wi-Fi)
+- Padrão agora é sem servidor: quem cria a sala vira o servidor; o código de 4 letras guarda o final do IP dele e o amigo completa com o próprio IP. Funciona no mesmo Wi-Fi ou com um celular de roteador (hotspot). Pela internet (casas diferentes) continua precisando do relay hospedado: é só colocar o endereço wss:// no campo da tela.
+- Tela da sala refeita: cabe no celular deitado (antes o título ficava embaixo da barra e o VOLTAR cortava), erro não te expulsa mais da tela, campo de servidor opcional.
+- Corrigido: erros "get_nodes_in_group on null" ao voltar ao menu.
+- Testado: 2 cópias do jogo sem servidor nenhum: mesma noite, parceiro, luz, porta, esconderijo, boneca, copo, página, fusível perdido. Não testado em 2 celulares reais.

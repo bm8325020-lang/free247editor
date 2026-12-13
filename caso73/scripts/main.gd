@@ -709,6 +709,20 @@ func _iniciar() -> void:
 			get_tree().quit()
 		"teste-dupla":
 			await noite_dupla()
+		"teste-lobby":
+			hud.preto(1.0)
+			dupla.lobby()
+			var dl := OS.get_environment("CASO73_SHOT")
+			await espera(1.0)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png(dl + "/lobby1.png")
+			for bt in hud.find_children("*", "Button", true, false):
+				if (bt as Button).text == "CRIAR SALA":
+					(bt as Button).pressed.emit()
+			await espera(3.0)
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png(dl + "/lobby2.png")
+			get_tree().quit()
 		"teste-terror":
 			await _teste_terror()
 		"teste-chuva":

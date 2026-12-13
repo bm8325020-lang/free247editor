@@ -71,129 +71,196 @@ func _aviso(t: String) -> void:
 # ---------------------------------------------------------------- lobby
 
 ## Tela de sala. Devolve true quando os dois estao dentro e a semente combinada.
+## Se der erro, continua na tela (pode tentar de novo ou trocar o endereco do servidor).
 func lobby() -> bool:
 	var auto := OS.get_environment("CASO73_DUPLA")     # testes: "host" | "guest"
 	_ui = Control.new()
 	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	m.hud.add_child(_ui)
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.92)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(fundo)
+	# margem: fica longe da barra de status e da borda de baixo do celular
+	var mg := MarginContainer.new()
+	mg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for lado in ["left", "right"]:
+		mg.add_theme_constant_override("margin_" + lado, 40)
+	mg.add_theme_constant_override("margin_top", 36)
+	mg.add_theme_constant_override("margin_bottom", 16)
+	_ui.add_child(mg)
 	var caixa := VBoxContainer.new()
-	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
-	caixa.add_theme_constant_override("separation", 10)
-	_ui.add_child(caixa)
+	caixa.add_theme_constant_override("separation", 8)
+	mg.add_child(caixa)
 	var t := Label.new()
 	t.text = "NOITE EM DUPLA"
-	t.add_theme_font_size_override("font_size", 34)
+	t.add_theme_font_size_override("font_size", 24)
 	t.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caixa.add_child(t)
 	_status = Label.new()
-	_status.text = "Crie uma sala e passe o código, ou entre com o código do amigo."
-	_status.add_theme_font_size_override("font_size", 15)
+	_status.text = "Crie uma sala e passe o código, ou digite o código do amigo e entre."
+	_status.add_theme_font_size_override("font_size", 13)
 	_status.add_theme_color_override("font_color", Color(0.85, 0.7, 0.55))
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(300, 40)
 	caixa.add_child(_status)
+	var linha := HBoxContainer.new()
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_theme_constant_override("separation", 10)
+	caixa.add_child(linha)
+	var escolha := [""]
+	var bs: Array[Button] = []
+	var b_criar := _botao("CRIAR SALA", escolha, bs)
+	linha.add_child(b_criar)
 	var campo := LineEdit.new()
 	campo.placeholder_text = "CÓDIGO"
 	campo.max_length = 4
 	campo.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	campo.custom_minimum_size = Vector2(160, 36)
-	campo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	campo.add_theme_font_size_override("font_size", 22)
-	caixa.add_child(campo)
-	var escolha := [""]
-	var bs := {}
-	for nome in ["CRIAR SALA", "ENTRAR NA SALA", "VOLTAR"]:
-		var b := Button.new()
-		b.text = nome
-		b.custom_minimum_size = Vector2(260, 36)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		b.add_theme_font_size_override("font_size", 17)
-		caixa.add_child(b)
-		bs[nome] = b
-		b.pressed.connect(func() -> void: escolha[0] = nome)
+	campo.custom_minimum_size = Vector2(110, 32)
+	campo.add_theme_font_size_override("font_size", 16)
+	linha.add_child(campo)
+	linha.add_child(_botao("ENTRAR", escolha, bs))
+	var srv_lbl := Label.new()
+	srv_lbl.text = "Sem servidor: os dois no MESMO Wi-Fi (ou um celular de roteador). Para jogar pela internet, ponha o endereço wss:// de um servidor:"
+	srv_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	srv_lbl.add_theme_font_size_override("font_size", 11)
+	srv_lbl.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+	srv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(srv_lbl)
+	var srv := LineEdit.new()
+	srv.text = rede.url
+	srv.placeholder_text = "(vazio = mesmo Wi-Fi)"
+	srv.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	srv.custom_minimum_size = Vector2(380, 28)
+	srv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	srv.add_theme_font_size_override("font_size", 11)
+	caixa.add_child(srv)
+	var b_voltar := _botao("VOLTAR", escolha, bs)
+	b_voltar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	caixa.add_child(b_voltar)
+
+	var pronto := [false]
+	var inicio_recebido := [false]
 	rede.erro.connect(func(txt: String) -> void: _falhou = txt)
 	rede.sala_criada.connect(func(c: String) -> void:
 		codigo_sala = c
-		_status.text = "CÓDIGO DA SALA:  %s\nPasse para o amigo. Aguardando..." % c
+		_status.text = ("CÓDIGO DA SALA:  %s\nPasse para o amigo. Ele precisa estar no mesmo Wi-Fi que você. Aguardando..." if rede.url == "" else "CÓDIGO DA SALA:  %s\nPasse para o amigo. Aguardando...") % c
 		var arq := OS.get_environment("CASO73_SALA_ARQ")
 		if arq != "":
 			var f := FileAccess.open(arq, FileAccess.WRITE)
 			f.store_string(c)
 			f.close())
-	var pronto := [false]
 	rede.entrou_na_sala.connect(func() -> void: _status.text = "Dentro da sala. Aguardando o dono começar...")
 	rede.parceiro_entrou.connect(func() -> void:
 		semente = randi()
 		rede.enviar({"k": "inicio", "s": semente})
 		_status.text = "Amigo entrou! Começando..."
 		pronto[0] = true)
-	var inicio_recebido := [false]
-	var ao_msg := func(d: Dictionary) -> void:
+	rede.recebido.connect(func(d: Dictionary) -> void:
 		if d.get("k", "") == "inicio":
 			semente = int(d.get("s", 0))
-			inicio_recebido[0] = true
-	rede.recebido.connect(ao_msg)
-	var modo := ""
-	var cod_entrar := ""
-	if auto == "host":
-		modo = "criar"
-	elif auto == "guest":
-		modo = "entrar"
-		var arq2 := OS.get_environment("CASO73_SALA_ARQ")
-		for i in 200:
-			if FileAccess.file_exists(arq2) and FileAccess.get_file_as_string(arq2).length() == 4:
-				break
-			await get_tree().create_timer(0.1).timeout
-		cod_entrar = FileAccess.get_file_as_string(arq2)
+			inicio_recebido[0] = true)
+
 	while true:
-		await get_tree().process_frame
-		if modo == "":
+		var modo := ""
+		var cod_entrar := ""
+		if auto == "host":
+			modo = "criar"
+		elif auto == "guest":
+			modo = "entrar"
+			var arq2 := OS.get_environment("CASO73_SALA_ARQ")
+			for i in 200:
+				if FileAccess.file_exists(arq2) and FileAccess.get_file_as_string(arq2).length() == 4:
+					break
+				await get_tree().create_timer(0.1).timeout
+			cod_entrar = FileAccess.get_file_as_string(arq2)
+		escolha[0] = ""
+		while modo == "":
+			await get_tree().process_frame
 			match escolha[0]:
 				"VOLTAR":
+					rede.desconectar()
 					_fim_lobby()
 					return false
 				"CRIAR SALA":
 					modo = "criar"
-				"ENTRAR NA SALA":
+				"ENTRAR":
 					cod_entrar = campo.text.to_upper().strip_edges()
 					if cod_entrar.length() != 4:
-						_status.text = "Digite o código de 4 letras do amigo."
+						_status.text = "Digite o código de 4 letras do amigo e toque ENTRAR."
 						escolha[0] = ""
-						continue
-					modo = "entrar"
-			if modo == "":
-				continue
-		break
-	for b in bs.values():
-		(b as Button).disabled = true
-	campo.editable = false
-	_status.text = "Conectando ao servidor..."
-	rede.conectar()
-	if modo == "criar":
-		rede.criar_sala()
-		convidado = false
-	else:
-		rede.entrar_sala(cod_entrar)
-		convidado = true
-	var limite := 0.0
-	while _falhou == "" and not (pronto[0] if not convidado else inicio_recebido[0]):
-		await get_tree().process_frame
-		limite += get_process_delta_time()
-		if limite > 600.0:
-			_falhou = "tempo esgotado"
-	if _falhou != "":
-		_status.text = "Erro: %s" % _falhou
-		await get_tree().create_timer(2.5).timeout
+					else:
+						modo = "entrar"
+		# endereco do servidor: guarda o que a pessoa digitou
+		var u := srv.text.strip_edges()
+		if u != rede.url:
+			rede.url = u
+			var cfg := ConfigFile.new()
+			cfg.set_value("rede", "url", u)
+			cfg.save("user://rede.cfg")
+		for b in bs:
+			b.disabled = b != b_voltar
+		campo.editable = false
+		srv.editable = false
+		_falhou = ""
+		pronto[0] = false
+		inicio_recebido[0] = false
+		convidado = modo == "entrar"
+		if rede.url == "":
+			_status.text = "Procurando a sala no Wi-Fi..." if convidado else "Abrindo a sala..."
+			if convidado:
+				rede.entrar_lan(cod_entrar)
+			else:
+				rede.criar_lan()
+		else:
+			_status.text = "Conectando a %s ..." % rede.url
+			rede.conectar()
+			if convidado:
+				rede.entrar_sala(cod_entrar)
+			else:
+				rede.criar_sala()
+		var limite := 0.0
+		escolha[0] = ""
+		while _falhou == "" and not (inicio_recebido[0] if convidado else pronto[0]):
+			await get_tree().process_frame
+			limite += get_process_delta_time()
+			if escolha[0] == "VOLTAR":
+				rede.desconectar()
+				_fim_lobby()
+				return false
+			if limite > 600.0:
+				_falhou = "ninguém entrou em 10 minutos"
+		if _falhou == "":
+			break
+		# deu erro: fica na tela para tentar de novo
 		rede.desconectar()
-		_fim_lobby()
-		return false
+		var dica := ""
+		if _falhou.begins_with("não consegui conectar") and rede.url != "":
+			dica = "\nO servidor da dupla precisa estar no ar. Confira o endereço abaixo (começa com wss://)."
+		_status.text = "Erro: %s%s" % [_falhou, dica]
+		for b in bs:
+			b.disabled = false
+		campo.editable = true
+		srv.editable = true
+		if auto != "":
+			_fim_lobby()
+			return false
 	await get_tree().create_timer(0.8).timeout
 	_fim_lobby()
 	ativa = true
 	return true
+
+
+func _botao(nome: String, escolha: Array, lista: Array[Button]) -> Button:
+	var b := Button.new()
+	b.text = nome
+	b.custom_minimum_size = Vector2(150, 34)
+	b.add_theme_font_size_override("font_size", 15)
+	b.pressed.connect(func() -> void: escolha[0] = nome)
+	lista.append(b)
+	return b
 
 
 func _fim_lobby() -> void:

@@ -408,6 +408,8 @@ func _mostrar_relatorio(vb: VBoxContainer) -> void:
 
 
 func _aplicar_sombras() -> void:
+	if not is_inside_tree():
+		return
 	for l in get_tree().get_nodes_in_group("sombra"):
 		(l as Light3D).shadow_enabled = sombras
 
@@ -430,6 +432,8 @@ func _aplicar_volume() -> void:
 
 
 func _aplicar_brilho() -> void:
+	if not is_inside_tree():
+		return
 	for n in get_tree().get_nodes_in_group("ambiente"):
 		(n as WorldEnvironment).environment.tonemap_exposure = brilho
 
