@@ -30,6 +30,7 @@ var porta_banheiro: Node3D
 var porta_pais: Node3D
 var porta_guarda: Node3D      # porta esquerda do guarda-roupa (a fita fica atras dela)
 var quadro_corredor: Node3D
+var pendente_corredor: Node3D   # pivo da lampada do corredor (balanca)
 var espelho: MeshInstance3D
 var rasgo_sofa: Node3D
 var pizza: Node3D
@@ -566,9 +567,12 @@ func _corredor() -> void:
 	caixa(Vector3(3.8, H - 0.02, -3.64), Vector3(4.7, H - 0.01, -3.6), esc, false)
 	caixa(Vector3(3.8, H - 0.02, -4.4), Vector3(3.84, H - 0.01, -3.6), esc, false)
 	caixa(Vector3(4.66, H - 0.02, -4.4), Vector3(4.7, H - 0.01, -3.6), esc, false)
-	# lampada pendurada
-	caixa(Vector3(4.24, 2.35, -2.01), Vector3(4.26, H, -1.99), PS1.liso(Color(0.1, 0.1, 0.1)), false)
-	caixa(Vector3(4.2, 2.25, -2.05), Vector3(4.3, 2.36, -1.95), PS1.liso(Color(1.0, 0.9, 0.6), 2.0), false)
+	# lampada pendurada (num pivo no teto: ela pode balancar, ver terror/perturbacao.gd)
+	pendente_corredor = Node3D.new()
+	pendente_corredor.position = Vector3(4.25, H, -2.0)
+	add_child(pendente_corredor)
+	caixa(Vector3(-0.01, 2.35 - H, -0.01), Vector3(0.01, 0.0, 0.01), PS1.liso(Color(0.1, 0.1, 0.1)), false, pendente_corredor)
+	caixa(Vector3(-0.05, 2.25 - H, -0.05), Vector3(0.05, 2.36 - H, 0.05), PS1.liso(Color(1.0, 0.9, 0.6), 2.0), false, pendente_corredor)
 
 
 func _quarto_rafa() -> void:

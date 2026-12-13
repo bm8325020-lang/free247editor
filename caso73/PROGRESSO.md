@@ -352,3 +352,30 @@ Antes de acender as luzes, no Ato 3, agora tem uma noite de verdade (scripts/noi
 - Som novo `arfar.wav`, gerado por código (ferramentas/gerar_arfar.py).
 - Testes: segurando o tempo todo você escapa com ~28% de ar; sem segurar ela te acha. Noite e ato 3 completos com 0 erros.
 - Balanço: 12 s é chute; se no teste real ficar fácil demais, baixo para 9–10 s.
+
+## Rodada 26: terror psicológico e fim da monotonia (os dois prompts)
+Detalhes em **AUDITORIA_TERROR.md** e **AUDITORIA_MONOTONIA.md**. O resumo:
+
+- **Diretor de tensão** (scripts/terror/): ciclos de calma, crescendo, pico e alívio.
+  - Antes, o diretor ficava ligado em só 3 trechos curtos. Agora age em todo trecho livre dos atos 1 a 3.
+  - Descanso obrigatório depois de cada pico e de cada susto do roteiro.
+  - Nunca dois alarmes falsos seguidos.
+- **Objetos que mexem de verdade, e ficam mexidos:**
+  - a cadeira da cozinha arrasta;
+  - o copo escorrega, cai e quebra (os cacos ficam);
+  - a lâmpada do corredor balança, com a luz junto;
+  - a porta abre devagar;
+  - o quadro cai.
+- **A presença:** passos atrás de você, no seu ritmo. Você para, ela dá mais um passo e para. Você olha, não tem nada. Também tem passos lentos no cômodo ao lado.
+- **Áudio dinâmico:**
+  - o ambiente abafa conforme a tensão sobe;
+  - um grave de presença;
+  - silêncio antes do pico;
+  - a geladeira para de zumbir de repente.
+- **Passos de volta:** o jogo não tinha som de passo nenhum. Os arquivos esperados nunca existiram. Agora tem passos reais (CC0).
+- **6 descobertas** na casa do Rafa, opcionais, que mudam de ato para ato: a foto da família, as marcas no batente, a gaveta com o bilhete, o calendário de 1973, o rádio e o espelho.
+- **Relatório da partida** no menu de pausa: tempo sem nada acontecer, objetivo mais demorado, eventos, descobertas, cômodos onde ninguém entrou. **Tire print e mande.** É o primeiro dado real que a gente vai ter.
+- **Testes:**
+  - `teste-terror`: 15 min simulados, cerca de 1 evento por minuto, nenhum repetido em sequência, 0,5 ms por quadro;
+  - `teste-perturbacao` e `teste-descobertas`, com fotos;
+  - noite, ato 3 e esconderijo continuam passando.

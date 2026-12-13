@@ -72,3 +72,35 @@ Tudo em `scripts/terror/`, reaproveitando `_evento`, `_vacuo`, `som3d`, `_piscar
 Recomendo virar opção depois.
 
 **Backup:** o commit `1b24cb0` é o ponto de volta (`git checkout 1b24cb0 -- caso73/scripts`).
+
+---
+
+# Fase 2: o que foi implementado
+
+## Arquivos
+
+| Arquivo | Novo/alterado | O quê |
+|---|---|---|
+| `scripts/terror/diretor_terror.gd` | novo | Diretor de tensão e ritmo: CALMA → CRESCENDO → PICO → ALÍVIO, ajustável em `CFG` |
+| `scripts/terror/eventos_terror.gd` | novo | Catálogo de 30 eventos (intensidade, tipo, cômodo, recarga, peso, único, pode na caçada) e escolha ponderada anti-repetição |
+| `scripts/terror/perturbacao.gd` | novo | Cadeira que arrasta, copo que escorrega/cai/quebra (os cacos ficam), lâmpada que balança com a luz junto, porta que abre devagar, quadro que cai |
+| `scripts/terror/presenca.gd` | novo | "Seguindo": passos atrás no seu ritmo, que param quando você para e somem se você olha. "Rondando": passos lentos no cômodo ao lado |
+| `scripts/terror/audio_terror.gd` | novo | Ambiente abafa e baixa com a tensão (efeitos no bus Amb), grave de presença, silêncio antes do pico, geladeira que para de repente |
+| `scripts/main.gd` | alterado | Cria os módulos; `modo_livre()`, `terror_pode()`, `terror_executar()`; objetivo cumprido pausa o diretor 15 s; `ato_atual`; o `diretor()` antigo não é mais chamado (os eventos dele são reaproveitados); testes `teste-terror` e `teste-perturbacao` |
+| `scripts/noite.gd` | alterado | `_casa_muda` consulta o diretor (não empilha com outro evento) e conta como evento |
+| `scripts/casa.gd` | alterado | A lâmpada do corredor ficou num pivô (para poder balançar); visual igual |
+| `scripts/jogador.gd` | alterado | Sinal `passo_dado`; **passos de volta** (não havia som de passo: os .mp3 esperados nunca existiram) |
+| `sons/passo_casa_1..4.wav` | novo | Passos reais CC0 (créditos em sons/CREDITOS.txt) |
+
+## Onde o diretor age
+
+Atos 1 a 3, sempre que o jogador está livre: indo atrás de um objetivo, na noite dos fusíveis ou na caçada das luzes.
+Nunca no prólogo nem no forro, e nunca durante fala, leitura, esconderijo ou nos 45 s depois de um susto do roteiro.
+Antes, ele ficava ligado em só 3 trechos.
+
+## Testes feitos (de verdade)
+
+- `teste-perturbacao`: foto de cada objeto antes, durante e depois. A cadeira sai do canto, o copo cai e deixa cacos, a lâmpada balança, o quadro vai para o chão e a porta abre. Corrigido: a cadeira estava encavalada nas 4 cadeiras da mesa (o modelo da mesa já tem cadeiras).
+- `teste-terror` (15 min de jogo simulado, andando pela casa): fases alternando; 12 a 15 eventos (cerca de 1 por minuto, descanso de 40 a 80 s depois de cada pico); nenhum evento repetido em sequência; custo médio de processamento 0,5 a 0,64 ms por quadro.
+  - Corrigido: 3 de 4 picos saíam vazios. Agora não há dois alarmes falsos seguidos, e o pico cai para intensidade 2 ou 1 se a forte não cabe no cômodo.
+- O que **não** dá para testar aqui: se assusta. Isso só jogando, de fone.

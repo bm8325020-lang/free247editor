@@ -16,6 +16,7 @@ var bateria := -1.0          # 0..1 mostra o botao da lanterna e a pilha; < 0 es
 var lanterna_ligada := true
 var _lant_rect := Rect2()
 var segurando := false       # dedo apertando a tela (ou espaco): prender a respiracao
+var relatorio: Callable          # texto do relatorio da partida (terror/analise.gd)
 var folego := -1.0           # 0..1 barra de folego no esconderijo; < 0 esconde
 
 var fonte: FontFile
@@ -310,9 +311,9 @@ func pausar() -> void:
 	t.text = "PAUSADO"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	for i in 6:
+	for i in 7:
 		var b := Button.new()
-		b.text = ["CONTINUAR", _txt_sens(), _txt_volume(), _txt_brilho(), _txt_sombras(), "SAIR PARA O MENU"][i]
+		b.text = ["CONTINUAR", _txt_sens(), _txt_volume(), _txt_brilho(), _txt_sombras(), "RELATÓRIO DA PARTIDA", "SAIR PARA O MENU"][i]
 		b.custom_minimum_size = Vector2(240, 26)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.add_theme_font_override("font", fonte)
@@ -350,12 +351,47 @@ func pausar() -> void:
 					b.text = _txt_sombras()
 					_salvar_config())
 			5:
+				b.pressed.connect(_mostrar_relatorio.bind(vb))
+			6:
 				b.pressed.connect(_sair_menu)
 		vb.add_child(b)
 	var r := _label(12, Color(0.5, 0.5, 0.5))
 	r.text = "O progresso é salvo automaticamente."
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(r)
+
+
+## Relatorio da partida (para quem testa tirar print e mandar).
+func _mostrar_relatorio(vb: VBoxContainer) -> void:
+	vb.visible = false
+	var caixa := VBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pausa_ui.add_child(caixa)
+	var t := _label(18, Color(0.85, 0.2, 0.15))
+	t.text = "RELATÓRIO DA PARTIDA"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(t)
+	var txt := _label(12, Color(0.85, 0.85, 0.8))
+	txt.text = relatorio.call() if relatorio.is_valid() else "(sem dados)"
+	txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.custom_minimum_size = Vector2(560, 0)
+	txt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	caixa.add_child(txt)
+	var r := _label(11, Color(0.55, 0.55, 0.55))
+	r.text = "Tire um print desta tela e mande para quem está fazendo o jogo."
+	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(r)
+	var b := Button.new()
+	b.text = "VOLTAR"
+	b.custom_minimum_size = Vector2(160, 26)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_override("font", fonte)
+	b.pressed.connect(func() -> void:
+		caixa.queue_free()
+		vb.visible = true)
+	caixa.add_child(b)
 
 
 func _aplicar_sombras() -> void:

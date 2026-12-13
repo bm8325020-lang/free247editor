@@ -581,6 +581,10 @@ func tick(dt: float) -> void:
 
 ## Algo muda onde voce nao esta olhando: uma porta, ou a boneca de lugar.
 func _casa_muda() -> void:
+	# o diretor de tensao acabou de fazer algo: espera a proxima vez (nada empilhado)
+	if m.terror.evento_recente(8.0):
+		return
+	m.terror.externo("casa_muda", 2)
 	var portas: Array = [casa.porta_quarto, casa.porta_banheiro, casa.porta_quarto_pais2, casa.porta_banheiro2,
 		casa.porta_corredor, casa.porta_suite, casa.porta_infantil]
 	portas.shuffle()

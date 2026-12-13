@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal interagiu(acao: String)
 signal barulho(pos: Vector3)    # passo correndo (a Coisa ouve)
+signal passo_dado(pos: Vector3)  # todo passo (a presenca anda no seu ritmo)
 
 const VEL := 1.9
 const ALTURA_OLHO := 1.58
@@ -93,6 +94,12 @@ func _ready() -> void:
 			_passos.append(load(a))
 		if ResourceLoader.exists(b):
 			_passos_molhados.append(load(b))
+	# sem os do ElevenLabs: passos reais CC0 (sons/CREDITOS.txt)
+	if _passos.is_empty():
+		for i in 4:
+			var c := "res://sons/passo_casa_%d.wav" % (i + 1)
+			if ResourceLoader.exists(c):
+				_passos.append(load(c))
 	if _passos_molhados.is_empty():
 		_passos_molhados = _passos
 	_som_passo = AudioStreamPlayer3D.new()
@@ -100,6 +107,11 @@ func _ready() -> void:
 	_som_passo.volume_db = -8
 	_som_passo.bus = "Sfx"
 	add_child(_som_passo)
+
+
+## Os sons de passo do piso de dentro (a presenca usa os mesmos, mais graves).
+func lista_passos() -> Array[AudioStream]:
+	return _passos
 
 
 func olhar(dx: float, dy: float) -> void:
@@ -266,8 +278,9 @@ func _passo() -> void:
 		return
 	_som_passo.stream = lista[randi() % lista.size()]
 	_som_passo.pitch_scale = randf_range(0.9, 1.08)
-	_som_passo.volume_db = -2.0 if correndo else -8.0
+	_som_passo.volume_db = -5.0 if correndo else -12.0
 	_som_passo.play()
+	passo_dado.emit(global_position)
 	if correndo:
 		barulho.emit(global_position)
 

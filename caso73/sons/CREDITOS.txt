@@ -10,3 +10,5 @@ rosnado_coisa.wav "silent beast growls" (3 rosnados, mais graves e com pausas en
 Os demais sons foram sintetizados pelos scripts em ferramentas/.
 relogio.wav — tique-taque gerado por código neste projeto (sem material de terceiros).
 arfar.wav — arfar (ar escapando) gerado por ferramentas/gerar_arfar.py (sem material de terceiros).
+passo_casa_1..4.wav  "Footsteps" (CC0), passos gravados num túnel do metrô, publicados em
+                  https://opengameart.org/content/footsteps-0 ("use freely"). Cortados, filtrados e normalizados.

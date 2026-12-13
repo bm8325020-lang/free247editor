@@ -7,9 +7,24 @@ const Casa := preload("res://scripts/casa.gd")
 const Jogador := preload("res://scripts/jogador.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Noite := preload("res://scripts/noite.gd")
+const DiretorTerror := preload("res://scripts/terror/diretor_terror.gd")
+const Perturbacao := preload("res://scripts/terror/perturbacao.gd")
+const Presenca := preload("res://scripts/terror/presenca.gd")
+const AudioTerror := preload("res://scripts/terror/audio_terror.gd")
+const Descobertas := preload("res://scripts/terror/descobertas.gd")
+const Analise := preload("res://scripts/terror/analise.gd")
 
 var casa: Node3D
 var noite: Node
+# terror psicologico (scripts/terror/): diretor de tensao, objetos que mexem, presenca, audio
+var terror: Node
+var perturb: Node
+var presenca: Node
+var audio_terror: Node
+var descobertas: Node
+var analise: Node
+var ato_atual := 0              # 0 prologo, 1..3 atos, 4 forro (o diretor so age nos atos 1-3)
+var _esperando_obj := false     # o jogador esta livre, atras de um objetivo
 var jog: CharacterBody3D
 var hud: CanvasLayer
 var rafa: Node3D
@@ -89,7 +104,19 @@ func _ready() -> void:
 	jog.barulho.connect(noite.ouviu)
 	_personagens()
 	_sons()
-	diretor()
+	terror = DiretorTerror.new(self)
+	add_child(terror)
+	perturb = Perturbacao.new(self)
+	add_child(perturb)
+	presenca = Presenca.new(self)
+	add_child(presenca)
+	audio_terror = AudioTerror.new(self)
+	add_child(audio_terror)
+	analise = Analise.new(self)
+	add_child(analise)
+	descobertas = Descobertas.new(self)
+	add_child(descobertas)
+	hud.relatorio = analise.relatorio
 	if OS.has_feature("web"):
 		_teste = str(JavaScriptBridge.eval("window.location.hash", true)).trim_prefix("#")
 	for a in OS.get_cmdline_user_args():
@@ -595,6 +622,12 @@ func _iniciar() -> void:
 			await espera(2.0)
 			print("FIM ESCONDER controle=", jog.controle, " pego=", _pego)
 			get_tree().quit()
+		"teste-terror":
+			await _teste_terror()
+		"teste-descobertas":
+			await _teste_descobertas()
+		"teste-perturbacao":
+			await _teste_perturbacao()
 		"teste-diretor":
 			hud.preto(0.0)
 			jog.position = Vector3(4.25, 0, -1.0)
@@ -964,6 +997,9 @@ func npc_virar_para(npc: Node3D, alvo: Vector3, tempo: float = 0.4) -> void:
 # ---------------------------------------------------------------- fluxo
 
 func _on_interagiu(acao: String) -> void:
+	analise.marcar("interacao", acao)
+	if descobertas.trata(acao):
+		return
 	if noite.trata(acao):
 		return
 	if acao == "pia" and pia_livre:
@@ -987,6 +1023,7 @@ func _esconder(onde: String) -> void:
 	if escondido or not jog.controle:
 		return
 	escondido = true
+	analise.marcar("esconder")
 	_caca_perdeu = 0.0
 	jog.controle = false
 	hud.controles_visiveis = false
@@ -1203,8 +1240,10 @@ func esperar_usar(acao: String, texto: String, rotulo: String = "") -> void:
 	if rotulo != "":
 		sb.set_meta("rotulo", rotulo)
 	hud.objetivo(texto, sb.global_position)
+	analise.objetivo(texto)
 	print("OBJETIVO ", texto)
 	_ultima_acao = ""
+	_esperando_obj = true
 	if _teste.ends_with("auto"):
 		if acao == "rafa_forro" and _zona(jog.global_position) != "cima" and jog.global_position.x > casa.FORRO.x - 1.0:
 			# no forro as caixas fazem zigue-zague: passa por entre elas
@@ -1224,17 +1263,25 @@ func esperar_usar(acao: String, texto: String, rotulo: String = "") -> void:
 		_ultima_acao = acao
 	while _ultima_acao != acao:
 		await get_tree().process_frame
+	_esperando_obj = false
+	analise.objetivo_fim()
+	terror.segurar(terror.CFG["pausa_objetivo"])
 	sb.set_meta("ativo", false)
 	hud.objetivo("")
 
 
 func esperar_chegar(pos: Vector3, raio: float, texto: String) -> void:
 	hud.objetivo(texto, pos + Vector3(0, 1.0, 0))
+	analise.objetivo(texto)
 	print("OBJETIVO ", texto)
+	_esperando_obj = true
 	if _teste.ends_with("auto"):
 		await _auto_ir(pos, 0.0)
 	while Vector2(jog.global_position.x - pos.x, jog.global_position.z - pos.z).length() > raio:
 		await get_tree().process_frame
+	_esperando_obj = false
+	analise.objetivo_fim()
+	terror.segurar(terror.CFG["pausa_objetivo"])
 	hud.objetivo("")
 
 
@@ -1243,6 +1290,7 @@ func espera(s: float) -> void:
 
 
 func fala(nome: String, texto: String, extra: float = 0.0) -> void:
+	analise.marcar("fala")
 	await hud.fala(nome, texto, extra)
 
 
@@ -1583,6 +1631,7 @@ func _susto_variante() -> void:
 
 func impacto_coisa(jeito: int = -1, som_nome: String = "") -> void:
 	_ultimo_susto_ms = Time.get_ticks_msec()
+	analise.marcar("susto")
 	jog.controle = false
 	if jeito < 0:
 		var op := [0, 1, 2].filter(func(j: int) -> bool: return j != _susto_ultimo)
@@ -1744,6 +1793,7 @@ func final_prototipo() -> void:
 ## a coberta no quarto, a ligacao da velha, o banheiro e a primeira fita.
 func ato1() -> void:
 	salvar_ato(1)
+	ato_atual = 1
 	jog.controle = false
 	await hud.fade(1.0, 1.5)
 	casa.dinheiro.visible = false
@@ -2080,6 +2130,7 @@ func _estado_pos_ato1() -> void:
 ## pedras no telhado, pratos voando, fogo na cortina, fitas 2 e 3, o Rafa em transe.
 func ato2() -> void:
 	salvar_ato(2)
+	ato_atual = 2
 	jog.controle = false
 	diretor_ativo = false
 	hud.objetivo("")
@@ -2743,6 +2794,7 @@ func _relance_janela_viz() -> void:
 ## enquanto a Coisa caca, o Rafa no guarda-roupa, e o alcapao que abre.
 func ato3() -> void:
 	salvar_ato(3)
+	ato_atual = 3
 	jog.controle = false
 	diretor_ativo = false
 	hud.objetivo("")
@@ -2777,6 +2829,7 @@ func ato3() -> void:
 
 ## Ato 3 sem passar pela vizinha (testes antigos): acorda no corredor, fitas no chao.
 func _ato3_acordar() -> void:
+	ato_atual = 3
 	jog.position = Vector3(4.25, 0, -3.0)
 	jog.cabeca.position.y = 0.35
 	jog.definir_direcao(0, 60)
@@ -3071,6 +3124,7 @@ func _cacar(dt: float) -> void:
 
 
 func _pegar() -> void:
+	analise.marcar("pego")
 	_pego = true
 	caca_ativa = false
 	_amb_coisa(0.0)
@@ -3189,6 +3243,7 @@ func _f(v: Vector3) -> Vector3:
 ## Ato 3, parte 2: o forro. A Coisa aparece inteira, a perseguicao pelas vigas,
 ## e chamar o Rafa pelo nome ate o dia nascer. O final depende das luzes.
 func forro() -> void:
+	ato_atual = 4
 	var todas := _acesas() == COMODOS.size()
 	print("FORRO todas_acesas=", todas, " fita_extra=", fita_extra_achada)
 	jog.controle = false
@@ -3460,9 +3515,10 @@ func _creditos(titulo: String, sub: String) -> void:
 	await hud.tela_texto(["CASO 73",
 		"Inspirado no caso de Guarulhos (1973). Nomes, personagens e acontecimentos foram alterados.",
 		"Existem três finais. Você viu um.",
-		"Recortes de jornal encontrados: %d de 5" % maxi(recortes_achados().size(), recortes_lidos.size()),
+		"Recortes de jornal encontrados: %d de 5   ·   Descobertas na casa: %d de %d" % [maxi(recortes_achados().size(), recortes_lidos.size()), maxi(descobertas.achadas_sempre(), descobertas.total()), descobertas.LISTA.size()],
 		"Música: Cleyton Kauffman, yd  ·  Rosnados: silent beast growls (OpenGameArt, CC0)"],
 		[30, 13, 13, 12, 10], [Color(0.85, 0.2, 0.15), Color(0.8, 0.8, 0.75), Color(0.55, 0.55, 0.55), Color(0.6, 0.55, 0.42), Color(0.45, 0.45, 0.45)], "TOQUE PARA VOLTAR AO MENU")
+	print("RELATORIO\n", analise.relatorio())
 	print("CREDITOS")
 	get_tree().reload_current_scene()
 
@@ -3710,10 +3766,59 @@ func abrir(dobradica: Node3D, graus: float, tempo: float = 1.0) -> void:
 	await tw.finished
 
 
+# ---------------------------------------------------------------- terror psicologico
+## O diretor de tensao (terror/diretor_terror.gd) so age com o jogador livre nos atos 1-3:
+## atras de um objetivo, na noite ou na cacada das luzes. Nunca no prologo nem no forro.
+func modo_livre() -> bool:
+	if ato_atual < 1 or ato_atual > 3 or _forro_caca:
+		return false
+	return diretor_ativo or _esperando_obj or noite.ativa or caca_ativa
+
+
+## Condicoes de cena que so o main conhece.
+func terror_pode(id: String) -> bool:
+	if perturb.trata(id):
+		return perturb.pode(id)
+	if presenca.trata(id):
+		return presenca.pode(id)
+	var p := jog.global_position
+	match id:
+		"geladeira_para":
+			return audio_terror.pode_geladeira()
+		"vulto_salao":
+			return p.x <= 3.5
+		"quadro_torto":
+			return not perturb.quadro_caiu
+		"torneira":
+			return pia_livre and not casa.torneira_aberta
+		"tv_chiado":
+			return p.distance_to(Vector3(4.4, 0.9, 2.2)) < 9.0
+		"passos_cima", "trancado_bate":
+			return true
+	# eventos visuais: so com a Coisa fora de cena (ela nao pode estar em dois lugares)
+	if id in _VISUAIS:
+		return not caca_ativa and (coisa_caca == null or not coisa_caca.visible)
+	return true
+
+
+func terror_executar(id: String) -> void:
+	analise.marcar("evento", id)
+	if perturb.trata(id):
+		await perturb.executar(id)
+	elif presenca.trata(id):
+		await presenca.executar(id)
+	elif id == "geladeira_para":
+		audio_terror.geladeira_para()
+	else:
+		await _evento(id)
+
+
 # ---------------------------------------------------------------- diretor de sustos
 ## Sustos menores sorteados enquanto o jogador anda livre: lugar e hora mudam
 ## a cada partida, nunca repetem, e so acontecem quando ele esta no controle.
 
+## (Substituido por scripts/terror/diretor_terror.gd; nao e mais chamado. Os eventos
+## de _evento continuam sendo usados pelo diretor novo.)
 func diretor() -> void:
 	var t_calmo := 0.0
 	while true:
@@ -4274,3 +4379,152 @@ func _teste_susto() -> void:
 	_amb_dentro(true)
 	await espera(1.0)
 	await susto_entregador()
+
+
+## Simula ~15 min de jogo livre (andando pela casa atras de um objetivo) e mede o diretor:
+## fases, eventos, repeticao, descanso entre fortes e o custo por quadro.
+func _teste_terror() -> void:
+	Engine.time_scale = 4.0
+	hud.preto(0.0)
+	_estado_pos_ato2()
+	ato_atual = 2
+	pia_livre = true
+	for c in COMODOS:
+		luz_acesa[c] = false
+	luz_geral(false)
+	acender("sala")
+	jog.position = Vector3(2.6, 0, 2.0)
+	jog.controle = true
+	_esperando_obj = true
+	var alvos := [Vector3(2.6, 0, 2.0), Vector3(7.0, 0, 3.6), Vector3(4.25, 0, -1.0), Vector3(2.0, 0, -2.4),
+		Vector3(4.25, 0, -4.0), Vector3(1.2, 0, -5.0), Vector3(-3.0, 0, 2.5), Vector3(6.2, 0, 1.0)]
+	var t0 := Time.get_ticks_msec()
+	var proc := 0.0
+	var amostras := 0
+	var fim_jogo := 900.0
+	var t_jogo := 0.0
+	while t_jogo < fim_jogo:
+		var alvo: Vector3 = alvos.pick_random()
+		var ini := Time.get_ticks_msec()
+		await _auto_ir(alvo)
+		# para um pouco (a presenca reage a voce parar) e olha em volta
+		await espera(randf_range(2.0, 6.0))
+		jog.definir_direcao(randf() * 360.0)
+		t_jogo += (Time.get_ticks_msec() - ini) / 1000.0 * Engine.time_scale
+		proc += Performance.get_monitor(Performance.TIME_PROCESS)
+		amostras += 1
+	var h: Array[String] = terror.ev.historico
+	var por_int := {1: 0, 2: 0, 3: 0}
+	var seguidos := 0
+	for i in h.size():
+		por_int[terror.ev.intensidade(h[i])] += 1
+		if i > 0 and h[i] == h[i - 1]:
+			seguidos += 1
+	print("TERROR RESUMO eventos=", h.size(), " por_intensidade=", por_int, " repetidos_seguidos=", seguidos)
+	print("TERROR HISTORICO ", h)
+	print("TERROR tempo_jogo=", int(t_jogo), " s  real=", (Time.get_ticks_msec() - t0) / 1000, " s  process_medio_ms=", snappedf(proc / maxf(amostras, 1) * 1000.0, 0.01))
+	print("RELATORIO\n", analise.relatorio())
+	print("FIM TERROR")
+	get_tree().quit()
+
+
+## Fotos de cada objeto que mexe (antes / durante / depois), em CASO73_SHOT.
+func _teste_perturbacao() -> void:
+	hud.preto(0.0)
+	hud.controles_visiveis = false
+	_estado_pos_ato2()
+	for c in COMODOS:
+		luz_acesa[c] = false
+	luz_geral(true)
+	var D := OS.get_environment("CASO73_SHOT")
+	var foto := func(nome: String) -> void:
+		if D != "":
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/%s.png" % [D, nome])
+		print("FOTO ", nome)
+	# cozinha: cadeira e copo
+	jog.position = Vector3(5.7, 0, 3.9)
+	jog.controle = true
+	await espera(0.3)
+	await jog.virar_para(Vector3(7.2, 0.7, 2.9), 0.05)
+	await espera(0.5)
+	await foto.call("p1_cozinha_antes")
+	perturb.executar("cadeira_arrasta")
+	await espera(0.45)
+	await foto.call("p2_cadeira_meio")
+	await espera(1.0)
+	await foto.call("p3_cadeira_depois")
+	perturb.executar("copo_cai")
+	await espera(1.75)
+	await foto.call("p4_copo_escorrega")
+	await espera(0.55)
+	await foto.call("p5_copo_caindo")
+	await espera(1.0)
+	await foto.call("p6_copo_cacos")
+	# corredor: lampada e quadro
+	jog.position = Vector3(4.25, 0, 0.3)
+	await espera(0.3)
+	await jog.virar_para(Vector3(4.6, 1.7, -2.4), 0.05)
+	await espera(0.5)
+	await foto.call("p7_corredor_antes")
+	perturb.executar("lampada_balanca")
+	await espera(0.4)
+	await foto.call("p8_lampada_1")
+	await espera(0.4)
+	await foto.call("p9_lampada_2")
+	await espera(2.0)
+	perturb.executar("quadro_cai")
+	await espera(2.2)
+	await foto.call("p10_quadro_caindo")
+	await espera(1.5)
+	await foto.call("p11_quadro_chao")
+	# porta: do corredor, olhando as portas
+	jog.position = Vector3(4.25, 0, -1.2)
+	casa.porta_banheiro.rotation_degrees.y = casa.porta_banheiro.get_meta("base", 0.0)
+	await espera(0.3)
+	var pt: Node3D = perturb._porta_perto()
+	print("PORTA ", pt.name if pt != null else "nenhuma")
+	if pt != null:
+		await jog.virar_para(pt.global_position + Vector3(0, 1.2, 0), 0.05)
+		await espera(0.4)
+		await foto.call("p12_porta_antes")
+		perturb.executar("porta_abre")
+		await espera(4.8)
+		await foto.call("p13_porta_aberta")
+	print("FIM PERTURBACAO")
+	get_tree().quit()
+
+
+## Cada descoberta nos atos 1, 2 e 3 (texto muda?) e foto de cada objeto em CASO73_SHOT.
+func _teste_descobertas() -> void:
+	hud.preto(0.0)
+	_estado_pos_ato2()
+	luz_geral(true)
+	_auto_toque()
+	var D := OS.get_environment("CASO73_SHOT")
+	# de onde olhar cada uma (posicao do jogador)
+	var de := {"foto_familia": Vector3(2.35, 0, 1.4), "marcas": Vector3(4.25, 0, -1.0), "gaveta": Vector3(2.57, 0, -1.35),
+		"calendario": Vector3(7.6, 0, 3.0), "radio": Vector3(7.6, 0, 1.2), "espelho": Vector3(0.9, 0, -4.7)}
+	for ato in [1, 2, 3]:
+		ato_atual = ato
+		await espera(2.2)
+		for id: String in descobertas.LISTA:
+			jog.position = de[id]
+			jog.controle = true
+			await espera(0.2)
+			await jog.virar_para(descobertas.POS[id], 0.05)
+			await espera(0.4)
+			var foco_ok: bool = jog.foco != null and str(jog.foco.get_meta("acao")) == "desc_" + id
+			print("FOCO ", id, " ", foco_ok, " ", jog.foco.get_meta("acao") if jog.foco != null else "-")
+			if D != "" and ato != 2:
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_png("%s/d%d_%s.png" % [D, ato, id])
+			_on_interagiu("desc_" + id)
+			await espera(0.3)
+			while descobertas._ocupado:
+				await get_tree().process_frame
+	print("DESCOBERTAS total=", descobertas.total(), " atencao=", terror.atencao)
+	print("RELATORIO\n", analise.relatorio())
+	print("FIM DESCOBERTAS")
+	get_tree().quit()
+
