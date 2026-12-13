@@ -83,6 +83,9 @@ def run(project):
   LIB = {'knock': 'porta_batida', 'growl': 'zumbi_rosnado', 'alarm': 'alarme', 'static': 'estatica',
          'whoosh': 'whoosh', 'thump': 'impacto', 'heli': 'helicoptero'}
   cache, count = {}, {}
+  # dois barramentos: sons longos (sirene, multidão, chuva...) abaixam bastante sob a voz;
+  # batidas curtas abaixam pouco, para continuar dando o "soco" sem cobrir palavras.
+  longos = np.zeros(N, np.float32); curtos = np.zeros(N, np.float32)
   for tt, kind, g in fx.sfx_events(shots):
       lib = kind[4:] if kind.startswith('lib:') else LIB.get(kind)
       y = None
@@ -101,7 +104,9 @@ def run(project):
       if i0 >= N or i0 < 0:
           continue
       seg = y[:N - i0]
-      mix[i0:i0 + len(seg)] += seg * g
+      (longos if len(y) > 0.8 * SR else curtos)[i0:i0 + len(seg)] += seg * g
+  vfala = np.clip(venv * 6, 0, 1)
+  mix += longos * (1 - 0.7 * vfala) + curtos * (1 - 0.35 * vfala)
   mix = mix / max(1.0, np.abs(mix).max() / 0.95)
   out = os.path.join(project, 'build', 'audio.wav')
   with wave.open(out, 'wb') as w:

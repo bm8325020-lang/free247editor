@@ -39,6 +39,15 @@ class Piper:
         with wave.open(path, 'wb') as w:
             self.v.synthesize_wav(text, w, syn_config=self.cfg)
 
+# correções de pronúncia do Kokoro (fonemizador espeak). Adicione aqui palavras que ele erra.
+PRONUNCIA = [(r'\b[Ee]x-', 'éks-')]
+
+def _corrige(text):
+    import re
+    for a, b in PRONUNCIA:
+        text = re.sub(a, b, text)
+    return text
+
 class KokoroTTS:
     def __init__(self, voice, speed=1.0):
         from kokoro_onnx import Kokoro
@@ -49,7 +58,7 @@ class KokoroTTS:
         self.voice, self.speed = voice, speed
 
     def say(self, text, path):
-        s, sr = self.k.create(text, voice=self.voice, speed=self.speed, lang='pt-br')
+        s, sr = self.k.create(_corrige(text), voice=self.voice, speed=self.speed, lang='pt-br')
         pcm = (np.clip(s, -1, 1) * 32767).astype(np.int16)
         with wave.open(path, 'wb') as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
