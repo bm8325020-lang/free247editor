@@ -322,9 +322,31 @@ func trata(acao: String) -> bool:
 	return false
 
 
+## O parceiro pegou o item: some daqui tambem, sem efeito no meu inventario.
+func item_remoto(id: String) -> void:
+	if not itens.has(id):
+		return
+	var it: Dictionary = itens[id]
+	itens.erase(id)
+	(it["no"] as Node3D).queue_free()
+	casa.interagiveis[id].set_meta("ativo", false)
+	casa.interagiveis.erase(id)
+	_atualizar_objetivo()
+
+
+func cadeado_remoto() -> void:
+	if cadeado_aberto:
+		return
+	cadeado_aberto = true
+	(casa.get_meta("cadeado_no") as Node3D).visible = false
+	casa.interagiveis["porta_trancado"].set_meta("ativo", false)
+	await m.abrir(casa.porta_trancado, 95.0, 2.2)
+
+
 func _pegar_item(id: String) -> void:
 	var it: Dictionary = itens[id]
 	itens.erase(id)
+	m.dupla.avisar_pegou(id)
 	(it["no"] as Node3D).queue_free()
 	casa.interagiveis[id].set_meta("ativo", false)
 	casa.interagiveis.erase(id)
@@ -384,6 +406,7 @@ func _usar_cadeado() -> void:
 		await m.fala("", "Não abriu.")
 		return
 	cadeado_aberto = true
+	m.dupla.avisar_cadeado()
 	print("NOITE cadeado aberto")
 	(casa.get_meta("cadeado_no") as Node3D).visible = false
 	m.som("clique", -2)
@@ -393,6 +416,7 @@ func _usar_cadeado() -> void:
 
 func _por_fusivel() -> void:
 	fusiveis_postos += fusiveis_comigo
+	m.dupla.avisar_posto(fusiveis_comigo)
 	fusiveis_comigo = 0
 	m.som3d("interruptor", casa.quadro_luz.global_position, -2)
 	m.hud.cartao("QUADRO DE LUZ", "%d de 3" % fusiveis_postos, 1.2)
@@ -465,20 +489,23 @@ func _lanterna_tick(dt: float) -> void:
 
 ## Ela ve voce? Perto sempre; de longe so se a lanterna estiver acesa ou se voce correr.
 func _ve_jogador(coisa: Node3D, dist: float) -> bool:
-	if m.escondido:
+	var al: Dictionary = m.alvo_info(coisa.global_position)
+	var ap: Vector3 = al["pos"]
+	if al["esc"]:
 		return false
-	if m.jog.global_position.y > 1.0:
+	if ap.y > 1.0:
 		return false
 	var alcance := 2.2
-	if lanterna_on:
+	if al["lant"]:
 		alcance = 9.0
-	elif m.jog.correndo:
+	elif al["corre"]:
 		alcance = 5.0
 	if dist > alcance:
 		return false
 	if dist < 1.2:
 		return true
-	var q := PhysicsRayQueryParameters3D.create(coisa.global_position + Vector3(0, 1.7, 0), m.jog.camera.global_position, 1)
+	var olho: Vector3 = ap + Vector3(0, 1.5, 0) if al["remoto"] else m.jog.camera.global_position
+	var q := PhysicsRayQueryParameters3D.create(coisa.global_position + Vector3(0, 1.7, 0), olho, 1)
 	q.exclude = [m.jog.get_rid()]
 	return casa.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
@@ -507,7 +534,8 @@ func destino(coisa: Node3D, dist: float, dt: float) -> Vector3:
 			m.som3d("rosnado_coisa", coisa.global_position + Vector3(0, 1.7, 0), 4)
 		estado = "cacar"
 		_sem_ver = 0.0
-		_alvo = Vector3(m.jog.global_position.x, 0, m.jog.global_position.z)
+		var ap2: Vector3 = m.alvo_info(coisa.global_position)["pos"]
+		_alvo = Vector3(ap2.x, 0, ap2.z)
 		return _alvo
 	var plano := Vector2(coisa.global_position.x - _alvo.x, coisa.global_position.z - _alvo.z).length()
 	match estado:
@@ -581,6 +609,8 @@ func tick(dt: float) -> void:
 			m.fala("VOCÊ", "O cadeado... A menina escrevia tudo naquele diário. O número deve estar numa das páginas.")
 	if m.lendo or m.escondido or not m.jog.controle:
 		return
+	if m.dupla.ativa and m.dupla.convidado:
+		return      # em dupla, so o dono da sala sorteia a casa muda e a voz falsa
 	_prox_muda -= dt
 	if _prox_muda <= 0.0:
 		_prox_muda = randf_range(35.0, 60.0)

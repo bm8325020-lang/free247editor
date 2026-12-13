@@ -13,6 +13,7 @@ const Presenca := preload("res://scripts/terror/presenca.gd")
 const AudioTerror := preload("res://scripts/terror/audio_terror.gd")
 const Descobertas := preload("res://scripts/terror/descobertas.gd")
 const Analise := preload("res://scripts/terror/analise.gd")
+const Dupla := preload("res://scripts/dupla.gd")
 const Medo := preload("res://scripts/terror/medo.gd")
 const Sinais := preload("res://scripts/terror/sinais.gd")
 const PortaSegurar := preload("res://scripts/terror/porta_segurar.gd")
@@ -24,6 +25,7 @@ var terror: Node
 var perturb: Node
 var presenca: Node
 var medo: Node
+var dupla: Node
 var sinais: Node
 var porta_seg: Node
 var audio_terror: Node
@@ -126,6 +128,8 @@ func _ready() -> void:
 	add_child(analise)
 	descobertas = Descobertas.new(self)
 	add_child(descobertas)
+	dupla = Dupla.new(self)
+	add_child(dupla)
 	medo = Medo.new(self)
 	add_child(medo)
 	sinais = Sinais.new(self)
@@ -703,6 +707,8 @@ func _iniciar() -> void:
 				await RenderingServer.frame_post_draw
 				get_tree().root.get_texture().get_image().save_png(dsm + "/medo.png")
 			get_tree().quit()
+		"teste-dupla":
+			await noite_dupla()
 		"teste-terror":
 			await _teste_terror()
 		"teste-chuva":
@@ -791,6 +797,8 @@ func _iniciar() -> void:
 		_:
 			var ato: int = await abertura()
 			match ato:
+				99:
+					await noite_dupla()
 				1:
 					hud.preto(1.0)
 					await ato1()
@@ -1434,8 +1442,8 @@ func abertura() -> int:
 	volume(musica, -14.0, 3.0)
 	var salvo := ato_salvo()
 	# modo historia corrido: sem escolha de ato. "CONTINUAR" volta ao ultimo ponto salvo.
-	var opcoes := ["MODO HISTÓRIA"]
-	var atos := [0]
+	var opcoes := ["MODO HISTÓRIA", "NOITE EM DUPLA (ONLINE)"]
+	var atos := [0, 99]
 	if salvo > 0:
 		opcoes.insert(0, "CONTINUAR")
 		atos.insert(0, salvo)
@@ -3042,6 +3050,84 @@ func _ato3_fitas() -> void:
 	_recortes_ativos(false)
 
 
+## NOITE EM DUPLA: sala por codigo, os dois na casa escura com a mesma Coisa (dupla.gd).
+func noite_dupla() -> void:
+	hud.preto(1.0)
+	jog.controle = false
+	hud.controles_visiveis = false
+	var ok: bool = await dupla.lobby()
+	if not ok:
+		get_tree().reload_current_scene()
+		return
+	_estado_pos_ato2()
+	ato_atual = 2
+	for c in COMODOS:
+		luz_acesa[c] = false
+	luz_geral(false)
+	_amb_dentro(true)
+	seed(dupla.semente)       # os dois sorteiam a mesma noite (itens, codigo)
+	noite.preparar()
+	randomize()
+	var ql: StaticBody3D = casa.interagiveis["quadro_luz"]
+	ql.set_meta("rotulo", "COLOCAR FUSÍVEL")
+	ql.set_meta("ativo", true)
+	casa.interagiveis["esconder_beliche"].set_meta("ativo", true)
+	casa.interagiveis["esconder_box"].set_meta("ativo", true)
+	_recortes_ativos(true)
+	jog.position = Vector3(2.4, 0, 2.6) if not dupla.convidado else Vector3(3.3, 0, 2.6)
+	jog.definir_direcao(0)
+	_soltar_coisa(Vector3(-11.0, 0, 2.5))
+	if dupla.convidado:
+		coisa_caca.visible = false
+	dupla.comecar()
+	volume(tensao, -26.0, 4.0)
+	hud.preto(0.0)
+	hud.controles_visiveis = true
+	hud.cartao("NOITE EM DUPLA", "Achem os 3 fusíveis e levem ao quadro de luz. Ela ouve quem corre.", 5.0)
+	jog.controle = true
+	noite._atualizar_objetivo()
+	if _teste == "teste-dupla":
+		await _teste_dupla_corpo()
+		return
+	while noite.fusiveis_postos < 3:
+		await get_tree().process_frame
+	jog.controle = false
+	caca_ativa = false
+	coisa_caca.visible = false
+	noite.terminar()
+	som3d("interruptor", casa.quadro_luz.global_position, 0)
+	await espera(1.0)
+	await hud.cartao("A LUZ VOLTOU", "Vocês sobreviveram à noite.", 5.0)
+	dupla.rede.desconectar()
+	dupla.ativa = false
+	get_tree().reload_current_scene()
+
+
+func _teste_dupla_corpo() -> void:
+	var papel := "GUEST" if dupla.convidado else "HOST"
+	await espera(3.0)
+	print(papel, " VEJO_PARCEIRO ", dupla.remoto_ok(), " semente=", dupla.semente, " itens=", noite.itens.size(), " codigo=", noite.codigo)
+	if not dupla.convidado:
+		jog.position = Vector3(5.0, 0, 2.0)
+		var id: String = noite.itens.keys()[0]
+		print("HOST PEGA ", id)
+		noite._pegar_item(id)
+		noite.fusiveis_postos = 0
+		await espera(3.0)
+		print("HOST COISA ", coisa_caca.position.snapped(Vector3(0.1, 0.1, 0.1)), " vis=", coisa_caca.visible, " estado=", noite.estado)
+	else:
+		await espera(3.0)
+		var p: Vector3 = dupla.remoto_pos
+		print("GUEST PARCEIRO_EM ", p.snapped(Vector3(0.1, 0.1, 0.1)), " itens=", noite.itens.size())
+		print("GUEST COISA ", coisa_caca.position.snapped(Vector3(0.1, 0.1, 0.1)), " vis=", coisa_caca.visible, " estado=", noite.estado)
+		var dsm := OS.get_environment("CASO73_SHOT")
+		if dsm != "":
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png(dsm + "/dupla_guest.png")
+	await espera(1.0)
+	get_tree().quit()
+
+
 ## [NOITE] A energia cai: ela arrancou os 3 fusiveis e espalhou pela casa (noite.gd).
 ## Sem luz nenhuma, ela patrulha, ouve passo correndo e caca quem ela ve.
 func _noite_escura() -> void:
@@ -3178,6 +3264,8 @@ func _amb_coisa(perto: float) -> void:
 
 
 func _cacar(dt: float) -> void:
+	if dupla.ativa and dupla.convidado:
+		return      # convidado: a Coisa vem do dono da sala (dupla.gd)
 	if lendo or (porta_seg != null and porta_seg.ocupado):
 		return
 	if not coisa_caca.visible:
@@ -3190,14 +3278,15 @@ func _cacar(dt: float) -> void:
 		return
 	var zc := _zona(coisa_caca.global_position)
 	var zj := _zona(jog.global_position)
-	var dist := Vector2(coisa_caca.global_position.x - jog.global_position.x, coisa_caca.global_position.z - jog.global_position.z).length()
-	_amb_coisa(1.0 - (dist - 1.5) / 5.0)
+	var alvo_p: Vector3 = alvo_info(coisa_caca.global_position)["pos"]
+	var dist := Vector2(coisa_caca.global_position.x - alvo_p.x, coisa_caca.global_position.z - alvo_p.z).length()
+	_amb_coisa(1.0 - (Vector2(coisa_caca.global_position.x - jog.global_position.x, coisa_caca.global_position.z - jog.global_position.z).length() - 1.5) / 5.0)
 	coisa_caca.position.y = 0.03 * sin(Time.get_ticks_msec() * 0.006)
 	if _aceso(zc):
 		_coisa_foge()
 		return
 	# escondido: ela vem ate perto, fareja uns segundos e vai embora pelo quintal
-	var destino := Vector3(jog.global_position.x, 0, jog.global_position.z)
+	var destino := Vector3(alvo_p.x, 0, alvo_p.z)
 	if noite.ativa:
 		# casa sem luz: ela patrulha, ouve e so caca quem ela ve (noite.gd)
 		destino = noite.destino(coisa_caca, dist, dt)
@@ -3238,12 +3327,24 @@ func _cacar(dt: float) -> void:
 		return
 	coisa_caca.position += d.normalized() * min(VEL_COISA * (noite.vel_mult() if noite.ativa else 1.0) * dt, d.length())
 	coisa_caca.rotation.y = lerp_angle(coisa_caca.rotation.y, atan2(d.x, d.z), 0.15)
+	if dist < 0.95 and alvo_info(coisa_caca.global_position)["remoto"]:
+		return      # alcancou o parceiro: dupla.gd avisa o convidado ("pego")
 	if dist < 0.95 and not _aceso(zj) and not _pego and jog.controle:
 		if _teste.ends_with("auto"):
 			print("PEGO (ignorado no teste)")
 			_coisa_foge()
 		else:
 			_pegar()
+
+
+## Quem a Coisa persegue: o jogador mais perto dela (em dupla, o parceiro tambem conta).
+func alvo_info(desde: Vector3) -> Dictionary:
+	var d := {"pos": jog.global_position, "lant": noite.lanterna_on, "corre": jog.correndo, "remoto": false, "esc": escondido}
+	if dupla != null and dupla.ativa and not dupla.convidado and dupla.remoto_ok():
+		var rp: Vector3 = dupla.remoto_pos
+		if desde.distance_to(rp) < desde.distance_to(jog.global_position):
+			d = {"pos": rp, "lant": dupla.remoto_lant, "corre": dupla.remoto_corre, "remoto": true, "esc": false}
+	return d
 
 
 ## Botao "olhar para tras": vira 180 graus rapido. Com a presenca seguindo, pode haver algo.

@@ -388,3 +388,11 @@ Detalhes em **AUDITORIA_TERROR.md** e **AUDITORIA_MONOTONIA.md**. O resumo:
 4. **Sons que informam** (`terror/sinais.gd`): passos graves e lentos na patrulha (param quando ela escuta), rosnado ao "ouvir", rugido + passos rápidos ao "caçar". Cartão de dica uma única vez por tipo.
 5. **Seta do objetivo** liga/desliga no menu de pausa.
 6. **Sons reais CC0** no lugar dos piores (porta, rangido, pedra, cadeira, prato, batidas...). **Escolhi por palpite; não ouvi.** Os originais estão no git. Passos mantidos (você disse que estavam bons).
+
+## Rodada 28 — NOITE EM DUPLA (online, sala por código) — fase 1
+- Menu: "NOITE EM DUPLA (ONLINE)": CRIAR SALA (gera código de 4 letras) / ENTRAR NA SALA / VOLTAR.
+- `servidor/relay.js` (Node + ws): liga 2 jogadores por código. `scripts/rede.gd`: cliente WebSocket. `scripts/dupla.gd`: lobby e sincronização.
+- O dono da sala roda a IA da Coisa; o convidado recebe a posição dela. Ela persegue quem estiver mais perto (o parceiro também conta; convidado correndo chama a Coisa do dono).
+- Mesma noite nos dois (semente): itens e código do cadeado iguais. Sincronizado: parceiro (posição, lanterna), Coisa, itens pegos, fusíveis postos, cadeado, "ela te pegou".
+- **Testado:** 2 instâncias do jogo + relay local (`--teste-dupla`): semente e código iguais, parceiro visível, item pego some no outro, Coisa sincronizada.
+- **NÃO feito / limites:** relay precisa ser hospedado (ver servidor/LEIAME.md) e `URL_PADRAO` em `rede.gd` ainda aponta para localhost, então no celular NÃO funciona até hospedar. Luzes, portas e esconderijos não são sincronizados; voz falsa e "casa muda" só no dono; páginas do diário não sincronizam. Nunca testado em 2 celulares reais nem com latência de rede móvel.
