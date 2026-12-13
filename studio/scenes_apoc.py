@@ -3,6 +3,8 @@ import math
 import cairo
 from engine import *
 import scenes_farol as F
+import fx as FX
+import numpy as np
 
 HERO = dict(coat='#E8E4DA', coat2='#C9C3B6', pants='#2D3550', skin='#D9A273', hat='hair', hatc='#3A2A20', apron='#2F8A5A')
 LURDES = dict(coat='#7A4E8A', coat2='#5E3A6E', pants='#3A3A48', skin='#E4B898', hat='bun', hatc='#B8B8B8', glasses=True)
@@ -360,12 +362,40 @@ def shot_end_card(c, sh, lt, d, gt):
     shot_street(c, {'tod': 'night', 'zombies': 6, 'cam': 'cross', 'kid': True}, lt, d, gt)
     F.end_overlay(c, sh, lt)
 
+def shot_horda(c, sh, lt, d, gt):
+    """multidão de silhuetas com olhos brilhando, vindo na direção da câmera"""
+    tod = sh.get('tod', 'dusk')
+    c.save(); F.cam_push(c, lt, d, 0.06)
+    street_bg(c, tod, gt)
+    rng = np.random.default_rng(4)
+    n = int(sh.get('n', 90))
+    figs = sorted([(rng.random(), rng.random(), rng.random()) for _ in range(n)], key=lambda f: f[1])
+    for fx_, depth, ph in figs:
+        s_ = 0.55 + depth * 0.75
+        x = ((fx_ * (W + 300) + gt * (14 + 24 * depth)) % (W + 300)) - 150
+        y = 650 + depth * 330
+        bob = math.sin(gt * 3.2 + ph * 6) * 5 * s_
+        c.save(); c.translate(x, y + bob); c.scale(s_, s_)
+        col(c, '#08080C'); 
+        rrect(c, -24, -110, 48, 100, 18); c.fill()
+        circle(c, 0, -128, 24); c.fill()
+        for sg in (-1, 1):
+            c.save(); c.translate(sg * 22, -96); c.rotate(sg * 0.1 + math.sin(gt * 3 + ph * 5) * 0.12)
+            rrect(c, -7, 0, 14, 74, 6); c.fill(); c.restore()
+            rrect(c, sg * 10 - 8, -14, 16, 50 + math.sin(gt * 3.2 + ph * 6 + sg) * 8, 7); c.fill()
+        a = 0.75 + 0.25 * math.sin(gt * 4 + ph * 9)
+        for sg in (-1, 1):
+            circle(c, sg * 9, -132, 4.2); col(c, '#F4F8FF', a); c.fill()
+        c.restore()
+    c.restore()
+
 SHOTS = {
+    'horda': shot_horda, 'itens': FX.shot_itens, 'tv': FX.shot_tv,
     'street': shot_street, 'aisle': shot_aisle, 'backdoor': shot_backdoor, 'roof': shot_roof,
     'face': shot_face, 'card_math': F.shot_card_math, 'card_list': F.shot_card_list, 'diary': F.shot_diary,
     'title': shot_title, 'end_card': shot_end_card,
 }
-NO_HUD = {'title', 'end_card'}
+NO_HUD = {'title', 'end_card', 'itens', 'tv'}
 
 GUIDE = """Mundo 'apocalipse' (apocalipse zumbi numa cidade; herói = repositor de supermercado).
 Planos (k) e parâmetros:
@@ -377,7 +407,8 @@ Planos (k) e parâmetros:
 - card_math: lines = [[texto, blue|orange|cream], ...] (3 linhas: valor, operação, resultado)
 - card_list: items = [[water|food|battery|can|heart, RÓTULO, VALOR], ...] (cresce um item por fala)
 - diary: title, lines (texto manuscrito), keep (quantas linhas já aparecem prontas), highlight (índice destacado)
-- title: cartão de título. end_card: pergunta final.
+- horda: multidão de silhuetas pretas com olhos brilhando se aproximando (tod, n = quantidade 40-150)\n- title: cartão de título. end_card: pergunta final.
 Poses: stand, walk, run, push, wave, sit, lie, hold, point, build, clean, hug, cry
 Expressões: neutral, happy, worried, scared, sad, determined, surprised, sick, cry, angry
 """
+GUIDE = GUIDE + '\n' + FX.GUIDE_FX

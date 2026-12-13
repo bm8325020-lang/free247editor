@@ -1,6 +1,7 @@
 """Planos (shots). Cada função desenha um plano em (lt = tempo local, d = duração, sh = dados)."""
 import math
 import cairo
+import fx as FX
 from engine import *
 
 def cam_push(c, lt, d, amt=0.05, cx=W / 2, cy=H / 2, pan=0):
@@ -649,9 +650,9 @@ SHOTS = {
     'ext': shot_ext, 'dock': shot_dock, 'room': shot_room, 'lantern': shot_lantern, 'stairs': shot_stairs,
     'rocks': shot_rocks, 'cistern': shot_cistern, 'face': shot_face, 'card_math': shot_card_math,
     'card_list': shot_card_list, 'diary': shot_diary, 'lens_diagram': shot_lens_diagram, 'sea_boat': shot_sea_boat,
-    'title': shot_title, 'end_card': shot_end_card,
+    'title': shot_title, 'end_card': shot_end_card, 'itens': FX.shot_itens, 'tv': FX.shot_tv,
 }
-NO_HUD = {'title', 'end_card', 'lens_diagram'}
+NO_HUD = {'title', 'end_card', 'lens_diagram', 'itens', 'tv'}
 
 GUIDE = """Mundo 'farol' (faroleiro preso numa ilha de pedra no mar).
 Planos (k) e parâmetros:
@@ -666,3 +667,4 @@ Planos (k) e parâmetros:
 - lens_diagram: diagrama da lente
 - face, card_math, card_list, diary, title, end_card (como no mundo apocalipse)
 """
+GUIDE = GUIDE + '\n' + FX.GUIDE_FX

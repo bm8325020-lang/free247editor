@@ -7,6 +7,7 @@ import cairo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from engine import *
 import worlds
+import fx
 
 FPS = 24
 LEAD = 0.8       # respiro antes da fala em plano de cena nova
@@ -51,10 +52,12 @@ def draw_frame(c, shots, gt, world, overlays=True):
     lt = gt - sh['start']; d = sh['dur']
     c.set_source_rgb(0, 0, 0); c.paint()
     c.save()
+    fx.camera(c, sh, lt)
     fn = world.SHOTS.get(sh['k']) or world.SHOTS['face']
     fn(c, sh, lt, d, gt)
     c.restore()
     vignette(c)
+    fx.filtro(c, sh)
     if overlays and sh['k'] not in world.NO_HUD:
         k = ease(lt / 0.8)
         h0, h1 = sh['hud_prev'], sh['hud']
@@ -63,7 +66,11 @@ def draw_frame(c, shots, gt, world, overlays=True):
         if sh['newday'] and sh['k'] not in ('card_math', 'card_list', 'diary'):
             day_stamp(c, h1[0], lt)
     if overlays:
-        caption(c, sh['t'], lt - sh['lead'], sh['vdur'])
+        fx.decor(c, sh, lt, d)
+        if fx.on(sh['meta']):
+            fx.caption(c, sh['t'], lt - sh['lead'], sh['vdur'])
+        else:
+            caption(c, sh['t'], lt - sh['lead'], sh['vdur'])
     a = 0
     if 'scene' in sh:
         a = max(a, 1 - ease(lt / 0.4))

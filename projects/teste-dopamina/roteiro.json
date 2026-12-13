@@ -1,0 +1,173 @@
+{
+ "title": "Teste dopamina",
+ "world": "apocalipse",
+ "title_card": [
+  "PRESO NUM SUPERMERCADO",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ],
+  [
+   "battery",
+   "%"
+  ]
+ ],
+ "end_card": {
+  "question": "NO DIA 47, VOCÊ...",
+  "a": "ABRIA A PORTA",
+  "b": "FICAVA SEGURO"
+ },
+ "script": [
+  {
+   "shake": 1.0,
+   "expr": "scared",
+   "h": [
+    47,
+    1290,
+    480,
+    40
+   ],
+   "scene": 0,
+   "t": "Dia quarenta e sete. A porta dos fundos do mercado está cedendo, e tem mais de trinta deles lá fora.",
+   "k": "backdoor",
+   "impacto": true,
+   "tag": "Dia 47 · 3h da manhã"
+  },
+  {
+   "tod": "night",
+   "cam": "cross",
+   "kid": true,
+   "zombies": 10,
+   "t": "E agora mesmo, do outro lado da rua, eu ouvi uma criança chorando.",
+   "k": "street",
+   "sfx": "BUÁÁÁ!",
+   "sfx_x": 1350,
+   "sfx_y": 360
+  },
+  {
+   "expr": "scared",
+   "mood": "night",
+   "t": "Se eu abrir aquela porta, eu posso perder tudo. Se eu não abrir, eu nunca mais vou conseguir dormir.",
+   "k": "face"
+  },
+  {
+   "t": "Mas pra entender como eu vim parar aqui, a gente precisa voltar pro dia um.",
+   "k": "title"
+  },
+  {
+   "power": "on",
+   "pose": "stand",
+   "expr": "neutral",
+   "h": [
+    1,
+    600,
+    500,
+    100
+   ],
+   "scene": 1,
+   "t": "Dia um. Eu era repositor no Supermercado Estrela. Turno da manhã, corredor quatro, enlatados.",
+   "k": "aisle",
+   "tag": "Dia 1 · 10:30"
+  },
+  {
+   "t": "Às dez e meia, começaram as sirenes.",
+   "k": "street",
+   "cam": "wide",
+   "zombies": 0,
+   "tod": "day",
+   "sfx": "UÓÓÓÓ!"
+  },
+  {
+   "t": "Depois os gritos. Depois, centenas de vultos correndo pela rua.",
+   "k": "horda",
+   "tod": "dusk",
+   "n": 110
+  },
+  {
+   "tod": "day",
+   "cam": "wide",
+   "zombies": 7,
+   "t": "O gerente baixou a grade de aço da frente e saiu pela porta dos fundos com as chaves.",
+   "k": "street"
+  },
+  {
+   "power": "on",
+   "pose": "stand",
+   "expr": "worried",
+   "who": [
+    "lurdes"
+   ],
+   "t": "Dentro ficamos só eu e a dona Lurdes, a caixa mais antiga da loja. Sessenta e oito anos, ex-enfermeira.",
+   "k": "aisle"
+  },
+  {
+   "t": "Primeira coisa que a gente fez foi contar o que tinha.",
+   "k": "face",
+   "expr": "worried"
+  },
+  {
+   "t": "Seiscentos litros de água. Comida pra mais de um ano. Uma caixa de pilhas. E uma lanterna.",
+   "k": "itens",
+   "itens": [
+    {
+     "ico": "agua",
+     "nome": "600 L de água"
+    },
+    {
+     "ico": "comida",
+     "nome": "Comida: 1 ano"
+    },
+    {
+     "ico": "pilha",
+     "nome": "Pilhas"
+    },
+    {
+     "ico": "lanterna",
+     "nome": "Lanterna"
+    }
+   ]
+  },
+  {
+   "power": "on",
+   "pose": "lie",
+   "expr": "scared",
+   "who": [
+    "lurdes"
+   ],
+   "t": "Naquela primeira noite, a gente dormiu atrás do balcão da padaria, ouvindo eles arranhando a grade.",
+   "k": "aisle",
+   "filtro": "sepia",
+   "tag": "A primeira noite"
+  },
+  {
+   "power": "off",
+   "pose": "stand",
+   "expr": "scared",
+   "h": [
+    4,
+    576,
+    498,
+    100
+   ],
+   "scene": 2,
+   "t": "Dia quatro. A energia caiu.",
+   "k": "aisle",
+   "impacto": true
+  },
+  {
+   "t": "A televisão do refeitório chiou uma última vez. E apagou.",
+   "k": "tv",
+   "sfx": "CHHHH...",
+   "sfx_x": 1500,
+   "sfx_y": 300
+  }
+ ],
+ "estilo": "dopamina"
+}

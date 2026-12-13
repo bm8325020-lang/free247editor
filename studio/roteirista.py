@@ -25,7 +25,8 @@ Você escreve histórias ORIGINAIS: nunca copie personagens, títulos ou enredos
 
 Estrutura que funciona nesse gênero:
 - GANCHO (3 a 4 falas): começa num dia tenso perto do clímax, com um dilema claro entre duas escolhas. Depois um plano "title" e a frase "Mas pra entender como eu vim parar aqui, a gente precisa voltar pro dia um."
-- Narração em primeira pessoa, presente ou passado simples, frases curtas, tom de conversa. 8 a 30 palavras por fala.
+- Narração em primeira pessoa, presente ou passado simples, frases curtas, tom de conversa. 8 a 18 palavras por fala: cada fala vira UMA imagem nova, então troque de plano em quase toda fala.
+- Use os efeitos do guia (tag, filtro sepia em lembranças, sfx com onomatopeias, impacto nos momentos de choque, plano itens quando a fala lista objetos). O vídeo precisa de uma referência visual nova a cada frase.
 - Avance por dias marcados ("Dia catorze."), cada bloco com um problema concreto e uma solução engenhosa e plausível.
 - Recursos contados num painel (HUD) com 3 números que mudam de forma COERENTE com a história (contas certas). Use planos card_math para as contas importantes (valor, operação, resultado).
 - Um elemento que volta várias vezes (regras escritas num caderno/papel, um objeto, uma frase) e paga no final.
@@ -89,7 +90,7 @@ def normalize(raw, world_name):
     hud = [x[:2] for x in raw.get('hud', []) if len(x) >= 2][:3]
     while len(hud) < 3:
         hud.append(['food', 'dias'])
-    return {"title": raw['title'], "world": world_name, "title_card": (raw.get('title_card') or [raw['title'], ''])[:2],
+    return {"estilo": "dopamina", "title": raw['title'], "world": world_name, "title_card": (raw.get('title_card') or [raw['title'], ''])[:2],
             "hud": hud, "end_card": raw['end_card'], "script": script}
 
 def write(project, world_name, premise, minutes=10):
