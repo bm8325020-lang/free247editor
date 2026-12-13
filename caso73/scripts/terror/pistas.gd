@@ -110,11 +110,11 @@ func celular_edson() -> void:
 	mi.add_child(brilho)
 	_marca("celular", p + Vector3(0, 0.12, 0), Vector3(0.6, 0.3, 0.6), p + Vector3(-0.7, 0, 0.3))
 	_tocando = true
-	while _tocando and is_instance_valid(mi):
+	while _tocando and is_inside_tree() and is_instance_valid(mi):
 		m.som3d("notificacao", p, -6)
 		brilho.visible = true
 		await m.espera(1.4)
-		if not is_instance_valid(mi):
+		if not is_inside_tree() or not is_instance_valid(mi):
 			return
 		brilho.visible = false
 		await m.espera(randf_range(9.0, 16.0))
@@ -131,14 +131,16 @@ func janela_cima() -> void:
 	_nos.append(_luz_janela)
 	var alvo := Vector3(7.3, m.casa.Y2 + 1.5, 4.5)
 	var visto := 0.0
-	while is_instance_valid(_luz_janela) and not vistas.has("janela"):
+	while is_inside_tree() and is_instance_valid(_luz_janela) and not vistas.has("janela"):
 		var z: String = m._zona(m.jog.global_position)
 		if (z == "rua" or z == "frente") and m.jog.controle and not m.lendo and m.jog.vendo(alvo, 16.0, false):
 			visto += m.get_process_delta_time()
 			if visto > 0.5:
 				await _ver("janela")
 				break
-		await m.get_tree().process_frame
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
 
 
 func apagar_janela() -> void:
