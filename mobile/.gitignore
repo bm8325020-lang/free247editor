@@ -1,0 +1,17 @@
+.cache/
+www/vendor/
+www/voices/
+www/fonts/
+www/sons/
+www/py/studio/
+www/py/arquivos.json
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+*.apk
+www/index.html
+www/exemplos/
+android/app/estudio.keystore
+android/app/libs/
