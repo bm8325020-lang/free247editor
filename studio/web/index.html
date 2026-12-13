@@ -41,6 +41,11 @@
   video { width:100%; border-radius:12px; background:#000; }
   .err { color:var(--red); white-space:pre-wrap; font-size:13px; }
   .hidden { display:none; }
+  .sons { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap:10px; }
+  .som { border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .som b { font-size:14px; } .som p { margin:4px 0 6px; }
+  .som audio, .vz audio { width:100%; height:32px; margin-top:4px; }
+  .vz { display:grid; grid-template-columns: 260px 120px 1fr; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
   details summary { cursor:pointer; color:var(--mut); margin-top:12px; }
 </style>
 </head>
@@ -56,6 +61,7 @@
         <div><label>Mundo (cenários que o motor sabe desenhar)</label><select id="mundo"></select></div>
         <div><label>Duração (minutos)</label><input id="minutos" type="number" min="1" max="20" value="10"></div>
         <div><label>Nome curto (opcional)</label><input id="nome" placeholder="metro-zumbi"></div>
+        <div><label>Voz da narração</label><select id="voz" class="vozSel"></select></div>
         <div style="flex:0"><button id="btnNovo">Escrever roteiro com IA</button></div>
       </div>
       <p class="muted">A IA usa a API do Claude (paga, centavos por roteiro). Precisa de <code>ant auth login</code> ou <code>ANTHROPIC_API_KEY</code> no arquivo .env. Sem isso, peça o roteiro ao Claude Code e abra o projeto aqui.</p>
@@ -63,6 +69,10 @@
     </div>
     <h2>Projetos</h2>
     <div class="grid" id="projetos"></div>
+    <h2>Vozes</h2>
+    <div class="card"><p class="muted">Ouça antes de escolher. A primeira amostra de cada voz leva alguns segundos para ser gerada.</p><div id="vozesBox"></div></div>
+    <h2>Biblioteca de sons</h2>
+    <div class="card"><p class="muted">Sons grátis (licença CC0, pode usar em vídeo monetizado). A IA escolhe daqui quais sons entram em cada fala. Para adicionar os seus, coloque arquivos em <code>studio/sons/extra/</code> e rode <code>python3 studio/sonoteca.py montar</code>.</p><div class="sons" id="sonsBox"></div></div>
   </section>
 
   <section id="proj" class="hidden">
@@ -74,6 +84,7 @@
         <div><label>Cartão de título (2 linhas, separadas por |)</label><input id="fCard"></div>
       </div>
       <div class="row">
+        <div><label>Voz da narração</label><select id="fVoz" class="vozSel"></select></div>
         <div><label>Pergunta final</label><input id="fQ"></div>
         <div><label>Opção A</label><input id="fA"></div>
         <div><label>Opção B</label><input id="fB"></div>
@@ -105,7 +116,20 @@ async function boot() {
   const ws = await api('/api/worlds');
   $('mundo').innerHTML = ws.map(w => `<option value="${w.id}">${w.id}</option>`).join('');
   ws.forEach(w => { const m = w.guide.match(/^- (\w+):/gm) || []; shotNames[w.id] = m.map(s => s.slice(2, -1)).concat(['face','card_math','card_list','diary','title','end_card']).filter((v,i,a)=>a.indexOf(v)===i); });
+  const vz = await api('/api/vozes'); vozPadrao = vz.padrao;
+  document.querySelectorAll('.vozSel').forEach(sel => sel.innerHTML = vz.vozes.map(v => `<option value="${v.id}">${esc(v.nome)}</option>`).join(''));
+  $('voz').value = vz.padrao;
+  $('vozesBox').innerHTML = vz.vozes.map(v => `<div class="vz"><b>${esc(v.nome)}</b><button class="sec" onclick="ouvir('${v.id}', this)">Ouvir</button><span id="am-${v.id}"></span></div>`).join('');
+  const sons = await api('/api/sons');
+  $('sonsBox').innerHTML = Object.entries(sons).map(([id, s]) => `<div class="som"><b>${esc(id)}</b> <span class="tag">${s.variacoes.length} variação(ões)</span><p class="muted">${esc(s.descricao)}</p>${s.variacoes.map(v => `<audio controls preload="none" src="/sons/${encodeURIComponent(v.arquivo)}"></audio>`).join('')}</div>`).join('') || '<p class="muted">Biblioteca vazia. Rode <code>python3 studio/sonoteca.py baixar</code> e depois <code>montar</code>.</p>';
   home();
+}
+let vozPadrao = null;
+async function ouvir(id, btn) {
+  btn.disabled = true; const box = $('am-' + id); box.innerHTML = '<span class="muted">gerando…</span>';
+  try { const r = await api('/api/amostra/' + id, {}); const res = await watch(r.job, box); box.innerHTML = `<audio controls autoplay src="${res.audio}"></audio>`; }
+  catch (e) {}
+  btn.disabled = false;
 }
 async function home() {
   $('proj').classList.add('hidden'); $('home').classList.remove('hidden');
@@ -118,7 +142,7 @@ $('btnNovo').onclick = async () => {
   const premissa = $('premissa').value.trim(); if (premissa.length < 20) { alert('Escreva uma premissa com pelo menos uma frase completa.'); return; }
   $('btnNovo').disabled = true;
   try {
-    const r = await api('/api/new', {premissa, mundo:$('mundo').value, minutos:+$('minutos').value, nome:$('nome').value});
+    const r = await api('/api/new', {premissa, mundo:$('mundo').value, minutos:+$('minutos').value, nome:$('nome').value, voz:$('voz').value});
     await watch(r.job, $('novoStatus'));
     openP(r.slug);
   } catch (e) { $('novoStatus').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
@@ -149,6 +173,7 @@ async function openP(slug) {
 function render() {
   $('pTitle').textContent = data.title; $('fTitle').value = data.title;
   $('fCard').value = (data.title_card || []).join(' | ');
+  $('fVoz').value = data.voz || vozPadrao;
   const e = data.end_card || {}; $('fQ').value = e.question || ''; $('fA').value = e.a || ''; $('fB').value = e.b || '';
   const names = shotNames[data.world] || [];
   $('lines').innerHTML = data.script.map((s, i) => `<div class="ln ${('scene' in s) ? 'scene' : ''}"><div class="n">${i + 1}</div><textarea data-i="${i}" class="t">${esc(s.t)}</textarea><select data-i="${i}" class="k">${names.map(n => `<option ${n === s.k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('');
@@ -158,6 +183,7 @@ function render() {
 }
 function collect() {
   data.title = $('fTitle').value; data.title_card = $('fCard').value.split('|').map(s => s.trim());
+  data.voz = $('fVoz').value;
   data.end_card = {question:$('fQ').value, a:$('fA').value, b:$('fB').value};
   document.querySelectorAll('#lines .t').forEach(t => data.script[t.dataset.i].t = t.value);
   document.querySelectorAll('#lines .k').forEach(k => data.script[k.dataset.i].k = k.value);

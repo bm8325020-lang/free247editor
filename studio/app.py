@@ -10,7 +10,8 @@ ROOT = os.path.dirname(HERE)
 PROJECTS = os.path.join(ROOT, 'projects')
 OUTBOX = os.path.join(ROOT, 'outbox')
 sys.path.insert(0, HERE)
-import worlds, roteirista
+import worlds, roteirista, sonoteca, tts
+SONS = os.path.join(HERE, 'sons')
 
 JOBS = {}
 
@@ -45,9 +46,12 @@ def sh(j, cmd, step, base, span):
     if p.wait() != 0:
         raise RuntimeError(f'falhou em: {step}')
 
-def do_write(j, slug, world, premise, minutes):
+def do_write(j, slug, world, premise, minutes, voz=None):
     j['step'] = 'IA escrevendo o roteiro (1 a 3 minutos)'
     d = roteirista.write(proj_dir(slug), world, premise, minutes)
+    if voz in tts.VOZES:
+        d['voz'] = voz
+        json.dump(d, open(os.path.join(proj_dir(slug), 'roteiro.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     return {'slug': slug, 'falas': len(d['script'])}
 
 def do_render(j, slug):
@@ -75,6 +79,16 @@ def do_preview(j, slug):
     files, total = render.preview(proj_dir(slug))
     return {'images': [f'/projects/{slug}/build/preview/{os.path.basename(f)}?t={int(time.time())}' for f in files],
             'duracao': round(total)}
+
+def do_amostra(j, voz):
+    """gera (uma vez) uma amostra curta de cada voz em studio/voices/amostras/."""
+    j['step'] = 'gerando amostra da voz'
+    pasta = os.path.join(HERE, 'voices', 'amostras'); os.makedirs(pasta, exist_ok=True)
+    wav = os.path.join(pasta, voz + '.wav'); mp3 = wav[:-4] + '.mp3'
+    if not os.path.exists(mp3):
+        tts.engine(voz).say('No dia doze, a lanterna apagou. Eu ouvi alguém batendo na porta dos fundos, e não era a minha mãe.', wav)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-b:a', '96k', mp3], check=True)
+    return {'audio': '/amostra/' + voz + '.mp3'}
 
 def list_projects():
     out = []
@@ -106,7 +120,7 @@ class H(BaseHTTPRequestHandler):
         if not os.path.isfile(path):
             return self.send(404, {'erro': 'não encontrado'})
         ext = os.path.splitext(path)[1]
-        ctype = {'.png': 'image/png', '.mp4': 'video/mp4', '.html': 'text/html; charset=utf-8', '.json': 'application/json'}.get(ext, 'application/octet-stream')
+        ctype = {'.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.html': 'text/html; charset=utf-8', '.json': 'application/json'}.get(ext, 'application/octet-stream')
         size = os.path.getsize(path)
         rng = self.headers.get('Range')
         if rng and ext == '.mp4':
@@ -139,6 +153,14 @@ class H(BaseHTTPRequestHandler):
             if p.startswith('/api/project/'):
                 slug = p.split('/')[3]
                 return self.send(200, json.load(open(os.path.join(proj_dir(slug), 'roteiro.json'), encoding='utf-8')))
+            if p == '/api/vozes':
+                return self.send(200, {'padrao': tts.PADRAO, 'vozes': [{'id': k, 'nome': v[2]} for k, v in tts.VOZES.items()]})
+            if p == '/api/sons':
+                return self.send(200, sonoteca.catalogo())
+            if p.startswith('/sons/'):
+                return self.file(os.path.join(SONS, os.path.basename(p)))
+            if p.startswith('/amostra/'):
+                return self.file(os.path.join(HERE, 'voices', 'amostras', os.path.basename(p)))
             if p.startswith('/api/job/'):
                 return self.send(200, JOBS.get(p.split('/')[3], {'status': 'desconhecido'}))
             if p.startswith('/outbox/'):
@@ -165,7 +187,12 @@ class H(BaseHTTPRequestHandler):
                 world = b.get('mundo', 'apocalipse')
                 if world not in worlds.WORLDS:
                     return self.send(400, {'erro': 'mundo inválido'})
-                return self.send(200, {'job': job(do_write, slug, world, b['premissa'], float(b.get('minutos', 10))), 'slug': slug})
+                return self.send(200, {'job': job(do_write, slug, world, b['premissa'], float(b.get('minutos', 10)), b.get('voz')), 'slug': slug})
+            if p.startswith('/api/amostra/'):
+                voz = p.split('/')[3]
+                if voz not in tts.VOZES:
+                    return self.send(400, {'erro': 'voz inválida'})
+                return self.send(200, {'job': job(do_amostra, voz)})
             if p.startswith('/api/project/'):
                 parts = p.split('/'); slug = parts[3]; action = parts[4] if len(parts) > 4 else ''
                 if action == 'save':

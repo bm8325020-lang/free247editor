@@ -77,18 +77,31 @@ def run(project):
   venv = uniform_filter1d(maximum_filter1d(np.abs(voice), int(0.15 * SR)), int(0.3 * SR))
   duck = 1 - 0.45 * np.clip(venv * 6, 0, 1)
   mix = voice + (amb + pad) * duck
-  # efeitos sonoros do pacote 'dopamina'
-  import fx
+  # efeitos sonoros: biblioteca (studio/sons) quando existir, senão sintetizado
+  import fx, sonoteca
   fxr = np.random.default_rng(5)
-  cache = {}
+  LIB = {'knock': 'porta_batida', 'growl': 'zumbi_rosnado', 'alarm': 'alarme', 'static': 'estatica',
+         'whoosh': 'whoosh', 'thump': 'impacto', 'heli': 'helicoptero'}
+  cache, count = {}, {}
   for tt, kind, g in fx.sfx_events(shots):
-      if kind not in cache:
-          cache[kind] = fx.synth(kind, SR, fxr)
-      y = cache[kind]; i0 = int(tt * SR)
+      lib = kind[4:] if kind.startswith('lib:') else LIB.get(kind)
+      y = None
+      if lib:
+          count[lib] = count.get(lib, 0) + 1
+          y = sonoteca.audio(lib, count[lib] - 1)
+          if y is not None:
+              g = g * 0.75
+      if y is None:
+          if kind.startswith('lib:'):
+              continue
+          if kind not in cache:
+              cache[kind] = fx.synth(kind, SR, fxr)
+          y = cache[kind]
+      i0 = int(tt * SR)
       if i0 >= N or i0 < 0:
           continue
       seg = y[:N - i0]
-      mix[i0:i0 + len(seg)] += seg * g * 0.5
+      mix[i0:i0 + len(seg)] += seg * g
   mix = mix / max(1.0, np.abs(mix).max() / 0.95)
   out = os.path.join(project, 'build', 'audio.wav')
   with wave.open(out, 'wb') as w:

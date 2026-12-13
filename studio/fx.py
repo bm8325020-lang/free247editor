@@ -277,27 +277,26 @@ def sfx_events(shots):
                 ev.append((t, 'knock', 0.55)); t += 0.55 + rng.random() * 0.9
         if k == 'street':
             if s.get('alarm'):
-                t = t0 + 0.3
-                while t < t0 + d - 0.3:
-                    ev.append((t, 'beep', 0.35)); t += 0.5
+                ev.append((t0 + 0.3, 'alarm', 0.5))
             if (s.get('zombies', 6) or 0) >= 8:
                 for _ in range(max(1, int(d / 3.5))):
                     ev.append((t0 + rng.random() * d * 0.9, 'growl', 0.5))
             if s.get('heli'):
-                t = t0
-                while t < t0 + d:
-                    ev.append((t, 'rotor', 0.3)); t += 0.18
+                ev.append((t0, 'heli', 0.6))
         if k == 'horda':
             for _ in range(max(2, int(d / 2.0))):
                 ev.append((t0 + rng.random() * d * 0.9, 'growl', 0.55))
         if k == 'roof' and s.get('heli'):
-            t = t0
-            while t < t0 + d:
-                ev.append((t, 'rotor', 0.35)); t += 0.18
+            ev.append((t0, 'heli', 0.6))
         if k == 'tv':
             ev.append((t0, 'static', 0.5))
         if k == 'end_card':
             ev.append((t0 + 0.2, 'ding', 0.5))
+        # sons escolhidos no roteiro (biblioteca)
+        for so in s.get('sons') or []:
+            if isinstance(so, dict) and so.get('som'):
+                em = float(so.get('em', 0.0))
+                ev.append((t0 + lead + max(0.0, min(1.0, em)) * s['vdur'], 'lib:' + so['som'], float(so.get('vol', 0.8))))
     return [e for e in ev if e[0] >= 0]
 
 def _lp(x, a):
@@ -357,6 +356,16 @@ def synth(kind, sr, rng):
         L = int(0.12 * sr); tt = t(L)
         y = _lp(rng.standard_normal(L), 0.04) * np.exp(-tt * 30)
         return (y / (np.abs(y).max() + 1e-9) * 0.6).astype(np.float32)
+    if kind == 'alarm':
+        b = synth('beep', sr, rng); L = int(4 * sr); y = np.zeros(L, np.float32)
+        for i in range(0, L - len(b), int(0.5 * sr)):
+            y[i:i + len(b)] += b
+        return y
+    if kind == 'heli':
+        r = synth('rotor', sr, rng); L = int(5 * sr); y = np.zeros(L, np.float32)
+        for i in range(0, L - len(r), int(0.18 * sr)):
+            y[i:i + len(r)] += r * min(1, i / sr, (L - i) / sr)
+        return y
     if kind == 'static':
         L = int(2.0 * sr); n = rng.standard_normal(L)
         y = (n - _lp(n, 0.5)) * np.minimum(1, t(L) * 20) * np.minimum(1, (2.0 - t(L)) * 5)
@@ -367,6 +376,7 @@ GUIDE_FX = """Efeitos 'dopamina' (qualquer plano aceita, dentro de params):
 - tag: texto curto de lugar/hora no canto ("ONTEM À NOITE", "DIA 1 · 10:30"), some em 4 s
 - filtro: "sepia" (flashback/lembrança), "frio", "vermelho"
 - sfx: onomatopeia que aparece com ondas na tela ("BIIII!", "BUM!", "TOC TOC"); sfx_x, sfx_y opcionais
+- sons: lista de sons da biblioteca tocados durante a fala (veja a lista da biblioteca)
 - impacto: true = flash branco + tremor + batida grave quando a fala começa (use pouco, 1 ou 2 vezes por dia)
 Planos extras:
 - itens: objetos que aparecem um a um conforme a fala os cita. params.itens = [{"ico": roupa|lanterna|celular|foto|agua|comida|pilha|radio|chave|remedio|carne, "nome": "ROUPA"}, ...] (3 a 5 itens; a fala deve citá-los na mesma ordem)

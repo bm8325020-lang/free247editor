@@ -1,0 +1,6 @@
+# os áudios são baixados/montados localmente (python3 studio/sonoteca.py baixar && montar)
+_bruto/
+extra/
+*.wav
+*.mp3
+*.ogg

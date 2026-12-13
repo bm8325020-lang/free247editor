@@ -1,0 +1,710 @@
+{
+ "porta_batida": {
+  "descricao": "socos/batidas fortes numa porta de madeira",
+  "variacoes": [
+   {
+    "arquivo": "porta_batida_1.wav",
+    "dur": 0.19,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "porta_batida_2.wav",
+    "dur": 0.22,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "porta_batida_3.wav",
+    "dur": 0.24,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "porta_batida_4.wav",
+    "dur": 0.24,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "porta_batida_5.wav",
+    "dur": 0.15,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "porta_abrindo": {
+  "descricao": "porta abrindo",
+  "variacoes": [
+   {
+    "arquivo": "porta_abrindo_1.wav",
+    "dur": 0.26,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "porta_fechando": {
+  "descricao": "porta batendo ao fechar",
+  "variacoes": [
+   {
+    "arquivo": "porta_fechando_1.wav",
+    "dur": 0.28,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "porta_fechando_2.wav",
+    "dur": 0.23,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "rangido": {
+  "descricao": "madeira/porta rangendo (suspense)",
+  "variacoes": [
+   {
+    "arquivo": "rangido_1.wav",
+    "dur": 0.32,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "rangido_2.wav",
+    "dur": 0.27,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "metal_batida": {
+  "descricao": "pancada em metal / grade de aço",
+  "variacoes": [
+   {
+    "arquivo": "metal_batida_1.wav",
+    "dur": 0.34,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "metal_batida_2.wav",
+    "dur": 0.16,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "metal_batida_3.wav",
+    "dur": 0.25,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "metal_batida_4.wav",
+    "dur": 0.31,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "vidro_quebrando": {
+  "descricao": "vidro quebrando",
+  "variacoes": [
+   {
+    "arquivo": "vidro_quebrando_1.wav",
+    "dur": 0.46,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "vidro_quebrando_2.wav",
+    "dur": 0.36,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "vidro_quebrando_3.wav",
+    "dur": 0.62,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "vidro_quebrando_4.wav",
+    "dur": 0.64,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "objeto_caindo": {
+  "descricao": "objeto caindo no chão",
+  "variacoes": [
+   {
+    "arquivo": "objeto_caindo_1.wav",
+    "dur": 0.85,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "objeto_caindo_2.wav",
+    "dur": 0.91,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "objeto_caindo_3.wav",
+    "dur": 0.55,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "objeto_caindo_4.wav",
+    "dur": 1.19,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "madeira_quebrando": {
+  "descricao": "madeira quebrando / barricada cedendo",
+  "variacoes": [
+   {
+    "arquivo": "madeira_quebrando_1.wav",
+    "dur": 0.17,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "madeira_quebrando_2.wav",
+    "dur": 0.13,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "madeira_quebrando_3.wav",
+    "dur": 0.3,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "zumbi_rosnado": {
+  "descricao": "rosnado de zumbi/monstro",
+  "variacoes": [
+   {
+    "arquivo": "zumbi_rosnado_1.wav",
+    "dur": 0.49,
+    "fonte": "https://opengameart.org/content/16-monster-growls",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "zumbi_rosnado_2.wav",
+    "dur": 0.66,
+    "fonte": "https://opengameart.org/content/16-monster-growls",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "zumbi_rosnado_3.wav",
+    "dur": 1.61,
+    "fonte": "https://opengameart.org/content/16-monster-growls",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "zumbi_rosnado_4.wav",
+    "dur": 0.56,
+    "fonte": "https://opengameart.org/content/16-monster-growls",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "zumbi_rosnado_5.wav",
+    "dur": 0.51,
+    "fonte": "https://opengameart.org/content/16-monster-growls",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "zumbi_rosnado_6.wav",
+    "dur": 0.89,
+    "fonte": "https://opengameart.org/content/16-monster-growls",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "criatura": {
+  "descricao": "gemido/rugido de criatura",
+  "variacoes": [
+   {
+    "arquivo": "criatura_1.wav",
+    "dur": 0.61,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "criatura_2.wav",
+    "dur": 0.43,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "criatura_3.wav",
+    "dur": 0.4,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "criatura_4.wav",
+    "dur": 1.05,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "criatura_5.wav",
+    "dur": 0.27,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "grito": {
+  "descricao": "grito de susto",
+  "variacoes": [
+   {
+    "arquivo": "grito_1.wav",
+    "dur": 0.85,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "grito_2.wav",
+    "dur": 0.85,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "tosse": {
+  "descricao": "tosse (doença)",
+  "variacoes": [
+   {
+    "arquivo": "tosse_1.wav",
+    "dur": 0.38,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "tosse_2.wav",
+    "dur": 0.34,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "tosse_3.wav",
+    "dur": 0.75,
+    "fonte": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "passos": {
+  "descricao": "passos",
+  "variacoes": [
+   {
+    "arquivo": "passos_1.wav",
+    "dur": 0.15,
+    "fonte": "https://opengameart.org/content/footsteps-0",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "passos_2.wav",
+    "dur": 0.15,
+    "fonte": "https://opengameart.org/content/footsteps-0",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "passos_3.wav",
+    "dur": 0.17,
+    "fonte": "https://opengameart.org/content/footsteps-0",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "passos_4.wav",
+    "dur": 0.32,
+    "fonte": "https://opengameart.org/content/footsteps-0",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "passos_5.wav",
+    "dur": 0.33,
+    "fonte": "https://opengameart.org/content/footsteps-0",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "whoosh": {
+  "descricao": "whoosh de transição",
+  "variacoes": [
+   {
+    "arquivo": "whoosh_1.wav",
+    "dur": 2.0,
+    "fonte": "https://opengameart.org/content/air-whoosh",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "impacto": {
+  "descricao": "batida grave de impacto",
+  "variacoes": [
+   {
+    "arquivo": "impacto_1.wav",
+    "dur": 0.38,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "impacto_2.wav",
+    "dur": 0.5,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "impacto_3.wav",
+    "dur": 0.22,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "impacto_4.wav",
+    "dur": 0.15,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "impacto_5.wav",
+    "dur": 0.12,
+    "fonte": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "tiro": {
+  "descricao": "tiro",
+  "variacoes": [
+   {
+    "arquivo": "tiro_1.wav",
+    "dur": 0.35,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "tiro_2.wav",
+    "dur": 0.19,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "tiro_3.wav",
+    "dur": 0.24,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "explosao": {
+  "descricao": "explosão",
+  "variacoes": [
+   {
+    "arquivo": "explosao_1.wav",
+    "dur": 0.73,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "explosao_2.wav",
+    "dur": 1.04,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "explosao_3.wav",
+    "dur": 0.62,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "explosao_4.wav",
+    "dur": 0.58,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "fogos": {
+  "descricao": "fogos de artifício",
+  "variacoes": [
+   {
+    "arquivo": "fogos_1.wav",
+    "dur": 0.65,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "fogos_2.wav",
+    "dur": 1.05,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "fogos_3.wav",
+    "dur": 1.08,
+    "fonte": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "helicoptero": {
+  "descricao": "helicóptero passando",
+  "variacoes": [
+   {
+    "arquivo": "helicoptero_1.wav",
+    "dur": 8.0,
+    "fonte": "https://opengameart.org/content/helicopter-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "helicoptero_2.wav",
+    "dur": 8.0,
+    "fonte": "https://opengameart.org/content/helicopter-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "sirene": {
+  "descricao": "sirene de emergência",
+  "variacoes": [
+   {
+    "arquivo": "sirene_1.wav",
+    "dur": 8.0,
+    "fonte": "https://opengameart.org/content/sirens-and-alarm-noise",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "sirene_2.wav",
+    "dur": 8.0,
+    "fonte": "https://opengameart.org/content/sirens-and-alarm-noise",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "alarme": {
+  "descricao": "alarme / alarme de carro",
+  "variacoes": [
+   {
+    "arquivo": "alarme_1.wav",
+    "dur": 2.0,
+    "fonte": "https://opengameart.org/content/alarm-2",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "alarme_2.wav",
+    "dur": 1.98,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "alarme_3.wav",
+    "dur": 0.67,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "alarme_4.wav",
+    "dur": 1.05,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "chuva_trovao": {
+  "descricao": "chuva forte com trovão",
+  "variacoes": [
+   {
+    "arquivo": "chuva_trovao_1.wav",
+    "dur": 12.0,
+    "fonte": "https://opengameart.org/content/rain-long-thunder",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "chuva": {
+  "descricao": "chuva",
+  "variacoes": [
+   {
+    "arquivo": "chuva_1.wav",
+    "dur": 3.99,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "multidao": {
+  "descricao": "multidão gritando / caos na rua",
+  "variacoes": [
+   {
+    "arquivo": "multidao_1.wav",
+    "dur": 10.0,
+    "fonte": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "coracao": {
+  "descricao": "batimento cardíaco (tensão)",
+  "variacoes": [
+   {
+    "arquivo": "coracao_1.wav",
+    "dur": 0.97,
+    "fonte": "https://opengameart.org/content/heartbeat-sounds",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "coracao_2.wav",
+    "dur": 1.13,
+    "fonte": "https://opengameart.org/content/heartbeat-sounds",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "coracao_3.wav",
+    "dur": 1.42,
+    "fonte": "https://opengameart.org/content/heartbeat-sounds",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "coracao_4.wav",
+    "dur": 1.8,
+    "fonte": "https://opengameart.org/content/heartbeat-sounds",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "estatica": {
+  "descricao": "chiado de rádio/TV sem sinal",
+  "variacoes": [
+   {
+    "arquivo": "estatica_1.wav",
+    "dur": 4.0,
+    "fonte": "https://opengameart.org/content/frequency-static-sound-effects",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "estatica_2.wav",
+    "dur": 4.0,
+    "fonte": "https://opengameart.org/content/frequency-static-sound-effects",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "estatica_3.wav",
+    "dur": 4.0,
+    "fonte": "https://opengameart.org/content/frequency-static-sound-effects",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "estatica_4.wav",
+    "dur": 4.0,
+    "fonte": "https://opengameart.org/content/frequency-static-sound-effects",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "chaves": {
+  "descricao": "molho de chaves",
+  "variacoes": [
+   {
+    "arquivo": "chaves_1.wav",
+    "dur": 0.28,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "chaves_2.wav",
+    "dur": 0.39,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "chaves_3.wav",
+    "dur": 0.42,
+    "fonte": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "ambiente_sinistro": {
+  "descricao": "ambiente sinistro de fundo",
+  "variacoes": [
+   {
+    "arquivo": "ambiente_sinistro_1.wav",
+    "dur": 8.23,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "ambiente_sinistro_2.wav",
+    "dur": 3.17,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "ambiente_sinistro_3.wav",
+    "dur": 7.04,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "ambiente_sinistro_4.wav",
+    "dur": 1.15,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "interruptor": {
+  "descricao": "interruptor / clique de lanterna",
+  "variacoes": [
+   {
+    "arquivo": "interruptor_1.wav",
+    "dur": 0.14,
+    "fonte": "https://opengameart.org/content/100-cc0-sfx-2",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "interruptor_2.wav",
+    "dur": 0.14,
+    "fonte": "https://opengameart.org/content/100-cc0-sfx-2",
+    "licenca": "CC0"
+   }
+  ]
+ },
+ "maquina": {
+  "descricao": "gerador / máquina funcionando",
+  "variacoes": [
+   {
+    "arquivo": "maquina_1.wav",
+    "dur": 1.2,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "maquina_2.wav",
+    "dur": 0.63,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   },
+   {
+    "arquivo": "maquina_3.wav",
+    "dur": 0.79,
+    "fonte": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "licenca": "CC0"
+   }
+  ]
+ }
+}

@@ -3,7 +3,7 @@ Usa a API do Claude (paga, centavos por roteiro). Credencial: `ant auth login` o
   python3 studio/roteirista.py <pasta_do_projeto> <mundo> "<premissa>" [minutos]"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import worlds
+import worlds, sonoteca
 
 MODEL = 'claude-opus-5-5'
 NO_KEY = ('Sem credencial da API do Claude. Rode `ant auth login` no terminal, '
@@ -99,7 +99,7 @@ def write(project, world_name, premise, minutes=10):
     W = worlds.get(world_name)
     words = int(minutes * 140)
     client = anthropic.Anthropic()
-    user = (f"Guia do mundo disponível (só estes cenários existem):\n{W.GUIDE}\n\n"
+    user = (f"Guia do mundo disponível (só estes cenários existem):\n{W.GUIDE}\n\n{sonoteca.guia()}\n\n"
             f"Ícones do HUD disponíveis: water, food, can, battery, heart. Unidades curtas (L, dias, %).\n\n"
             f"Premissa: {premise}\n\n"
             f"Duração alvo: {minutes} minutos, cerca de {words} palavras de narração no total "

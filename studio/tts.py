@@ -1,33 +1,72 @@
-"""Narração grátis e offline (Piper, voz pt_BR faber), fala por fala.
+"""Narração grátis e offline, fala por fala. Escolha a voz no roteiro.json: "voz": "<id>" (veja VOZES).
   python3 studio/tts.py <projeto>   -> <projeto>/build/vo_XXX.wav + vo.json
-A voz é baixada na primeira vez para studio/voices/."""
+Os modelos são baixados na primeira vez para studio/voices/."""
 import json, sys, wave, os, urllib.request
 import warnings; warnings.filterwarnings("ignore")
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VOICE = os.path.join(HERE, 'voices', 'pt_BR-faber-medium.onnx')
-URL = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/'
+VDIR = os.path.join(HERE, 'voices')
+PIPER = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/'
+KOKORO = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/'
 
-def ensure_voice():
-    os.makedirs(os.path.dirname(VOICE), exist_ok=True)
-    for f in ('pt_BR-faber-medium.onnx', 'pt_BR-faber-medium.onnx.json'):
-        p = os.path.join(os.path.dirname(VOICE), f)
-        if not os.path.exists(p):
-            urllib.request.urlretrieve(URL + f, p)
+# id -> (motor, voz, nome amigável)
+VOZES = {
+    'kokoro-alex':  ('kokoro', 'pm_alex',  'Alex (masculina, Kokoro)'),
+    'kokoro-santa': ('kokoro', 'pm_santa', 'Santa (masculina grave, Kokoro)'),
+    'kokoro-dora':  ('kokoro', 'pf_dora',  'Dora (feminina, Kokoro)'),
+    'piper-cadu':   ('piper', 'cadu',  'Cadu (masculina, Piper)'),
+    'piper-jeff':   ('piper', 'jeff',  'Jeff (masculina, Piper)'),
+    'piper-faber':  ('piper', 'faber', 'Faber (masculina, Piper — a antiga)'),
+}
+PADRAO = 'piper-faber'
+
+def _get(url, path):
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        urllib.request.urlretrieve(url, path + '.part'); os.replace(path + '.part', path)
+
+class Piper:
+    def __init__(self, name):
+        from piper import PiperVoice, SynthesisConfig
+        fn = f'pt_BR-{name}-medium'
+        for ext in ('.onnx', '.onnx.json'):
+            _get(f'{PIPER}{name}/medium/{fn}{ext}', os.path.join(VDIR, fn + ext))
+        self.v = PiperVoice.load(os.path.join(VDIR, fn + '.onnx'))
+        self.cfg = SynthesisConfig(length_scale=1.06, noise_scale=0.6, noise_w_scale=0.8, sentence_silence=0.28)
+
+    def say(self, text, path):
+        with wave.open(path, 'wb') as w:
+            self.v.synthesize_wav(text, w, syn_config=self.cfg)
+
+class KokoroTTS:
+    def __init__(self, voice, speed=1.0):
+        from kokoro_onnx import Kokoro
+        d = os.path.join(VDIR, 'kokoro')
+        for f in ('kokoro-v1.0.onnx', 'voices-v1.0.bin'):
+            _get(KOKORO + f, os.path.join(d, f))
+        self.k = Kokoro(os.path.join(d, 'kokoro-v1.0.onnx'), os.path.join(d, 'voices-v1.0.bin'))
+        self.voice, self.speed = voice, speed
+
+    def say(self, text, path):
+        s, sr = self.k.create(text, voice=self.voice, speed=self.speed, lang='pt-br')
+        pcm = (np.clip(s, -1, 1) * 32767).astype(np.int16)
+        with wave.open(path, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
+
+def engine(voz_id):
+    motor, v, _ = VOZES.get(voz_id) or VOZES[PADRAO]
+    return KokoroTTS(v) if motor == 'kokoro' else Piper(v)
 
 def run(project, progress=None):
-    from piper import PiperVoice, SynthesisConfig
-    ensure_voice()
     R = json.load(open(os.path.join(project, 'roteiro.json'), encoding='utf-8'))
     out = os.path.join(project, 'build'); os.makedirs(out, exist_ok=True)
-    voice = PiperVoice.load(VOICE)
-    cfg = SynthesisConfig(length_scale=1.08, noise_scale=0.6, noise_w_scale=0.8, sentence_silence=0.28)
+    eng = engine(R.get('voz', PADRAO))
     meta = []
     n = len(R['script'])
     for i, s in enumerate(R['script']):
         p = os.path.abspath(os.path.join(out, f"vo_{i:03d}.wav"))
-        with wave.open(p, "wb") as w:
-            voice.synthesize_wav(s["t"], w, syn_config=cfg)
+        eng.say(s["t"], p)
         with wave.open(p) as w:
             d = w.getnframes() / w.getframerate()
         meta.append({"i": i, "wav": p, "dur": d})
