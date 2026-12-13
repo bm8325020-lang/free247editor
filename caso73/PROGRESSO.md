@@ -2,6 +2,24 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 17: carta com seu nome, celular, pistas no lugar de sustos, versão PC
+
+- **Carta:** no MODO HISTÓRIA o jogo pergunta seu nome (ou o do seu canal) e abre com uma carta de quem viveu a história, endereçada a você. O nome fica salvo.
+- **Celular:** um botão CELULAR aparece no alto da tela, com conversas da Mãe, do Rafa e da Bella Napoli.
+  - Dentro da casa não pega. As mensagens chegam quando você vai para a frente, a rua ou o quintal.
+  - Você responde escolhendo uma frase pronta.
+  - De madrugada, com o Rafa sumido, mensagens "do Rafa" chegam **sem sinal nenhum**: "to aqui. nao acende a luz", "vem sozinho", "agora sobe".
+  - No amanhecer, o Rafa conta que o celular dele morreu às oito e está na gaveta. O celular abre sozinho na conversa dele. Depois chega a enxurrada de mensagens da sua mãe.
+- **Menos susto, mais pista:**
+  - Os sustos automáticos ficaram mais espaçados: calma de 55 a 100 s, mais alarmes falsos.
+  - Às 22:14 a pizzaria manda mensagem: o entregador Edson não voltou. No portão, do lado de dentro, está o capacete dele, ainda morno.
+  - Pegadas de barro de pé descalço vão do quintal até a escada.
+  - O entregador "suspeito" que ficou de costas no portão vira vítima, não vilão.
+- **Versão PC (Windows e Linux):**
+  - Clique na tela prende o mouse e o mouse gira a câmera. WASD anda, Shift corre, E ou clique esquerdo usa, F ou clique direito liga a lanterna, B olha para trás, ESC solta o mouse e pausa.
+  - Os executáveis ficam em `builds/pc/` e não vão para o git, porque têm mais de 100 MB.
+- **O que não testei:** o executável de Windows não rodou aqui, porque não tenho Windows. O mouse no PC também não foi testado com mão humana. Os sons de notificação, como sempre, você julga.
+
 ## Rodada 16: truco com o Rafa, trilha de terror real, monstro sem respiração
 
 - **Estudo do vídeo do Jazzghost:** a casa do jogo é pequena como a nossa. O medo vem dos 15 a 20 minutos de convivência com o amigo antes do terror, de uma atividade em cada cômodo e do amigo que deixa de ser ele. Nas cenas de susto, o jogo quase não tem música: é silêncio, um grave baixo e o telefone tocando.

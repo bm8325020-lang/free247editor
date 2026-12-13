@@ -14,6 +14,8 @@ const AudioTerror := preload("res://scripts/terror/audio_terror.gd")
 const Descobertas := preload("res://scripts/terror/descobertas.gd")
 const Analise := preload("res://scripts/terror/analise.gd")
 const Dupla := preload("res://scripts/dupla.gd")
+const Celular := preload("res://scripts/celular.gd")
+const Pistas := preload("res://scripts/terror/pistas.gd")
 const Medo := preload("res://scripts/terror/medo.gd")
 const Sinais := preload("res://scripts/terror/sinais.gd")
 const PortaSegurar := preload("res://scripts/terror/porta_segurar.gd")
@@ -26,6 +28,8 @@ var perturb: Node
 var presenca: Node
 var medo: Node
 var dupla: Node
+var celular: Node
+var pistas: Node
 var sinais: Node
 var porta_seg: Node
 var audio_terror: Node
@@ -128,6 +132,10 @@ func _ready() -> void:
 	add_child(analise)
 	descobertas = Descobertas.new(self)
 	add_child(descobertas)
+	celular = Celular.new(self)
+	add_child(celular)
+	pistas = Pistas.new(self)
+	add_child(pistas)
 	dupla = Dupla.new(self)
 	add_child(dupla)
 	medo = Medo.new(self)
@@ -802,6 +810,34 @@ func _iniciar() -> void:
 				await espera(2.0)
 		"teste-ato2-tour":
 			await _teste_ato2_tour()
+		"teste-celular":
+			var pasta := OS.get_environment("CASO73_SHOT")
+			hud.preto(0.0)
+			jog.position = Vector3(2.0, 0, 6.0)
+			_celular_prologo()
+			celular.msg("Mãe", "Chegou?", ["Cheguei, mãe. Casa de vó kkk", "Tô no portão"], ["Juízo.", "Juízo. Te amo."], true)
+			await espera(1.5)
+			await _foto(pasta, "cel1_toast")
+			celular.abrir()
+			await espera(0.5)
+			await _foto(pasta, "cel2_lista")
+			celular.fechar()
+			celular.mostrar("Mãe")
+			await espera(0.5)
+			await _foto(pasta, "cel3_mae")
+			celular.fechar_mostrar()
+			celular.hora = "01:37"
+			_rafa_mensagens(1)
+			await espera(9.0)
+			celular.mostrar("Rafa")
+			await espera(0.5)
+			await _foto(pasta, "cel4_rafa_falso")
+			celular.fechar_mostrar()
+			print("CELULAR nao_lidas=", celular.total_nao_lidas())
+			hud.tela_texto(["Olá, Visitante.", "Faz tempo que eu acompanho o que você faz."], [22, 14], [Color(0.85, 0.2, 0.15), Color(0.85, 0.82, 0.75)])
+			await espera(1.0)
+			await _foto(pasta, "cel5_carta")
+			get_tree().quit()
 		"teste-auto":
 			Engine.time_scale = 3.0
 			hud.toque_tela.connect(func() -> void: pass)
@@ -834,6 +870,12 @@ func _iniciar() -> void:
 					await forro()
 				_:
 					await prologo()
+
+
+func _foto(pasta: String, nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	if pasta != "":
+		get_tree().root.get_texture().get_image().save_png("%s/%s.png" % [pasta, nome])
 
 
 # ---------------------------------------------------------------- audio
@@ -1143,6 +1185,8 @@ func npc_virar_para(npc: Node3D, alvo: Vector3, tempo: float = 0.4) -> void:
 func _on_interagiu(acao: String) -> void:
 	analise.marcar("interacao", acao)
 	if descobertas.trata(acao):
+		return
+	if pistas.trata(acao):
 		return
 	if noite.trata(acao):
 		return
@@ -1456,15 +1500,125 @@ func abertura() -> int:
 	volume(musica, -14.0, 3.0)
 	var salvo := ato_salvo()
 	# modo historia corrido: sem escolha de ato. "CONTINUAR" volta ao ultimo ponto salvo.
-	var opcoes := ["MODO HISTÓRIA", "NOITE EM DUPLA (ONLINE)"]
+	var opcoes := ["MODO HISTÓRIA", "NOITE EM DUPLA"]
 	var atos := [0, 99]
 	if salvo > 0:
 		opcoes.insert(0, "CONTINUAR")
 		atos.insert(0, salvo)
 	var i: int = await hud.escolher("CASO 73", opcoes, "", _teste.ends_with("auto"))
+	if atos[i] == 0:
+		await _carta()
 	volume(musica, -60.0, 2.0)
 	await espera(1.0)
 	return atos[i]
+
+
+## A carta (estilo "Garagem de Mistvale"): o jogo pergunta seu nome e quem viveu a historia escreve para VOCE.
+## Para youtuber: o nome dele na tela, no comeco do video.
+func _carta() -> void:
+	var nome := nome_jogador()
+	if not _teste.ends_with("auto"):
+		nome = await _pedir_nome(nome)
+	await hud.tela_texto(
+		["Olá, %s." % nome,
+		"Faz tempo que eu acompanho o que você faz. Acho que tá na hora de alguém saber o que aconteceu naquela casa.",
+		"Eu nunca contei essa história inteira pra ninguém. Nem pro Rafa.",
+		"Ele me mandou um áudio numa sexta de garoa, chamando pra dormir lá. Os pais dele tinham viajado. Rua Itapetininga, 73.",
+		"Eu só fui saber depois o que aconteceu naquela rua em 1973.",
+		"Talvez, se você transformar isso num jogo, alguém entenda melhor do que eu. Essa é a minha história."],
+		[22, 14, 14, 14, 14, 14],
+		[Color(0.85, 0.2, 0.15), Color(0.85, 0.82, 0.75), Color(0.85, 0.82, 0.75), Color(0.85, 0.82, 0.75), Color(0.85, 0.82, 0.75), Color(0.95, 0.75, 0.55)])
+
+
+## O historico que ja estava no celular quando o jogo comeca.
+func _celular_prologo() -> void:
+	celular.hora = "20:04"
+	celular.historico("Mãe", "Vai dormir no Rafa hoje?", false, "19:40")
+	celular.historico("Mãe", "vou sim mãe", true, "19:52")
+	celular.historico("Mãe", "Leva escova de dente. Me manda mensagem quando chegar. E antes de dormir.", false, "19:53")
+	celular.historico("Rafa", "(áudio 0:06)", false, "20:01")
+	celular.historico("Rafa", "(áudio 0:04)", false, "20:01")
+	celular.historico("Rafa", "Itapetininga 73. portão preto", false, "20:02")
+	celular.historico("Rafa", "colando", true, "20:03")
+	celular.ativo = true
+
+
+## De madrugada, com o Rafa sumido: mensagens "do Rafa" chegam SEM SINAL nenhum.
+func _rafa_mensagens(parte: int) -> void:
+	match parte:
+		1:
+			await espera(4.0)
+			celular.msg("Rafa", "mano", [], [], true)
+			await espera(3.0)
+			celular.msg("Rafa", "to aqui. nao acende a luz", ["Rafa?? Cadê você?", "Para de brincadeira, mano"], ["vem sozinho", "vem sozinho"], true)
+		2:
+			await espera(5.0)
+			celular.msg("Rafa", "vc achou as fitas", [], [], true)
+			await espera(4.0)
+			celular.msg("Rafa", "agora sobe", ["Onde você tá??", "Isso não é você"], ["em cima", "sou eu mano. sobe"], true)
+
+
+## O amanhecer: o Rafa de verdade nunca mandou mensagem nenhuma.
+func _virada_celular() -> void:
+	await fala("VOCÊ", "Era você me mandando mensagem? De madrugada?")
+	await fala("RAFA", "Mensagem? Mano... meu celular morreu antes de você chegar. Tá na gaveta desde as oito.")
+	await fala("", "Você abre a conversa com o Rafa.")
+	celular.mostrar("Rafa")
+	await espera(3.5 if not _teste.ends_with("auto") else 0.5)
+	celular.fechar_mostrar()
+	# as mensagens presas a noite inteira chegam de uma vez
+	celular.entregar_tudo()
+	celular.msg("Mãe", "FILHO ME RESPONDE", ["Tô bem, mãe. Te explico depois."], ["Graças a Deus. Vem pra casa."], true)
+
+
+func nome_jogador() -> String:
+	var c := ConfigFile.new()
+	if c.load(_ARQ_PROGRESSO) != OK:
+		return "você"
+	return str(c.get_value("jogo", "nome", "você"))
+
+
+func _pedir_nome(atual: String) -> String:
+	var caixa := VBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
+	caixa.add_theme_constant_override("separation", 12)
+	hud.add_child(caixa)
+	var t := Label.new()
+	t.text = "Qual é o seu nome?"
+	t.add_theme_font_size_override("font_size", 20)
+	t.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(t)
+	var campo := LineEdit.new()
+	campo.text = "" if atual == "você" else atual
+	campo.placeholder_text = "seu nome (ou do seu canal)"
+	campo.max_length = 24
+	campo.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	campo.custom_minimum_size = Vector2(280, 38)
+	campo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	campo.add_theme_font_size_override("font_size", 18)
+	caixa.add_child(campo)
+	var ok := Button.new()
+	ok.text = "CONTINUAR"
+	ok.custom_minimum_size = Vector2(200, 36)
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ok.add_theme_font_size_override("font_size", 16)
+	caixa.add_child(ok)
+	var feito := [false]
+	ok.pressed.connect(func() -> void: feito[0] = true)
+	campo.text_submitted.connect(func(_t: String) -> void: feito[0] = true)
+	while not feito[0]:
+		await get_tree().process_frame
+	var nome := campo.text.strip_edges()
+	if nome == "":
+		nome = "você"
+	caixa.queue_free()
+	var c := ConfigFile.new()
+	c.load(_ARQ_PROGRESSO)
+	c.set_value("jogo", "nome", nome)
+	c.save(_ARQ_PROGRESSO)
+	return nome
 
 
 const _ARQ_PROGRESSO := "user://progresso.cfg"
@@ -1497,6 +1651,7 @@ func prologo() -> void:
 	await fala("RAFA (audio)", "Mano, meus pais viajaram. Vem dormir aqui hoje? A gente pede pizza.")
 	await fala("RAFA (audio)", "Rua Itapetininga, 73. Casa do portão preto.")
 	await hud.cartao("PRÓLOGO", "VEM DORMIR AQUI  —  20:04", 2.0)
+	_celular_prologo()
 
 	# 2. chegada na rua, com garoa
 	jog.position = Vector3(1.7, 0.1, 13.2)
@@ -1507,6 +1662,7 @@ func prologo() -> void:
 	await hud.fade(0.0, 2.5)
 	hud.controles_visiveis = true
 	jog.controle = true
+	celular.msg("Mãe", "Chegou?", ["Cheguei, mãe. Casa de vó kkk", "Tô no portão"], ["Juízo. E me manda mensagem antes de dormir.", "Juízo. Te amo."])
 	await esperar_usar("portao", "Chame o Rafa no portão", "CHAMAR")
 	jog.controle = false
 	await fala("VOCÊ", "RAFA!")
@@ -1569,6 +1725,7 @@ func prologo() -> void:
 	await espera(1.2)
 	await fala("ATENDENTE", "...")
 	await fala("ATENDENTE", "Setenta e três. Tudo bem. Uns quarenta minutos.")
+	celular.msg("Bella Napoli", "Pedido #73 confirmado. Calabresa grande. Entregador: Edson. Previsão 40 min.")
 	await fone_ouvido(false)
 	som("fone", -4)
 	jog.controle = true
@@ -1945,6 +2102,8 @@ func ato1() -> void:
 	casa.luz_varanda.light_energy = 0.7
 	casa.porta_quarto.rotation_degrees.y = 160.0     # porta do quarto do Rafa entreaberta
 	await hud.cartao("20:51", "", 2.0)
+	celular.hora = "20:51"
+	celular.msg("Mãe", "Filho? Não chegou sua mensagem aqui. Tá tudo bem?", ["Tá sim. Aqui dentro não pega", "Tudo certo, mãe"], ["Ah bom. Vai dormir cedo.", "Tá bom. Te amo."])
 	jog.position = Vector3(2.9, 0, 3.3)
 	jog.definir_direcao(130, -14)
 	rafa.visible = true
@@ -2282,6 +2441,12 @@ func ato2() -> void:
 	_estado_pos_ato1()
 	casa.porta_quarto.rotation_degrees.y = 245.0    # escancarada, encostada na parede
 	await hud.cartao("22:14", "", 2.0)
+	celular.hora = "22:14"
+	celular.msg("Bella Napoli", "Boa noite. O Edson, que levou o pedido #73 aí, não voltou pra pizzaria. Ele chegou aí?",
+		["Chegou. A gente pagou e ele foi.", "Ele ficou parado no portão. De costas."],
+		["Estranho. Ele não atende o celular. Se vir ele, avisa a gente, por favor.", "Como assim de costas? Ele não atende o celular. Se vir ele, avisa, por favor."])
+	pistas.pegadas()
+	pistas.capacete()
 	jog.position = Vector3(2.4, 0, -1.3)
 	rafa.visible = true
 	rafa.position = Vector3(1.3, 0, -1.9)
@@ -2717,6 +2882,8 @@ func vizinha() -> void:
 	volume(musica, -60.0, 0.5)
 	volume(tensao, -60.0, 0.5)
 	await hud.cartao("A VIZINHA", "MADRUGADA  —  00:52", 2.0)
+	celular.hora = "00:52"
+	celular.msg("Mãe", "Acordei com um aperto no peito. Me responde quando ver.")
 	print("VIZINHA")
 	rafa.visible = false
 	jog.position = Vector3(4.25, 0, -3.0)
@@ -2740,6 +2907,7 @@ func vizinha() -> void:
 	resp.stop()
 	resp.queue_free()
 	await fala("", "A lanterna voltou. Fraca. O Rafa não está mais ali.")
+	_rafa_mensagens(1)
 	# a porta da frente bate e a voz dele chama la de fora
 	som3d("batida_porta", Vector3(1.45, 1.0, 4.5), 4)
 	jog.tremer(0.2)
@@ -2957,6 +3125,7 @@ func ato3() -> void:
 	volume(musica, -60.0, 0.5)
 	volume(tensao, -60.0, 0.5)
 	await hud.cartao("01:37", "", 2.0)
+	celular.hora = "01:37"
 	rafa.visible = false
 	if _veio_da_vizinha:
 		jog.position = Vector3(1.6, 0, 3.0)
@@ -3002,6 +3171,7 @@ func _ato3_acordar() -> void:
 	await fala("", "A lanterna voltou. Fraca.")
 	casa.fitas45.visible = true
 	await fala("", "O Rafa não está mais ali. No lugar onde ele caiu, tem duas fitas.")
+	_rafa_mensagens(2)
 	hud.controles_visiveis = true
 	jog.controle = true
 
@@ -3717,6 +3887,8 @@ func final_amanhecer(arquivo: bool) -> void:
 	await fala("VOCÊ", "Acabou. Já é de dia. Acabou.")
 	await hud.fade(1.0, 2.5)
 	await hud.cartao("05:47", "DOMINGO", 2.0)
+	celular.hora = "05:47"
+	await _virada_celular()
 	if arquivo:
 		await _final_arquivo()
 		return
@@ -3725,6 +3897,8 @@ func final_amanhecer(arquivo: bool) -> void:
 	await fala("DONA ZULEICA", "Guardei isso por cinquenta anos. Era da família que morava aí.")
 	await hud.mostrar_imagem(load("res://texturas/foto1973.png"), "Abril de 1973. A família na frente da casa. E na janela da sala...")
 	await fala("DONA ZULEICA", "Ele sempre volta. Mas hoje vocês ganharam.")
+	celular.msg("Rafa", "amanhã meus pais viajam de novo. vem?", [], [], true)
+	await espera(3.0)
 	await _creditos("FINAL: AMANHECER", "Você trouxe o Rafa de volta.")
 
 

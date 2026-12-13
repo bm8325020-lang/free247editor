@@ -60,12 +60,17 @@ var _t := 0.0
 # minigame de penalti
 var _jogo: Control
 var _jogo_toque := false
+## PC (sem tela de toque): mouse captura e gira a camera, WASD anda, E usa, F lanterna, B olha pra tras, ESC pausa.
+var modo_pc := false
 var _j := {}
 var _glitch: TextureRect
 
 
 func _ready() -> void:
 	layer = 10
+	modo_pc = OS.has_feature("pc") and not DisplayServer.is_touchscreen_available() and not OS.has_feature("web")
+	if modo_pc:
+		Input.emulate_touch_from_mouse = false
 	var cfg := ConfigFile.new()
 	if cfg.load(_ARQ_CONFIG) == OK:
 		sens_mult = float(cfg.get_value("op", "sens", 1.0))
@@ -659,6 +664,8 @@ func cadeado(n: int, auto: String = "") -> String:
 
 func _input(e: InputEvent) -> void:
 	var tam := get_viewport().get_visible_rect().size
+	if modo_pc and _input_pc(e):
+		return
 	if e is InputEventKey and (e as InputEventKey).keycode == KEY_SPACE and not e.echo:
 		segurando = e.pressed
 	if e is InputEventScreenTouch:
@@ -722,8 +729,37 @@ func _input(e: InputEvent) -> void:
 			jogador.olhar(delta.x * SENS_OLHAR * sens_mult, delta.y * SENS_OLHAR * sens_mult)
 
 
+## Mouse no PC. Devolve true quando o evento ja foi tratado.
+func _input_pc(e: InputEvent) -> bool:
+	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if e is InputEventMouseMotion and preso:
+		if jogador != null and controles_visiveis:
+			var r := (e as InputEventMouseMotion).relative
+			jogador.olhar(r.x * SENS_OLHAR * 0.5 * sens_mult, r.y * SENS_OLHAR * 0.5 * sens_mult)
+		return true
+	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+		var b := e as InputEventMouseButton
+		if b.button_index != MOUSE_BUTTON_LEFT and b.button_index != MOUSE_BUTTON_RIGHT:
+			return false
+		toque_tela.emit()
+		if preso:
+			if b.button_index == MOUSE_BUTTON_RIGHT:
+				lanterna_tocada.emit()
+			elif jogador != null and jogador.foco != null and controles_visiveis:
+				jogador.usar()
+			return true
+		if controles_visiveis and jogador != null and get_viewport().gui_get_hovered_control() == null:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			return true
+	if e is InputEventKey and e.pressed and (e as InputEventKey).keycode == KEY_ESCAPE and preso:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	return false
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	if modo_pc and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (not controles_visiveis or get_tree().paused):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_filtro_mat.set_shader_parameter("tempo", fmod(_t, 100.0))
 	_tela.queue_redraw()
 
@@ -787,7 +823,9 @@ func _desenhar() -> void:
 	else:
 		_tela.draw_rect(Rect2(c - Vector2(1, 1), Vector2(2, 2)), Color(1, 1, 1, 0.55))
 	# joystick
-	if _joy_id != -1:
+	if modo_pc:
+		pass
+	elif _joy_id != -1:
 		_tela.draw_arc(_joy_origem, 32, 0, TAU, 24, Color(1, 1, 1, 0.35), 1.0)
 		_tela.draw_circle(_joy_pos, 11, Color(1, 1, 1, 0.3))
 	else:

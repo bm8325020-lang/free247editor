@@ -12,13 +12,13 @@ const Eventos := preload("res://scripts/terror/eventos_terror.gd")
 
 ## Tudo que da para ajustar sem mexer na logica.
 const CFG := {
-	"calma": Vector2(35.0, 75.0),        # duracao da fase (s, sorteada)
-	"crescendo": Vector2(25.0, 45.0),
+	"calma": Vector2(55.0, 100.0),        # duracao da fase (s, sorteada)
+	"crescendo": Vector2(30.0, 55.0),
 	"alivio": Vector2(40.0, 80.0),
-	"intervalo_crescendo": Vector2(9.0, 16.0),   # entre eventos do crescendo
+	"intervalo_crescendo": Vector2(14.0, 24.0),   # entre eventos do crescendo
 	"silencio_pico": Vector2(2.0, 5.5),  # silencio antes do forte
-	"chance_falso": 0.22,                # pico que vira alarme falso
-	"chance_calma": 0.3,                 # chance de 1 evento sutil na calma
+	"chance_falso": 0.38,                # pico que vira alarme falso
+	"chance_calma": 0.2,                 # chance de 1 evento sutil na calma
 	"escuro_acelera": 0.7,               # no escuro a calma dura menos
 	"acompanhado_freia": 1.35,           # com luz e o Rafa perto, dura mais
 	"pausa_objetivo": 15.0,              # depois de cumprir um objetivo
