@@ -16,14 +16,26 @@ _CAPS = ['butt', 'round', 'square']
 _JOINS = ['miter', 'round', 'bevel']
 
 
+SCALE = 1.0      # resolução de saída / resolução do motor (1.0 = 1080p, 2/3 = 720p)
+_CSSC = {}
+
 def _css(r, g, b, a=1.0):
+    k = (r, g, b, a)
+    v = _CSSC.get(k)
+    if v is None:
+        if len(_CSSC) > 50000:
+            _CSSC.clear()
+        v = _CSSC[k] = _css0(r, g, b, a)
+    return v
+
+def _css0(r, g, b, a):
     return f'rgba({int(max(0, min(1, r)) * 255 + .5)},{int(max(0, min(1, g)) * 255 + .5)},{int(max(0, min(1, b)) * 255 + .5)},{max(0.0, min(1.0, a)):.4f})'
 
 
 class ImageSurface:
     def __init__(self, fmt, w, h, canvas=None):
         self.fmt, self.w, self.h = fmt, w, h
-        self.cv = canvas if canvas is not None else js.OffscreenCanvas.new(w, h)
+        self.cv = canvas if canvas is not None else js.OffscreenCanvas.new(max(1, round(w * SCALE)), max(1, round(h * SCALE)))
 
     def flush(self):
         pass
@@ -36,6 +48,7 @@ class ImageSurface:
 
 
 class _Pattern:
+    is_surf = False
     def set_filter(self, f):
         pass
 
@@ -57,6 +70,7 @@ class RadialGradient(LinearGradient):
 
 
 class SurfacePattern(_Pattern):
+    is_surf = True
     def __init__(self, surf, x=0, y=0):
         self.surf, self.x, self.y = surf, x, y
 
@@ -67,6 +81,9 @@ class _Ext:
 
     def __iter__(self):
         return iter((self.x_bearing, self.y_bearing, self.width, self.height, self.x_advance, self.y_advance))
+
+
+_GPOOL = {}
 
 
 class Context:
@@ -80,6 +97,8 @@ class Context:
         self._texts = []         # text_path pendentes: (s, x, y)
         self._groups = []
         self.x.lineWidth = 2.0
+        if SCALE != 1.0:
+            self.x.setTransform(SCALE, 0, 0, SCALE, 0, 0)
 
     # --- estado ---
     def save(self):
@@ -121,7 +140,7 @@ class Context:
 
     def set_source(self, p):
         self._st['src'] = p
-        if isinstance(p, SurfacePattern):
+        if p.is_surf:
             return
         a = p.args
         g = self.x.createLinearGradient(*a[1:]) if a[0] == 'L' else self.x.createRadialGradient(*a[1:])
@@ -192,12 +211,12 @@ class Context:
         p = self._st['src']
         if fill_path:
             self.x.save(); self.x.clip()
-        self.x.drawImage(p.surf.cv, p.x, p.y)
+        self.x.drawImage(p.surf.cv, p.x, p.y, p.surf.w, p.surf.h)
         if fill_path:
             self.x.restore()
 
     def _do_fill(self):
-        if isinstance(self._st['src'], SurfacePattern):
+        if (self._st['src'] is not None and self._st['src'].is_surf):
             self._surface_fill(True)
         else:
             self.x.fill()
@@ -225,7 +244,7 @@ class Context:
         self.x.clip(); self._end()
 
     def paint(self):
-        if isinstance(self._st['src'], SurfacePattern):
+        if (self._st['src'] is not None and self._st['src'].is_surf):
             self._surface_fill(False)
         else:
             self.x.fillRect(-20000, -20000, 40000, 40000)
@@ -236,17 +255,24 @@ class Context:
 
     def push_group(self):
         m = self.x.getTransform()
-        cv = js.OffscreenCanvas.new(self.surf.w, self.surf.h)
-        nx = cv.getContext('2d'); nx.setTransform(m)
+        pool = _GPOOL.setdefault((self.surf.cv.width, self.surf.cv.height), [])
+        if pool:
+            cv, nx = pool.pop()
+            nx.setTransform(1, 0, 0, 1, 0, 0); nx.globalAlpha = 1; nx.globalCompositeOperation = 'source-over'
+            nx.clearRect(0, 0, cv.width, cv.height)
+        else:
+            cv = js.OffscreenCanvas.new(self.surf.cv.width, self.surf.cv.height); nx = cv.getContext('2d')
+        nx.setTransform(m)
         for k in ('lineWidth', 'lineJoin', 'lineCap', 'fillStyle', 'strokeStyle', 'font', 'textBaseline'):
             setattr(nx, k, getattr(self.x, k))
-        self._groups.append((self.x, cv))
+        self._groups.append((self.x, cv, nx))
         self.x = nx; self.x.beginPath()
 
     def pop_group_to_source(self):
-        old, cv = self._groups.pop()
+        old, cv, nx = self._groups.pop()
         self.x = old; self._end()
         surf = ImageSurface(FORMAT_ARGB32, self.surf.w, self.surf.h, cv)
+        surf._pool = (cv, nx)
         # o grupo foi desenhado em coordenadas de dispositivo: compensa a matriz atual
         self.x.save(); self.x.setTransform(1, 0, 0, 1, 0, 0)
         self._st['src'] = SurfacePattern(surf, 0, 0)
@@ -289,6 +315,7 @@ def _pwa(self, a):
         ga = self.x.globalAlpha; self.x.globalAlpha = ga * a
         self.x.drawImage(p.surf.cv, 0, 0)
         self.x.globalAlpha = ga
+        _GPOOL.setdefault((p.surf.cv.width, p.surf.cv.height), []).append(p.surf._pool)
         self.x.restore(); self._group_pending = False; self._st['src'] = None
         return
     _orig_pwa(self, a)

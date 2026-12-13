@@ -95,6 +95,24 @@ def falas(slug):
     return json.dumps([s['t'] for s in load(slug)['script']], ensure_ascii=False)
 
 
+def _vo_idx(slug):
+    p = os.path.join(pdir(slug), 'build', 'vo_textos.json')
+    return p, (json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
+
+
+def vo_ok(slug, i, texto, voz):
+    """a fala i já foi gravada com este texto e esta voz?"""
+    p, d = _vo_idx(slug)
+    w = os.path.join(pdir(slug), 'build', f'vo_{i:03d}.wav')
+    return d.get(str(i)) == [texto, voz] and os.path.exists(w)
+
+
+def vo_mark(slug, i, texto, voz):
+    p, d = _vo_idx(slug)
+    d[str(i)] = [texto, voz]
+    json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+
+
 def vo_done(slug):
     b = os.path.join(pdir(slug), 'build'); meta = []
     for i in range(len(load(slug)['script'])):
@@ -113,8 +131,10 @@ def mix(slug):
 # ---------- desenho ----------
 _R = {}
 
-def begin(slug):
-    """prepara a linha do tempo e a superfície; devolve [quadros, largura, altura, fps, duração]"""
+def begin(slug, escala=1.0):
+    """prepara a linha do tempo e a superfície; devolve [quadros, largura, altura, fps, duração]
+    escala: 1.0 = 1080p, 2/3 = 720p (modo rápido)"""
+    cairo.SCALE = float(escala)
     project = pdir(slug)
     shots, total = render.timeline(project)
     world = worlds.get(shots[0]['meta'].get('world', 'farol'))
@@ -124,7 +144,7 @@ def begin(slug):
     else:
         V = None; surf = cairo.ImageSurface(cairo.FORMAT_RGB24, engine.W, engine.H)
     _R.update(shots=shots, total=total, world=world, V=V, surf=surf, ctx=None if V else cairo.Context(surf))
-    return [int(total * render.FPS), surf.w, surf.h, render.FPS, total]
+    return [int(total * render.FPS), surf.cv.width, surf.cv.height, render.FPS, total]
 
 
 def canvas():

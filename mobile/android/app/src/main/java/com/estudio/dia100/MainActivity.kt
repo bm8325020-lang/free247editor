@@ -123,7 +123,7 @@ class MainActivity : Activity() {
         vits.lengthScale = 1.06f
         val model = OfflineTtsModelConfig()
         model.vits = vits
-        model.numThreads = 2
+        model.numThreads = 4
         val cfg = OfflineTtsConfig()
         cfg.model = model
         return OfflineTts(null, cfg).also { tts = it }

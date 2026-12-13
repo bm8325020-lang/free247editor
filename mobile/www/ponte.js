@@ -92,16 +92,20 @@
     const falas = d.script.map(s => s.t), vz = d.voz && d.voz.startsWith('piper') ? d.voz : VOZES.padrao;
     for (let i = 0; i < falas.length; i++) {
       j.step = `gerando a narração (${i + 1} de ${falas.length})`; j.progress = 0.1 * i / falas.length;
+      const vv = (window.AndroidApp ? 'nativa-' : 'web-') + vz;
+      if (await M('vozOk', { slug, i, texto: falas[i], voz: vv })) continue;   // fala igual: reaproveita
       const wav = await V(falas[i], vz);
       await M('gravarVoz', { slug, i, wav });
+      await M('vozMarca', { slug, i, texto: falas[i], voz: vv });
     }
     await M('vozPronta', { slug });
     const hoje = new Date().toISOString().slice(0, 10), ja = await videos(slug);
     let n = 1; while (ja.includes(`${slug}-${hoje}-v${n}.mp4`)) n++;
     const nome = `${slug}-${hoje}-v${n}.mp4`;
     navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => { });
-    const r = await M('video', { slug, nome }, p => { j.step = p.step; j.progress = p.progress; });
-    j.step = `pronto em ${Math.round(r.segundos / 60)} min (${r.codec})`;
+    const escala = d.qualidade === '1080p' ? 1 : 2 / 3;
+    const r = await M('video', { slug, nome, escala }, p => { j.step = p.step; j.progress = p.progress; });
+    j.step = `pronto em ${Math.max(1, Math.round(r.segundos / 60))} min · ${r.resolucao} · ${r.nucleos} núcleos`;
     return { video: await videoURL(nome), nome };
   }
 
@@ -164,6 +168,17 @@
       document.getElementById('chaveIA').value = '••••••••';
     };
     document.querySelectorAll('#home p.muted').forEach(p => { if (p.textContent.includes('ant auth login')) p.textContent = 'A IA usa a API do Claude (paga, centavos por roteiro). Coloque sua chave em Configurações, no fim da página.'; });
+    // qualidade do vídeo (só no celular): 720p é ~2x mais rápido
+    const fv = document.getElementById('fVoz');
+    if (fv) {
+      const box = document.createElement('div');
+      box.innerHTML = `<label>Qualidade do vídeo</label><select id="fQual"><option value="720p">Rápido (720p)</option><option value="1080p">Máxima (1080p, mais lento)</option></select>`;
+      fv.parentElement.after(box);
+      const sel = box.querySelector('select');
+      sel.onchange = () => { data.qualidade = sel.value; };
+      const o = window.openP;
+      window.openP = async (slug) => { await o(slug); sel.value = data.qualidade || '720p'; data.qualidade = sel.value; };
+    }
     // botão "Salvar na galeria" embaixo de cada vídeo (só no app Android)
     new MutationObserver(() => {
       document.querySelectorAll('video').forEach(v => {
