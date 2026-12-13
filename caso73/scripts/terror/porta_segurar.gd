@@ -57,8 +57,10 @@ func _evento(zj: String) -> void:
 	tw.tween_property(porta, "rotation_degrees:y", base, 0.25)
 	m.som3d("porta_fecha", centro, -2)
 	var fora := Vector3(4.35, 0.0, cz)
-	var tc := m.create_tween()
-	tc.tween_property(m.coisa_caca, "position", fora, 1.0)
+	if not (m.dupla.ativa and m.dupla.convidado):
+		# (no convidado a Coisa e a do dono da sala: nao mexe nela)
+		var tc := m.create_tween()
+		tc.tween_property(m.coisa_caca, "position", fora, 1.0)
 	m.jog.virar_para(centro, 0.5)
 	m.hud.objetivo("")
 	await m.espera(1.2)

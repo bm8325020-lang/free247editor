@@ -2646,7 +2646,9 @@ func _aceso(zona: String) -> bool:
 	return luz_acesa.get(zona, false)
 
 
-func acender(c: String) -> void:
+func acender(c: String, remoto := false) -> void:
+	if not remoto:
+		dupla.avisar_luz(c, true)
 	luz_acesa[c] = true
 	_versao_luzes += 1
 	casa.interruptores[c].rotation_degrees.x = 20
@@ -2661,7 +2663,9 @@ func acender(c: String) -> void:
 		_coisa_foge()
 
 
-func apagar(c: String) -> void:
+func apagar(c: String, remoto := false) -> void:
+	if not remoto:
+		dupla.avisar_luz(c, false)
 	luz_acesa[c] = false
 	_versao_luzes += 1
 	casa.interruptores[c].rotation_degrees.x = -20
@@ -3113,12 +3117,29 @@ func _teste_dupla_corpo() -> void:
 		print("HOST PEGA ", id)
 		noite._pegar_item(id)
 		noite.fusiveis_postos = 0
+		acender("sala")
+		casa.porta_quarto.rotation_degrees.y += 50.0
+		escondido = true
+		noite.fusiveis_comigo = 1
+		var itens_antes: int = noite.itens.size()
+		noite.punir()
+		print("HOST PUNIU itens ", itens_antes, "->", noite.itens.size())
+		noite.boneca.global_position = Vector3(1.0, 0.0, 1.0)
+		for pid in noite.itens:
+			if str(noite.itens[pid]["tipo"]).begins_with("pagina"):
+				dupla.avisar_pegou(pid)
+				break
+		await terror_executar("copo_cai")
 		await espera(3.0)
+		escondido = false
+		await espera(1.0)
 		print("HOST COISA ", coisa_caca.position.snapped(Vector3(0.1, 0.1, 0.1)), " vis=", coisa_caca.visible, " estado=", noite.estado)
 	else:
 		await espera(3.0)
 		var p: Vector3 = dupla.remoto_pos
 		print("GUEST PARCEIRO_EM ", p.snapped(Vector3(0.1, 0.1, 0.1)), " itens=", noite.itens.size())
+		print("GUEST SINCRONIA luz_sala=", luz_acesa["sala"], " porta_quarto_delta=", snappedf(casa.porta_quarto.rotation_degrees.y - casa.porta_quarto.get_meta("base", 0.0), 1.0), " remoto_esc_visto=", dupla.remoto_esc)
+		print("GUEST BONECA ", noite.boneca.global_position.snapped(Vector3(0.1, 0.1, 0.1)), " copo_caiu=", perturb.copo_caiu if "copo_caiu" in perturb else "?")
 		print("GUEST COISA ", coisa_caca.position.snapped(Vector3(0.1, 0.1, 0.1)), " vis=", coisa_caca.visible, " estado=", noite.estado)
 		var dsm := OS.get_environment("CASO73_SHOT")
 		if dsm != "":
@@ -3337,13 +3358,20 @@ func _cacar(dt: float) -> void:
 			_pegar()
 
 
+## Alguem (voce ou o parceiro) esta olhando para esse ponto? (casa muda so mexe no que ninguem ve)
+func vendo_alguem(p: Vector3, fov: float) -> bool:
+	if jog.vendo(p, fov, false):
+		return true
+	return dupla != null and dupla.ativa and dupla.remoto_ve(p, fov)
+
+
 ## Quem a Coisa persegue: o jogador mais perto dela (em dupla, o parceiro tambem conta).
 func alvo_info(desde: Vector3) -> Dictionary:
 	var d := {"pos": jog.global_position, "lant": noite.lanterna_on, "corre": jog.correndo, "remoto": false, "esc": escondido}
 	if dupla != null and dupla.ativa and not dupla.convidado and dupla.remoto_ok():
 		var rp: Vector3 = dupla.remoto_pos
 		if desde.distance_to(rp) < desde.distance_to(jog.global_position):
-			d = {"pos": rp, "lant": dupla.remoto_lant, "corre": dupla.remoto_corre, "remoto": true, "esc": false}
+			d = {"pos": rp, "lant": dupla.remoto_lant, "corre": dupla.remoto_corre, "remoto": true, "esc": dupla.remoto_esc}
 	return d
 
 
@@ -3365,6 +3393,8 @@ var _virando := false
 
 
 func _pegar() -> void:
+	if _pego:
+		return
 	analise.marcar("pego")
 	_pego = true
 	caca_ativa = false
@@ -4019,6 +4049,8 @@ func modo_livre() -> bool:
 ## Condicoes de cena que so o main conhece.
 func terror_pode(id: String) -> bool:
 	if perturb.trata(id):
+		if dupla.ativa and dupla.convidado:
+			return false      # objetos fisicos: so o dono da sala sorteia (e avisa o convidado)
 		return perturb.pode(id)
 	if presenca.trata(id):
 		return presenca.pode(id)
@@ -4045,6 +4077,7 @@ func terror_pode(id: String) -> bool:
 func terror_executar(id: String) -> void:
 	analise.marcar("evento", id)
 	if perturb.trata(id):
+		dupla.avisar_evento(id)       # em dupla, o objeto mexe nos dois celulares
 		await perturb.executar(id)
 	elif presenca.trata(id):
 		await presenca.executar(id)

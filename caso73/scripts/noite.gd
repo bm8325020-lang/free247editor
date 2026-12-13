@@ -175,9 +175,9 @@ func _por(tipo: String, ponto: String) -> void:
 	_por_em(tipo, PONTOS[ponto], ponto)
 
 
-func _por_em(tipo: String, pos: Vector3, ponto: String = "") -> void:
+func _por_em(tipo: String, pos: Vector3, ponto: String = "", id_forcado: String = "") -> String:
 	_seq += 1
-	var id := "n_%d" % _seq
+	var id := "n_%d" % _seq if id_forcado == "" else id_forcado
 	var no := Node3D.new()
 	no.position = pos
 	no.rotation_degrees.y = randf_range(0, 360)
@@ -198,6 +198,7 @@ func _por_em(tipo: String, pos: Vector3, ponto: String = "") -> void:
 	sb.set_meta("ativo", true)
 	sb.set_meta("auto_pos", pos)
 	itens[id] = {"tipo": tipo, "ponto": ponto, "no": no, "pos": pos}
+	return id
 
 
 func _mesh_fusivel(no: Node3D) -> void:
@@ -323,14 +324,25 @@ func trata(acao: String) -> bool:
 
 
 ## O parceiro pegou o item: some daqui tambem, sem efeito no meu inventario.
-func item_remoto(id: String) -> void:
+func item_remoto(id: String) -> String:
 	if not itens.has(id):
-		return
+		return ""
 	var it: Dictionary = itens[id]
+	var tipo_r: String = it["tipo"]
 	itens.erase(id)
 	(it["no"] as Node3D).queue_free()
 	casa.interagiveis[id].set_meta("ativo", false)
 	casa.interagiveis.erase(id)
+	_atualizar_objetivo()
+	return tipo_r
+
+
+## Item novo vindo do parceiro (o fusivel que ele perdeu ao ser pego).
+func item_novo(tipo: String, ponto: String, id: String) -> void:
+	if itens.has(id) or not PONTOS.has(ponto):
+		return
+	_livres.erase(ponto)
+	_por_em(tipo, PONTOS[ponto], ponto, id)
 	_atualizar_objetivo()
 
 
@@ -587,7 +599,10 @@ func punir() -> String:
 	_alvo = PATRULHA.pick_random()
 	if fusiveis_comigo > 0 and not _livres.is_empty():
 		fusiveis_comigo -= 1
-		_por("fusivel", _livres.pick_random())
+		var pt: String = _livres.pick_random()
+		_livres.erase(pt)
+		var nid := _por_em("fusivel", PONTOS[pt], pt, "x%d" % randi())
+		m.dupla.avisar_item("fusivel", pt, nid)
 		_atualizar_objetivo()
 		return "Ela me pegou. Arrancou um fusível da minha mão e sumiu com ele pela casa."
 	return "Ela me pegou. Mas me soltou. Ela está brincando comigo."
@@ -634,8 +649,8 @@ func _casa_muda() -> void:
 		# a boneca vai para um ponto livre que voce nao esta vendo, virada para voce
 		var opcoes: Array = _livres.filter(func(k: String) -> bool:
 			var p: Vector3 = PONTOS[k]
-			return not m.jog.vendo(p + Vector3(0, 0.3, 0), 50.0, false) and p.distance_to(m.jog.global_position) < 9.0 \
-				and not m.jog.vendo(boneca.global_position, 50.0, false))
+			return not m.vendo_alguem(p + Vector3(0, 0.3, 0), 50.0) and p.distance_to(m.jog.global_position) < 9.0 \
+				and not m.vendo_alguem(boneca.global_position, 50.0))
 		if not opcoes.is_empty():
 			var p: Vector3 = PONTOS[opcoes.pick_random()]
 			boneca.global_position = p
@@ -645,7 +660,7 @@ func _casa_muda() -> void:
 			return
 	# a cadeira de rodas anda um pouco na direcao de voce; o carrinho muda de lugar
 	var cr: Node3D = casa.get_meta("cadeira_rodas") if casa.has_meta("cadeira_rodas") else null
-	if cr != null and randf() < 0.35 and not m.jog.vendo(cr.global_position + Vector3(0, 0.5, 0), 55.0, false):
+	if cr != null and randf() < 0.35 and not m.vendo_alguem(cr.global_position + Vector3(0, 0.5, 0), 55.0):
 		var para: Vector3 = m.jog.global_position - cr.global_position
 		para.y = 0
 		if para.length() > 1.5 and para.length() < 10.0 and m.jog.global_position.y < 1.0:
@@ -654,10 +669,10 @@ func _casa_muda() -> void:
 			m.som3d("cadeira", cr.global_position + Vector3(0, 0.5, 0), -6)
 			print("NOITE cadeira de rodas andou")
 			return
-	if carrinho != null and randf() < 0.3 and not m.jog.vendo(carrinho.global_position + Vector3(0, 0.5, 0), 55.0, false):
+	if carrinho != null and randf() < 0.3 and not m.vendo_alguem(carrinho.global_position + Vector3(0, 0.5, 0), 55.0):
 		var ops: Array = _livres.filter(func(k: String) -> bool:
 			var p: Vector3 = PONTOS[k]
-			return p.y < 0.5 and not m.jog.vendo(p + Vector3(0, 0.5, 0), 55.0, false) and ponto_livre(p + Vector3(0, 0.2, 0)))
+			return p.y < 0.5 and not m.vendo_alguem(p + Vector3(0, 0.5, 0), 55.0) and ponto_livre(p + Vector3(0, 0.2, 0)))
 		if not ops.is_empty():
 			carrinho.global_position = PONTOS[ops.pick_random()]
 			carrinho.rotation.y = randf() * TAU
@@ -665,7 +680,7 @@ func _casa_muda() -> void:
 			return
 	for porta in portas:
 		var pn: Node3D = porta
-		if pn == null or m.jog.vendo(pn.global_position + Vector3(0.4, 1.0, 0), 55.0, false):
+		if pn == null or m.vendo_alguem(pn.global_position + Vector3(0.4, 1.0, 0), 55.0):
 			continue
 		var base: float = pn.get_meta("base", 0.0)
 		var aberta := absf(pn.rotation_degrees.y - base) > 10.0
@@ -693,7 +708,9 @@ func _voz_falsa() -> void:
 	var lugar: String = {"sala": "na sala", "cozinha": "na cozinha", "corredor": "no corredor", "quarto": "no quarto",
 		"banheiro": "no banheiro", "quintal": "no quintal", "salao": "no salão", "hospedes": "no quarto de hóspedes",
 		"biblioteca": "na biblioteca"}.get(m._zona(p), "aqui embaixo")
-	await m.fala("RAFA (longe)", ["Mano...? Tô aqui, %s. Vem." % lugar, "Me ajuda... Tô %s. Tá escuro." % lugar][vozes_feitas % 2])
+	var linha: String = ["Mano...? Tô aqui, %s. Vem." % lugar, "Me ajuda... Tô %s. Tá escuro." % lugar][vozes_feitas % 2]
+	m.dupla.avisar_voz(p, linha)
+	await m.fala("RAFA (longe)", linha)
 	if vozes_feitas == 1:
 		await m.fala("VOCÊ", "...O Rafa?")
 

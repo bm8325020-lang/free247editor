@@ -26,6 +26,18 @@ var _status: Label
 var _inicio_ok := false
 var _falhou := ""
 var _pego_t := 0.0
+var remoto_esc := false
+var _portas: Array[Node3D] = []
+var _p_env: Array[float] = []
+var _p_rec: Array[float] = []
+var _p_alvo := {}
+var _objs: Array[Node3D] = []
+var _t_obj := 0.0
+var _passo_t := 0.0
+var _ult_remoto := Vector3.ZERO
+var _fila_pag: Array[int] = []
+var _passos: Array[AudioStream] = []
+var _som_passo: AudioStreamPlayer3D
 
 
 func _init(main: Node) -> void:
@@ -36,8 +48,19 @@ func _ready() -> void:
 	rede = load("res://scripts/rede.gd").new()
 	add_child(rede)
 	rede.recebido.connect(_recebido)
-	rede.parceiro_saiu.connect(func() -> void: _aviso("O parceiro saiu da sala."))
-	rede.caiu.connect(func() -> void: _aviso("Conexão perdida."))
+	rede.parceiro_saiu.connect(_perdeu_parceiro.bind("O parceiro saiu da sala."))
+	rede.caiu.connect(_perdeu_parceiro.bind("Conexão perdida."))
+
+
+## O parceiro sumiu: o jogo continua sozinho. Se era o convidado, a Coisa passa a rodar aqui.
+func _perdeu_parceiro(texto: String) -> void:
+	if not ativa:
+		return
+	_visto_remoto = false
+	if remoto != null:
+		remoto.visible = false
+	convidado = false
+	_aviso(texto + " Você segue sozinho.")
 
 
 func _aviso(t: String) -> void:
@@ -218,6 +241,17 @@ func comecar() -> void:
 	remoto.add_child(_nome)
 	m.add_child(remoto)
 	m.jog.barulho.connect(_meu_barulho)
+	for n in m.casa.get_children():
+		if n is Node3D and n.has_meta("base"):
+			_portas.append(n)
+			_p_env.append((n as Node3D).rotation_degrees.y)
+			_p_rec.append((n as Node3D).rotation_degrees.y)
+	_passos = m.jog.lista_passos()
+	_som_passo = AudioStreamPlayer3D.new()
+	_som_passo.bus = "Sfx"
+	_som_passo.max_distance = 14.0
+	_som_passo.unit_size = 1.6
+	m.add_child(_som_passo)
 
 
 func _meu_barulho(pos: Vector3) -> void:
@@ -234,12 +268,21 @@ func _process(dt: float) -> void:
 		remoto.position = remoto.position.lerp(remoto_pos, clampf(dt * 12.0, 0.0, 1.0))
 		remoto.rotation.y = lerp_angle(remoto.rotation.y, remoto_yaw, clampf(dt * 12.0, 0.0, 1.0))
 		_luz_r.visible = remoto_lant
+		remoto.visible = not remoto_esc
+		_passos_remotos(dt)
+	_portas_remotas(dt)
+	_fila_paginas(dt)
+	_t_obj -= dt
+	if _t_obj <= 0.0 and not convidado:
+		_t_obj = 0.5
+		_enviar_objetos()
 	_t_env -= dt
 	if _t_env <= 0.0:
 		_t_env = 0.1
 		var jp: Vector3 = m.jog.global_position
 		rede.enviar({"k": "p", "x": jp.x, "y": jp.y, "z": jp.z, "r": deg_to_rad(m.jog.yaw_graus()),
-			"l": m.noite.lanterna_on, "c": m.jog.correndo})
+			"l": m.noite.lanterna_on, "c": m.jog.correndo, "h": m.escondido})
+		_enviar_portas()
 		if not convidado and m.coisa_caca != null:
 			var c: Node3D = m.coisa_caca
 			rede.enviar({"k": "c", "x": c.position.x, "y": c.position.y, "z": c.position.z, "r": c.rotation.y,
@@ -248,7 +291,7 @@ func _process(dt: float) -> void:
 	_pego_t -= dt
 	if not convidado and _visto_remoto and m.coisa_caca != null and m.coisa_caca.visible and _pego_t <= 0.0:
 		var d := Vector2(m.coisa_caca.global_position.x - remoto_pos.x, m.coisa_caca.global_position.z - remoto_pos.z).length()
-		if d < 0.95 and absf(m.coisa_caca.global_position.y - remoto_pos.y) < 1.5:
+		if d < 0.95 and absf(m.coisa_caca.global_position.y - remoto_pos.y) < 1.5 and not remoto_esc:
 			_pego_t = 8.0
 			rede.enviar({"k": "pego"})
 
@@ -264,6 +307,7 @@ func _recebido(d: Dictionary) -> void:
 			remoto_yaw = float(d["r"])
 			remoto_lant = bool(d.get("l", true))
 			remoto_corre = bool(d.get("c", false))
+			remoto_esc = bool(d.get("h", false))
 			if not _visto_remoto:
 				_visto_remoto = true
 				if remoto != null:
@@ -279,7 +323,39 @@ func _recebido(d: Dictionary) -> void:
 			if not convidado:
 				m.noite.ouviu(Vector3(float(d["x"]), float(d["y"]), float(d["z"])))
 		"pegou":
-			m.noite.item_remoto(str(d["id"]))
+			var tp: String = m.noite.item_remoto(str(d["id"]))
+			if tp.begins_with("pagina"):
+				_fila_pag.append(int(tp.trim_prefix("pagina")))
+		"d":
+			var i := int(d["i"])
+			if i >= 0 and i < _portas.size():
+				var r := float(d["r"])
+				if absf(_portas[i].rotation_degrees.y - r) > 18.0 and not _p_alvo.has(i):
+					m.som3d("rangido", _portas[i].global_position + Vector3(0.4, 1.0, 0), -6)
+				_p_alvo[i] = r
+				_p_rec[i] = r
+				_p_env[i] = r
+		"luz":
+			if bool(d["on"]):
+				m.acender(str(d["c"]), true)
+			else:
+				m.apagar(str(d["c"]), true)
+		"o":
+			_lista_objs()
+			var arr: Array = d.get("a", [])
+			for k in mini(arr.size(), _objs.size()):
+				var a: Array = arr[k]
+				_objs[k].global_position = Vector3(float(a[0]), float(a[1]), float(a[2]))
+				_objs[k].rotation.y = float(a[3])
+		"voz":
+			var pv := Vector3(float(d["x"]), float(d["y"]), float(d["z"]))
+			m.som3d("sussurro", pv + Vector3(0, 1.5, 0), 2)
+			m.fala("RAFA (longe)", str(d["t"]))
+		"ev":
+			if convidado:
+				m.perturb.executar(str(d["id"]))
+		"item":
+			m.noite.item_novo(str(d["tipo"]), str(d["ponto"]), str(d["id"]))
 		"posto":
 			m.noite.fusiveis_postos += int(d["n"])
 			m.noite._atualizar_objetivo()
@@ -303,3 +379,105 @@ func avisar_posto(n: int) -> void:
 func avisar_cadeado() -> void:
 	if ativa:
 		rede.enviar({"k": "cadeado"})
+
+
+func avisar_luz(c: String, ligada: bool) -> void:
+	if ativa:
+		rede.enviar({"k": "luz", "c": c, "on": ligada})
+
+
+func avisar_voz(p: Vector3, texto: String) -> void:
+	if ativa:
+		rede.enviar({"k": "voz", "x": p.x, "y": p.y, "z": p.z, "t": texto})
+
+
+func avisar_evento(id: String) -> void:
+	if ativa and not convidado:
+		rede.enviar({"k": "ev", "id": id})
+
+
+func avisar_item(tipo: String, ponto: String, id: String) -> void:
+	if ativa:
+		rede.enviar({"k": "item", "tipo": tipo, "ponto": ponto, "id": id})
+
+
+## O parceiro esta olhando para esse ponto? (so o angulo; sem checar parede)
+func remoto_ve(p: Vector3, fov: float) -> bool:
+	if not _visto_remoto or remoto_esc:
+		return false
+	var olho := remoto_pos + Vector3(0, 1.6, 0)
+	var frente := Vector3(-sin(remoto_yaw), 0.0, -cos(remoto_yaw))
+	var dir := p - olho
+	if dir.length() > 25.0:
+		return false
+	dir.y = 0.0
+	return dir.length() < 0.01 or frente.angle_to(dir.normalized()) <= deg_to_rad(fov)
+
+
+# ---------------------------------------------------------------- portas e objetos
+
+## Detecta porta que EU mexi (diferente do ultimo valor enviado ou recebido) e avisa.
+func _enviar_portas() -> void:
+	for i in _portas.size():
+		if _p_alvo.has(i):
+			continue
+		var r := _portas[i].rotation_degrees.y
+		if absf(r - _p_env[i]) > 0.5 and absf(r - _p_rec[i]) > 0.5:
+			_p_env[i] = r
+			rede.enviar({"k": "d", "i": i, "r": r})
+
+
+## Porta mexida pelo parceiro: gira suave ate o valor recebido.
+func _portas_remotas(dt: float) -> void:
+	for i in _p_alvo.keys():
+		var n: Node3D = _portas[i]
+		var alvo: float = _p_alvo[i]
+		var r := n.rotation_degrees.y
+		r = move_toward(r, alvo, maxf(60.0, absf(alvo - r) * 8.0) * dt)
+		n.rotation_degrees.y = r
+		if absf(r - alvo) < 0.2:
+			n.rotation_degrees.y = alvo
+			_p_alvo.erase(i)
+
+
+func _lista_objs() -> void:
+	if _objs.is_empty():
+		var cr: Node3D = m.casa.get_meta("cadeira_rodas") if m.casa.has_meta("cadeira_rodas") else null
+		for o in [m.noite.boneca, cr, m.noite.carrinho]:
+			if o != null:
+				_objs.append(o)
+
+
+func _enviar_objetos() -> void:
+	_lista_objs()
+	var a: Array = []
+	for o in _objs:
+		var p: Vector3 = o.global_position
+		a.append([p.x, p.y, p.z, o.rotation.y])
+	rede.enviar({"k": "o", "a": a})
+
+
+## Passos do parceiro (alto se estiver correndo).
+func _passos_remotos(dt: float) -> void:
+	var v := Vector2(remoto_pos.x - _ult_remoto.x, remoto_pos.z - _ult_remoto.z).length() / maxf(dt, 0.001)
+	_ult_remoto = remoto_pos
+	_passo_t -= dt
+	if remoto_esc or _passos.is_empty() or v < 0.4 or v > 12.0 or _passo_t > 0.0:
+		return
+	_passo_t = 0.32 if remoto_corre else 0.55
+	_som_passo.stream = _passos.pick_random()
+	_som_passo.global_position = remoto_pos
+	_som_passo.volume_db = -4.0 if remoto_corre else -12.0
+	_som_passo.play()
+
+
+## Paginas do diario que o parceiro achou: voce le quando estiver seguro.
+func _fila_paginas(_dt: float) -> void:
+	if _fila_pag.is_empty() or m.lendo or not m.jog.controle or m.escondido or m.hud.falando():
+		return
+	if m.coisa_caca != null and m.coisa_caca.visible and m.caca_ativa \
+			and m.coisa_caca.global_position.distance_to(m.jog.global_position) < 9.0:
+		return
+	var k: int = _fila_pag.pop_front()
+	m.hud.cartao("DIÁRIO", "Seu parceiro achou uma página. Leia.", 2.0)
+	m.noite._ler_pagina(k)

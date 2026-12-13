@@ -66,7 +66,7 @@ func enviar(d: Dictionary) -> void:
 func _enviar_cru(o: Dictionary) -> void:
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		ws.send_text(JSON.stringify(o))
-	else:
+	elif ws.get_ready_state() == WebSocketPeer.STATE_CONNECTING:
 		_fila.append(o)      # ainda conectando
 
 
