@@ -1187,7 +1187,7 @@ func _casa_vizinha() -> void:
 	caixa(Vector3(13.25, 1.7, 3.3), Vector3(13.33, 2.1, 3.7), mad, false)
 	caixa(Vector3(13.22, 1.75, 3.35), Vector3(13.25, 2.05, 3.65), PS1.liso(Color(0.9, 0.88, 0.8)), false)
 	# --- cozinha: fogao, mesa, filtro de barro, janela (onde ela aparece)
-	modelo("fogao_viz", "res://modelos/fogao.glb", 0.85, Vector3(16.35, 0, 1.0), -90)
+	fogao_esmalte(Vector3(16.35, 0, 1.0), -90, Color(0.86, 0.8, 0.62))
 	caixa(Vector3(14.2, 0, 2.6), Vector3(15.4, 0.75, 3.4), PS1.mat("madeira", 0.4, Color(0.7, 0.6, 0.5)))
 	caixa(Vector3(16.2, 0, 3.4), Vector3(16.75, 0.9, 4.0), mad)
 	if not objeto_ia("filtro_barro", 0.45, Vector3(16.5, 0.9, 3.7), -90):
@@ -1458,8 +1458,9 @@ func _quintal_frente() -> void:
 	caixa(Vector3(0.8, 0, 4.5), Vector3(2.1, 0.03, 5.2), PS1.mat("cimento", 0.8, Color(0.8, 0.8, 0.8)))
 	# vasos e tranqueiras no quintal
 	caixa(Vector3(7.8, 0, 8.6), Vector3(8.8, 0.9, 9.8), PS1.mat("madeira", 0.6, Color(0.6, 0.55, 0.5)))
-	caixa(Vector3(0.1, 0, 6.0), Vector3(0.5, 0.45, 6.4), PS1.liso(Color(0.35, 0.18, 0.12)))
-	caixa(Vector3(0.1, 0, 6.7), Vector3(0.5, 0.45, 7.1), PS1.liso(Color(0.35, 0.18, 0.12)))
+	vaso_planta(Vector3(0.3, 0, 6.2), 0.9)
+	vaso_planta(Vector3(0.3, 0, 6.9), 0.7)
+	colisor(Vector3(0.3, 0.25, 6.55), Vector3(0.45, 0.5, 1.2))
 
 
 func _rua() -> void:
@@ -1555,6 +1556,17 @@ func _quintal_fundos() -> void:
 	tampa_quadro.position = Vector3(-0.1, 0, -0.2)
 	quadro_luz.add_child(tampa_quadro)
 	caixa(Vector3(-0.02, -0.24, 0.0), Vector3(0.0, 0.24, 0.4), PS1.liso(Color(0.62, 0.64, 0.6)), false, tampa_quadro)
+	# frisos de ventilacao, trinco e a plaquinha amarela de perigo (tudo na tampa)
+	var ferrugem := PS1.liso(Color(0.36, 0.24, 0.16))
+	for i in 4:
+		var yv := 0.1 + i * 0.028
+		caixa(Vector3(-0.026, yv, 0.08), Vector3(-0.02, yv + 0.01, 0.32), PS1.liso(Color(0.3, 0.31, 0.3)), false, tampa_quadro)
+	caixa(Vector3(-0.04, -0.03, 0.34), Vector3(-0.02, 0.03, 0.37), PS1.liso(Color(0.2, 0.2, 0.2)), false, tampa_quadro)
+	caixa(Vector3(-0.024, -0.16, 0.14), Vector3(-0.02, -0.07, 0.26), PS1.liso(Color(0.85, 0.7, 0.1)), false, tampa_quadro)
+	caixa(Vector3(-0.026, -0.13, 0.19), Vector3(-0.024, -0.09, 0.21), PS1.liso(Color(0.08, 0.08, 0.08)), false, tampa_quadro)
+	caixa(Vector3(-0.022, -0.24, 0.0), Vector3(-0.02, -0.2, 0.4), ferrugem, false, tampa_quadro)
+	# conduite que sobe do quadro ate o telhado
+	caixa(Vector3(-0.06, 0.25, -0.03), Vector3(-0.02, 1.4, 0.01), PS1.liso(Color(0.25, 0.25, 0.24)), false, quadro_luz)
 	caixa(Vector3(-0.09, -0.06, -0.12), Vector3(-0.07, 0.06, 0.12), PS1.liso(Color(0.15, 0.15, 0.15)), false, quadro_luz)
 	interagivel("quadro_luz", "ABRIR", Vector3(8.85, 1.35, -2.3), Vector3(0.3, 0.6, 0.6))
 	caixa(Vector3(8.99, 0.2, -1.84), Vector3(9.0, 2.0, -1.8), PS1.liso(Color(0.03, 0.03, 0.03)), false)
@@ -1569,6 +1581,86 @@ func _quintal_fundos() -> void:
 		var z := -0.04 + i * 0.027
 		caixa(Vector3(-1.08, -0.03, z - 0.008), Vector3(-0.84, -0.01, z + 0.008), pele, false, mao)
 	mao.visible = false
+
+
+## Fogao de esmalte dos anos 70, de 4 bocas: corpo esmaltado, mesa preta com trempes,
+## espelho com os botoes e o forno com visor e puxador cromado. Frente local = +z.
+func fogao_esmalte(pos: Vector3, rot_y: float, cor := Color(0.9, 0.88, 0.82)) -> Node3D:
+	var f := Node3D.new()
+	f.position = pos
+	f.rotation_degrees.y = rot_y
+	add_child(f)
+	var esmalte := PS1.liso(cor)
+	var preto := PS1.liso(Color(0.07, 0.07, 0.07))
+	var ferro := PS1.liso(Color(0.3, 0.29, 0.27))
+	var cromo := PS1.liso(Color(0.7, 0.7, 0.68))
+	var vidro := PS1.liso(Color(0.05, 0.06, 0.07))
+	var w := 0.28
+	caixa(Vector3(-w, 0.06, -0.3), Vector3(w, 0.8, 0.3), esmalte, false, f)            # corpo
+	caixa(Vector3(-w + 0.02, 0.0, -0.28), Vector3(w - 0.02, 0.06, 0.26), preto, false, f)  # rodape
+	caixa(Vector3(-w, 0.8, -0.3), Vector3(w, 0.83, 0.3), preto, false, f)              # mesa
+	caixa(Vector3(-w, 0.83, -0.3), Vector3(w, 1.02, -0.26), esmalte, false, f)         # espelho
+	# 4 bocas: queimador + trempe em cruz
+	for bx in [-0.13, 0.13]:
+		for bz in [-0.13, 0.12]:
+			_cilindro(Vector3(bx, 0.84, bz), 0.055, 0.02, ferro, f)
+			_cilindro(Vector3(bx, 0.85, bz), 0.03, 0.02, preto, f)
+			caixa(Vector3(bx - 0.1, 0.85, bz - 0.008), Vector3(bx + 0.1, 0.865, bz + 0.008), ferro, false, f)
+			caixa(Vector3(bx - 0.008, 0.85, bz - 0.1), Vector3(bx + 0.008, 0.865, bz + 0.1), ferro, false, f)
+	# painel de botoes na frente, logo abaixo da mesa
+	caixa(Vector3(-w, 0.7, 0.3), Vector3(w, 0.8, 0.31), PS1.liso(cor.darkened(0.15)), false, f)
+	for i in 5:
+		var k := _cilindro(Vector3(-0.2 + i * 0.1, 0.75, 0.325), 0.018, 0.03, preto, f, true)
+		k.rotation_degrees.x = 90
+	# porta do forno: moldura, visor escuro e puxador
+	caixa(Vector3(-w + 0.03, 0.14, 0.3), Vector3(w - 0.03, 0.66, 0.315), PS1.liso(cor.darkened(0.06)), false, f)
+	caixa(Vector3(-0.15, 0.3, 0.315), Vector3(0.15, 0.5, 0.32), vidro, false, f)
+	caixa(Vector3(-0.19, 0.6, 0.33), Vector3(0.19, 0.62, 0.35), cromo, false, f)
+	caixa(Vector3(-0.19, 0.58, 0.315), Vector3(-0.17, 0.62, 0.35), cromo, false, f)
+	caixa(Vector3(0.17, 0.58, 0.315), Vector3(0.19, 0.62, 0.35), cromo, false, f)
+	# encardido de gordura perto da mesa
+	caixa(Vector3(-w - 0.002, 0.62, -0.3), Vector3(-w, 0.8, 0.3), PS1.liso(cor.darkened(0.3)), false, f)
+	caixa(Vector3(w, 0.62, -0.3), Vector3(w + 0.002, 0.8, 0.3), PS1.liso(cor.darkened(0.3)), false, f)
+	return f
+
+
+## Vaso de barro com uma planta de folhas compridas (comigo-ninguem-pode / espada).
+func vaso_planta(pos: Vector3, alt := 0.8) -> Node3D:
+	var v := Node3D.new()
+	v.position = pos
+	add_child(v)
+	var barro := PS1.mat("cimento", 0.3, Color(0.62, 0.33, 0.2))
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.19
+	cm.bottom_radius = 0.13
+	cm.height = 0.36
+	cm.radial_segments = 9
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = barro
+	mi.position = Vector3(0, 0.18, 0)
+	v.add_child(mi)
+	_cilindro(Vector3(0, 0.37, 0), 0.205, 0.04, PS1.liso(Color(0.5, 0.27, 0.17)), v)   # borda
+	_cilindro(Vector3(0, 0.36, 0), 0.17, 0.02, PS1.liso(Color(0.16, 0.11, 0.07)), v)   # terra
+	var verde := PS1.liso(Color(0.16, 0.3, 0.12))
+	var verde2 := PS1.liso(Color(0.24, 0.38, 0.14))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(pos.z * 100)
+	for i in 9:
+		var folha := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var h := alt * rng.randf_range(0.55, 1.0)
+		bm.size = Vector3(0.07, h, 0.012)
+		folha.mesh = bm
+		folha.material_override = verde if i % 2 == 0 else verde2
+		var piv := Node3D.new()
+		piv.position = Vector3(rng.randf_range(-0.05, 0.05), 0.37, rng.randf_range(-0.05, 0.05))
+		piv.rotation_degrees = Vector3(rng.randf_range(8, 28), i * 40.0 + rng.randf_range(-12, 12), 0)
+		v.add_child(piv)
+		folha.position = Vector3(0, h * 0.5, 0)
+		piv.add_child(folha)
+	return v
 
 
 func _fita_obj(pos: Vector3, rot: float) -> Node3D:
@@ -1662,7 +1754,7 @@ func _moveis() -> void:
 	modelo("geladeira", "res://modelos/geladeira.glb", 1.7, Vector3(8.55, 0, 0.55), -90)
 	colisor(Vector3(8.55, 0.85, 0.55), Vector3(0.75, 1.7, 0.75))
 	interagivel("geladeira", "OLHAR GELADEIRA", Vector3(8.2, 1.2, 0.55), Vector3(0.2, 0.8, 0.6))
-	modelo("fogao", "res://modelos/fogao.glb", 0.85, Vector3(8.6, 0, 2.0), -90)
+	fogao_esmalte(Vector3(8.6, 0, 2.0), -90)
 	colisor(Vector3(8.6, 0.42, 2.0), Vector3(0.65, 0.85, 0.65))
 	modelo("mesa", "res://modelos/mesa.glb", 0.95, Vector3(7.0, 0, 2.5), 0)
 	colisor(Vector3(7.0, 0.4, 2.5), Vector3(1.3, 0.8, 1.1))

@@ -892,6 +892,8 @@ func _iniciar() -> void:
 			await espera(1.0)
 			await _foto(pasta, "p9_epilogo2")
 			get_tree().quit()
+		"teste-visual":
+			await _teste_visual()
 		"teste-memoria":
 			await _teste_memoria()
 		"teste-celular":
@@ -1175,6 +1177,7 @@ func _personagens() -> void:
 	_rafa_cabeca()
 	entregador = casa.modelo("entregador", "res://modelos/entregador.glb", 1.78, Vector3(1.7, 0, 11.2), 180)
 	entregador.visible = false
+	_rosto_entregador()
 	# rosto do susto: a Coisa bem perto da camera (fica escondida)
 	# varias criaturas: cada susto forte sorteia uma (a Coisa e as geradas pela ia3d)
 	# Susto colado na tela: so a Coisa (o monstro da historia) e o alto de boca. As outras
@@ -5065,6 +5068,161 @@ func _teste_susto() -> void:
 
 ## Simula ~15 min de jogo livre (andando pela casa atras de um objetivo) e mede o diretor:
 ## fases, eventos, repeticao, descanso entre fortes e o custo por quadro.
+## Auditoria visual: uma foto de cada comodo (luz acesa), a noite com lanterna,
+## e cada personagem de perto. Fotos em CASO73_SHOT.
+func _teste_visual() -> void:
+	var pasta := OS.get_environment("CASO73_SHOT")
+	var Y: float = casa.Y2
+	var F: Vector3 = casa.FORRO
+	hud.preto(0.0)
+	_estado_pos_ato1()
+	ato_atual = 2
+	jog.controle = false
+	hud.controles_visiveis = false
+	rafa.visible = false
+	entregador.visible = false
+	luz_geral(true)
+	for c in COMODOS:
+		luz_acesa[c] = true
+		_luz_comodo(c).light_energy = _ENERGIA_COMODO[c]
+	var vistas := [
+		["01_rua_portao", Vector3(1.7, 0, 13.5), Vector3(1.7, 1.5, 8.0)],
+		["02_rua_fachada", Vector3(4.0, 0, 17.0), Vector3(4.0, 3.0, 4.5)],
+		["03_rua_fusca", Vector3(1.7, 0, 14.5), Vector3(-6.0, 1.0, 17.0)],
+		["04_frente", Vector3(1.7, 0, 8.5), Vector3(1.45, 1.3, 4.5)],
+		["05_sala_a", Vector3(3.8, 0, 3.8), Vector3(0.5, 1.0, 2.0)],
+		["06_sala_b", Vector3(0.8, 0, 1.0), Vector3(4.4, 1.0, 3.5)],
+		["07_tv", Vector3(2.4, 0, 2.2), Vector3(4.4, 0.9, 2.2)],
+		["08_cozinha_a", Vector3(5.6, 0, 3.8), Vector3(8.5, 1.0, 0.8)],
+		["09_cozinha_b", Vector3(8.4, 0, 3.8), Vector3(5.5, 1.0, 0.5)],
+		["10_pia", Vector3(7.0, 0, 1.5), Vector3(7.0, 0.9, 0.3)],
+		["11_corredor", Vector3(4.25, 0, 0.5), Vector3(4.25, 1.4, -6.0)],
+		["12_corredor_volta", Vector3(4.25, 0, -5.5), Vector3(4.25, 1.4, 0.5)],
+		["13_quarto", Vector3(3.0, 0, -0.6), Vector3(0.8, 1.0, -2.5)],
+		["14_banheiro", Vector3(2.8, 0, -4.0), Vector3(0.3, 1.2, -5.0)],
+		["15_quintal", Vector3(5.6, 0, -0.8), Vector3(8.5, 1.0, -4.5)],
+		["16_fundos", Vector3(1.0, 0, -6.5), Vector3(8.0, 1.0, -6.5)],
+		["17_escada", Vector3(4.2, 0, 0.5), Vector3(1.0, 2.5, 0.5)],
+		["18_cima_corredor", Vector3(0.6, Y, 1.0), Vector3(8.5, Y + 1.2, 1.0)],
+		["19_cima_pais", Vector3(1.6, Y, 1.6), Vector3(1.75, Y + 0.6, 3.6)],
+		["20_cima_trancado", Vector3(6.6, Y, 1.5), Vector3(7.6, Y + 0.8, 3.6)],
+		["21_salao", Vector3(-0.6, 0, 2.5), Vector3(-6.5, 1.0, 2.0)],
+		["22_biblioteca", Vector3(-8.2, 0, 2.5), Vector3(-11.0, 1.0, 2.5)],
+		["23_hospedes", Vector3(-1.2, 0, -2.0), Vector3(-5.0, 1.0, -4.5)],
+		["24_ala_cima", Vector3(-1.0, Y, 2.5), Vector3(-6.0, Y + 1.0, 3.0)],
+		["25_forro", F + Vector3(1.5, 0, 0), F + Vector3(15.0, 1.0, 0)],
+		["26_viz_frente", Vector3(13.65, 0, 11.0), Vector3(11.5, 1.5, 4.4)],
+		["27_viz_sala", Vector3(10.5, 0, 3.5), Vector3(16.0, 1.0, 1.0)],
+		["28_viz_quarto", Vector3(11.5, 0, -2.5), Vector3(9.8, 1.0, -5.5)],
+		["29_viz_costura", Vector3(14.5, 0, -3.0), Vector3(16.1, 0.9, -5.4)],
+	]
+	if OS.get_environment("CASO73_SO_DETALHES") != "":
+		vistas = []
+	for v: Array in vistas:
+		jog.position = v[1]
+		await get_tree().physics_frame
+		await jog.virar_para(v[2], 0.02)
+		await espera(0.5)
+		print("VISUAL ", v[0], " zona=", _zona(jog.global_position))
+		await _foto(pasta, v[0])
+	var detalhes := [
+		["d_fogao", Vector3(7.4, 0, 2.6), Vector3(8.5, 0.7, 1.6)],
+		["d_geladeira", Vector3(7.3, 0, 1.4), Vector3(8.5, 1.0, 0.55)],
+		["d_vasos", Vector3(1.6, 0, 6.6), Vector3(0.3, 0.3, 6.5)],
+		["d_quadro_luz", Vector3(7.2, 0, -2.3), Vector3(8.85, 1.3, -2.3)],
+		["d_tanque", Vector3(6.6, 0, -1.4), Vector3(8.2, 0.7, -0.6)],
+		["d_lustre_salao", Vector3(-2.0, 0, 2.3), Vector3(-4.0, 2.3, 2.25)],
+		["d_oratorio", Vector3(-6.0, 0, 3.0), Vector3(-7.55, 1.0, 3.6)],
+		["d_cama_cima", Vector3(1.75, Y, 1.4), Vector3(1.75, Y + 0.4, 3.4)],
+	]
+	for v: Array in detalhes:
+		jog.position = v[1]
+		await get_tree().physics_frame
+		await jog.virar_para(v[2], 0.02)
+		await espera(0.4)
+		await _foto(pasta, v[0])
+	# noite: tudo apagado, so a lanterna
+	luz_geral(false)
+	for c in COMODOS:
+		luz_acesa[c] = false
+	jog.lanterna.visible = true
+	var noites: Array = [] if vistas.is_empty() else [vistas[4], vistas[7], vistas[10], vistas[12], vistas[14], vistas[15], vistas[17], vistas[18], vistas[19], vistas[21], vistas[22], vistas[24]]
+	for v: Array in noites:
+		jog.position = v[1]
+		await get_tree().physics_frame
+		await jog.virar_para(v[2], 0.02)
+		await espera(0.5)
+		await _foto(pasta, "noite_" + str(v[0]))
+	# personagens de perto, na sala acesa
+	luz_geral(true)
+	jog.lanterna.visible = false
+	var pal := Vector3(2.2, 0, 2.6)
+	var pers: Array = [["p_rafa", rafa, 1.4], ["p_entregador", entregador, 1.5], ["p_zuleica", casa.zuleica, 1.3]]
+	for p: Array in pers:
+		var n: Node3D = p[1]
+		var pos0 := n.position
+		var rot0 := n.rotation_degrees
+		var vis0 := n.visible
+		n.visible = true
+		n.position = pal
+		jog.position = pal + Vector3(1.9, 0, 0.6)
+		await get_tree().physics_frame
+		npc_virar_para(n, jog.position, 0.02)
+		await jog.virar_para(pal + Vector3(0, float(p[2]) * 0.75, 0), 0.02)
+		await espera(0.6)
+		await _foto(pasta, p[0])
+		if n == entregador:
+			jog.position = pal + Vector3(0.55, 0, 0.75)
+			await get_tree().physics_frame
+			await jog.virar_para(pal + Vector3(0, 1.56, 0), 0.02)
+			await espera(0.3)
+			await _foto(pasta, "p_entregador_rosto")
+			var fr := Vector3(sin(entregador.rotation.y), 0, cos(entregador.rotation.y))
+			jog.position = pal + fr * 0.75
+			await get_tree().physics_frame
+			await jog.virar_para(pal + Vector3(0, 1.56, 0), 0.02)
+			await espera(0.3)
+			await _foto(pasta, "p_entregador_frente")
+		if n == rafa:
+			npc_andar(rafa, [pal + Vector3(0, 0, -1.2)])
+			await espera(0.45)
+			await _foto(pasta, "p_rafa_andando")
+			await espera(1.2)
+		n.position = pos0
+		n.rotation_degrees = rot0
+		n.visible = vis0
+	var coisa: Node3D = casa.modelo("coisa_visual", casa.COISA, 2.15, pal, 0)
+	jog.position = pal + Vector3(2.4, 0, 0.6)
+	await get_tree().physics_frame
+	npc_virar_para(coisa, jog.position, 0.02)
+	await jog.virar_para(pal + Vector3(0, 1.4, 0), 0.02)
+	await espera(0.5)
+	await _foto(pasta, "p_coisa")
+	coisa.queue_free()
+	print("VISUAL FIM")
+	get_tree().quit()
+
+
+## O modelo do entregador saiu com o rosto liso e cinza (parecia manequim). Poe por cima
+## um rosto simples, no estilo das caixas da casa: pele, sobrancelha, olhos, nariz e bigode.
+## A cara fica entre y 1.38 e 1.63, frente em z ~0.11 (medido com caixas de teste na tela).
+func _rosto_entregador() -> void:
+	var pele := PS1.liso(Color(0.6, 0.44, 0.33), 0.12)
+	var sombra := PS1.liso(Color(0.42, 0.3, 0.22), 0.08)
+	var escuro := PS1.liso(Color(0.06, 0.05, 0.04))
+	var r := Node3D.new()
+	r.name = "rosto"
+	entregador.add_child(r)
+	casa.caixa(Vector3(-0.075, 1.39, 0.108), Vector3(0.075, 1.6, 0.118), pele, false, r)
+	casa.caixa(Vector3(-0.05, 1.38, 0.104), Vector3(0.05, 1.395, 0.114), sombra, false, r)   # queixo
+	for lx in [-0.033, 0.033]:
+		casa.caixa(Vector3(lx - 0.016, 1.515, 0.118), Vector3(lx + 0.016, 1.532, 0.122), escuro, false, r)
+		casa.caixa(Vector3(lx - 0.022, 1.548, 0.118), Vector3(lx + 0.02, 1.558, 0.123), escuro, false, r)
+	casa.caixa(Vector3(-0.011, 1.465, 0.118), Vector3(0.011, 1.51, 0.132), sombra, false, r)   # nariz
+	casa.caixa(Vector3(-0.04, 1.44, 0.118), Vector3(0.04, 1.458, 0.124), escuro, false, r)     # bigode
+	casa.caixa(Vector3(-0.024, 1.418, 0.118), Vector3(0.024, 1.426, 0.12), PS1.liso(Color(0.3, 0.14, 0.12)), false, r)
+
+
 ## Roda uma corrotina sem esperar; devolve {"fim": bool}.
 func _paralelo(f: Callable) -> Dictionary:
 	var st := {"fim": false}

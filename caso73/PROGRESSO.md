@@ -2,6 +2,25 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 20: polimento visual (auditoria com 50 capturas)
+
+- Backup feito antes de mexer: está em `BACKUPS.md`.
+- Criei o modo `--teste-visual`, que fotografa a casa inteira:
+  - 29 vistas com luz acesa;
+  - 12 vistas à noite, só com a lanterna;
+  - 8 objetos de perto;
+  - cada personagem de perto.
+- **Bugs reais que achei e corrigi:**
+  - **Fogão:** o modelo da IA tinha o tampo com a textura toda embaralhada (manchas pretas e brancas). Troquei por um fogão de esmalte de 4 bocas feito em código: trempes, botões, forno com visor e puxador cromado. O da Dona Zuleica é creme.
+  - **Entregador sem rosto:** a cabeça era lisa e cinza, parecia manequim. Agora tem sobrancelha, olhos, nariz e bigode, no estilo PS1.
+  - **Vasos da frente:** eram dois cubos marrons, um placeholder esquecido. Viraram vasos de barro com planta.
+  - **Quadro de luz do quintal:** era um quadrado liso. Ganhou frisos, trinco, plaquinha amarela de perigo, ferrugem e conduíte subindo.
+- **Conferi e deixei como está:**
+  - biblioteca, hóspedes e forro são escuros de propósito (só lanterna);
+  - o brilho fraco no chão do quintal vem da casa da vizinha e soma no clima;
+  - a lateral do fogão fica azulada pela luz ambiente, igual às cadeiras.
+- **Ponto fraco que continua:** os modelos de IA (geladeira, sofá, Rafa) são "moles" de perto. Sem crédito de IA, só dá pra trocar por modelo feito em código, um por um. Fiz isso só onde estava quebrado.
+
 ## Rodada 19: a casa aprende, eventos encadeados, espelho e TV que reagem
 
 - Fiz uma auditoria antes de mexer. Está em `AUDITORIA_TERROR.md`. A maior parte da lista que você mandou já existia (diretor, eventos sem repetição, presença, objetos que se mexem, áudio em camadas, descobertas). Não refiz nada disso.
