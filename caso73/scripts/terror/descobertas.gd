@@ -139,6 +139,7 @@ func _examinar(id: String) -> void:
 	var nova := not vistas.has(id) or int(vistas[id]) < vv
 	var primeira := not vistas.has(id)
 	vistas[id] = vv
+	m.memoria.examinou_obj(id)
 	m.jog.controle = false
 	m.lendo = true
 	match id:
@@ -190,6 +191,7 @@ func _examinar(id: String) -> void:
 				await m.fala("", "Rádio velho. Só chiado, em todas as estações.")
 		"espelho":
 			if v >= 2:
+				await m.memoria.reflexo()
 				await m.fala("", "No canto de baixo do espelho, marcas de dedos. Compridos demais. E estão do lado de dentro do vidro.")
 			else:
 				await m.fala("", "Espelho velho, com as bordas pretas de umidade. Atrás de mim, a cortina do box.")

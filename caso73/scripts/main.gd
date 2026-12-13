@@ -10,6 +10,8 @@ const Noite := preload("res://scripts/noite.gd")
 const DiretorTerror := preload("res://scripts/terror/diretor_terror.gd")
 const Perturbacao := preload("res://scripts/terror/perturbacao.gd")
 const Presenca := preload("res://scripts/terror/presenca.gd")
+const Memoria := preload("res://scripts/terror/memoria.gd")
+const Cadeias := preload("res://scripts/terror/cadeias.gd")
 const AudioTerror := preload("res://scripts/terror/audio_terror.gd")
 const Descobertas := preload("res://scripts/terror/descobertas.gd")
 const Analise := preload("res://scripts/terror/analise.gd")
@@ -26,6 +28,8 @@ var noite: Node
 var terror: Node
 var perturb: Node
 var presenca: Node
+var memoria: Node
+var cadeias: Node
 var medo: Node
 var dupla: Node
 var celular: Node
@@ -123,6 +127,10 @@ func _ready() -> void:
 	add_child(perturb)
 	presenca = Presenca.new(self)
 	add_child(presenca)
+	memoria = Memoria.new(self)
+	add_child(memoria)
+	cadeias = Cadeias.new(self)
+	add_child(cadeias)
 	audio_terror = AudioTerror.new(self)
 	add_child(audio_terror)
 	chuva = Chuva.new(self)
@@ -884,6 +892,8 @@ func _iniciar() -> void:
 			await espera(1.0)
 			await _foto(pasta, "p9_epilogo2")
 			get_tree().quit()
+		"teste-memoria":
+			await _teste_memoria()
 		"teste-celular":
 			var pasta := OS.get_environment("CASO73_SHOT")
 			hud.preto(0.0)
@@ -1286,6 +1296,9 @@ func _esconder(onde: String) -> void:
 		return
 	escondido = true
 	analise.marcar("esconder")
+	# ela aprende: no esconderijo de sempre, ela ouve de mais longe
+	_esc_manjado = memoria.manjado(onde)
+	memoria.escondeu(onde)
 	_caca_perdeu = 0.0
 	jog.controle = false
 	hud.controles_visiveis = false
@@ -1333,7 +1346,12 @@ func _esconder(onde: String) -> void:
 ## O folego acaba em ~12 s. Soltar com pouco ar (ou o ar acabar) sai um arfar alto;
 ## se ela estiver colada no esconderijo, te acha. Longe dela, um toque sai.
 ## Devolve true se ela te descobriu.
+var _esc_manjado := false
+var _arranhou := false
+
+
 func _prender_respiracao(cor: AudioStreamPlayer) -> bool:
+	_arranhou = false
 	var resp := _player("respiracao", "Sfx", -18)
 	resp.finished.connect(resp.play)
 	var folego := 1.0
@@ -1350,7 +1368,11 @@ func _prender_respiracao(cor: AudioStreamPlayer) -> bool:
 		var dist := 99.0
 		if coisa_caca != null and coisa_caca.visible:
 			dist = Vector2(coisa_caca.global_position.x - jog.global_position.x, coisa_caca.global_position.z - jog.global_position.z).length()
-		var perto := caca_ativa and dist < 3.5
+		var perto := caca_ativa and dist < (5.0 if _esc_manjado else 3.5)
+		if perto and _esc_manjado and not _arranhou:
+			_arranhou = true
+			som3d("rangido", jog.global_position + Vector3(0, 0.3, 0), -4)
+			print("ESCONDERIJO MANJADO: ela sabe que voce usa este")
 		if _teste.ends_with("auto") or _teste == "teste-esconder":
 			hud.segurando = perto and folego > 0.05 and _teste != "teste-esconder-solta"
 		if perto != era_perto:
@@ -2985,6 +3007,7 @@ func _aceso(zona: String) -> bool:
 func acender(c: String, remoto := false) -> void:
 	if not remoto:
 		dupla.avisar_luz(c, true)
+		memoria.acendeu(c)
 	luz_acesa[c] = true
 	_versao_luzes += 1
 	casa.interruptores[c].rotation_degrees.x = 20
@@ -3722,6 +3745,7 @@ func _virar_tras() -> void:
 	if not jog.controle or escondido or _virando:
 		return
 	_virando = true
+	memoria.olhou_atras()
 	var yaw := deg_to_rad(jog.yaw_graus())
 	var f := Vector3(-sin(yaw), 0.0, -cos(yaw))      # para onde ele olha
 	var alvo: Vector3 = jog.camera.global_position - f * 5.0
@@ -4427,6 +4451,10 @@ func terror_pode(id: String) -> bool:
 		return perturb.pode(id)
 	if presenca.trata(id):
 		return presenca.pode(id)
+	if memoria.trata(id):
+		return memoria.pode(id)
+	if cadeias.trata(id):
+		return cadeias.pode(id)
 	var p := jog.global_position
 	match id:
 		"geladeira_para":
@@ -4454,6 +4482,10 @@ func terror_executar(id: String) -> void:
 		await perturb.executar(id)
 	elif presenca.trata(id):
 		await presenca.executar(id)
+	elif memoria.trata(id):
+		await memoria.executar(id)
+	elif cadeias.trata(id):
+		await cadeias.executar(id)
 	elif id == "geladeira_para":
 		audio_terror.geladeira_para()
 	elif id == "trovao":
@@ -5033,6 +5065,120 @@ func _teste_susto() -> void:
 
 ## Simula ~15 min de jogo livre (andando pela casa atras de um objetivo) e mede o diretor:
 ## fases, eventos, repeticao, descanso entre fortes e o custo por quadro.
+## Roda uma corrotina sem esperar; devolve {"fim": bool}.
+func _paralelo(f: Callable) -> Dictionary:
+	var st := {"fim": false}
+	(func() -> void:
+		await f.call()
+		st["fim"] = true).call()
+	return st
+
+
+## A casa aprende + cadeias de eventos + espelho. Fotos em CASO73_SHOT.
+func _teste_memoria() -> void:
+	var pasta := OS.get_environment("CASO73_SHOT")
+	hud.preto(0.0)
+	_estado_pos_ato2()
+	ato_atual = 2
+	terror.forcar_ativo = true
+	terror.segurar(9999.0)       # o diretor nao sorteia nada sozinho: o teste chama cada coisa
+	celular.ativo = true
+	for c in COMODOS:
+		luz_acesa[c] = false
+	luz_geral(false)
+	jog.controle = true
+	var ok := {}
+	# 1. olhou para tras 3x -> ela vem pela frente
+	jog.position = Vector3(4.25, 0, -4.5)
+	await jog.virar_para(Vector3(4.25, 1.5, 3.0), 0.05)
+	print("ANTES na_frente pode=", terror_pode("na_frente"))
+	for i in 3:
+		memoria.olhou_atras()
+	ok["na_frente"] = terror_pode("na_frente")
+	if ok["na_frente"]:
+		await terror_executar("na_frente")
+	# 2. luz de sempre
+	acender("cozinha")
+	acender("sala")
+	acender("cozinha")
+	jog.position = Vector3(2.0, 0, -2.4)
+	await get_tree().physics_frame
+	ok["apaga_luz"] = terror_pode("apaga_luz_habito")
+	if ok["apaga_luz"]:
+		await terror_executar("apaga_luz_habito")
+	ok["luz_cozinha_apagou"] = not luz_acesa["cozinha"]
+	# 3. esconderijo
+	memoria.escondeu("beliche")
+	ok["manjado_1x"] = memoria.manjado("beliche")
+	memoria.escondeu("beliche")
+	ok["manjado_2x"] = memoria.manjado("beliche")
+	# 4. rota
+	memoria.tempo_zona = {"corredor": 200.0, "sala": 60.0}
+	ok["rota"] = memoria.zona_favorita()
+	# 5. cadeia da TV: TV mostra a cozinha; ele vai ver; depois a cadeira esta igual
+	luz_geral(true)
+	for c in COMODOS:
+		luz_acesa[c] = true
+	jog.position = Vector3(7.0, 0, 3.0)
+	await get_tree().physics_frame
+	ok["cadeia_tv_pode"] = terror_pode("cadeia_tv")
+	var tv := _paralelo(func() -> void: await terror_executar("cadeia_tv"))
+	await espera(0.6)
+	jog.position = Vector3(1.6, 0, 2.2)
+	await jog.virar_para(casa.tela_tv.global_position, 0.05)
+	await espera(1.2)
+	await _foto(pasta, "m1_tv_mostra_cozinha")
+	await espera(4.0)
+	jog.position = Vector3(6.0, 0, 3.6)
+	await jog.virar_para(perturb.cadeira.global_position + Vector3(0, 0.4, 0), 0.05)
+	await espera(1.5)
+	_auto_toque()
+	await _foto(pasta, "m2_cadeira_como_na_tv")
+	while not tv["fim"]:
+		await get_tree().process_frame
+	ok["cadeira_puxada"] = perturb._cadeira_longe
+	# 6. cadeia da cozinha (devolve a cadeira antes)
+	perturb.cadeira.position = perturb.CADEIRA_POS
+	perturb.cadeira.rotation_degrees.y = 90.0
+	perturb._cadeira_longe = false
+	jog.position = Vector3(2.6, 0, 2.0)
+	await get_tree().physics_frame
+	ok["cadeia_cozinha_pode"] = terror_pode("cadeia_cozinha")
+	var cz := _paralelo(func() -> void: await terror_executar("cadeia_cozinha"))
+	await espera(8.0)
+	jog.position = Vector3(6.6, 0, 3.4)
+	await jog.virar_para(perturb.cadeira.global_position + Vector3(0, 0.5, 0), 0.05)
+	await espera(4.0)
+	jog.position = Vector3(2.6, 0, 2.0)
+	while not cz["fim"]:
+		await get_tree().process_frame
+	# 7. fotos -> o celular tira uma sozinho
+	memoria.fotografou()
+	memoria.fotografou()
+	jog.position = Vector3(2.6, 0, 2.0)
+	await jog.virar_para(Vector3(7.0, 1.4, 3.0), 0.05)
+	ok["foto_sozinha_pode"] = terror_pode("foto_sozinha")
+	var fs := _paralelo(func() -> void: await terror_executar("foto_sozinha"))
+	await espera(3.0)
+	await _foto(pasta, "m3_foto_sozinha")
+	while not fs["fim"]:
+		await get_tree().process_frame
+	# 8. espelho
+	jog.position = Vector3(1.2, 0, -4.6)
+	await jog.virar_para(Vector3(0.15, 1.55, -4.6), 0.05)
+	luz_acesa["banheiro"] = true
+	casa.luz_banheiro.light_energy = 1.0
+	var rf := _paralelo(func() -> void: await memoria.reflexo())
+	await espera(1.0)
+	await _foto(pasta, "m4_espelho")
+	while not rf["fim"]:
+		await get_tree().process_frame
+	print("ESTADO tensao=", terror.tensao_100(), " ", terror.estado_nome())
+	print("MEMORIA ", memoria.resumo())
+	print("TESTE MEMORIA ", ok)
+	get_tree().quit()
+
+
 func _teste_terror() -> void:
 	Engine.time_scale = 4.0
 	hud.preto(0.0)

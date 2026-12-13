@@ -56,6 +56,14 @@ func _montar_copo() -> void:
 	casa.caixa(Vector3(-0.026, 0.005, -0.026), Vector3(0.026, 0.06, 0.026), PS1.liso(Color(0.5, 0.42, 0.3)), false, copo)   # resto de cafe
 
 
+## Sem som e sem animacao: a cadeira aparece puxada da mesa, virada para a porta da sala
+## (usado pelas cadeias de eventos: "a TV mostrou", "o barulho na cozinha").
+func cadeira_puxada() -> void:
+	_cadeira_longe = true
+	cadeira.position = CADEIRA_POS + Vector3(-0.85, 0, -0.35)
+	cadeira.rotation_degrees.y = 135.0
+
+
 ## O evento pode acontecer agora?
 func pode(id: String) -> bool:
 	var pj: Vector3 = m.jog.global_position

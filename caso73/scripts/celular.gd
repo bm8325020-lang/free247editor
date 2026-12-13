@@ -438,6 +438,7 @@ func tirar_foto() -> void:
 	m.jog.controle = false
 	await m.get_tree().process_frame
 	fotos += 1
+	m.memoria.fotografou()
 	var vulto: Node3D = null
 	var agora := Time.get_ticks_msec() / 1000.0
 	var madrugada := hora >= "22" or hora < "06"

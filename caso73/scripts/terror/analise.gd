@@ -86,6 +86,8 @@ func objetivo_fim() -> void:
 func relatorio() -> String:
 	var l: Array[String] = []
 	l.append("Tempo jogando: %d min %02d s   (ato %d)" % [int(t) / 60, int(t) % 60, m.ato_atual])
+	l.append("Tensão agora: %d/100 (%s)" % [m.terror.tensao_100(), m.terror.estado_nome()])
+	l.append("O que a casa aprendeu: " + m.memoria.resumo())
 	var maior := 0.0
 	var onde := ""
 	var total_vazio := 0.0

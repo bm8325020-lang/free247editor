@@ -46,6 +46,14 @@ const CATALOGO := {
 	"espia":          {"int": 3, "tipo": "visual", "zonas": ["sala", "corredor", "cozinha", "quarto"], "recarga": 360.0, "peso": 1.0, "caca": false},
 	"relance_escada": {"int": 3, "tipo": "visual", "zonas": ["sala"], "recarga": 420.0, "peso": 0.8, "caca": false},
 	"vulto_salao":    {"int": 3, "tipo": "visual", "zonas": ["sala"], "recarga": 420.0, "peso": 0.8, "caca": false},
+	# --- a casa aprende (memoria.gd): so existem se ela registrou o habito
+	"na_frente":        {"int": 2, "tipo": "presenca", "zonas": [], "recarga": 300.0, "peso": 1.4, "caca": false},
+	"apaga_luz_habito": {"int": 2, "tipo": "fisico", "zonas": [], "recarga": 300.0, "peso": 1.4, "caca": true},
+	"foto_sozinha":     {"int": 2, "tipo": "visual", "zonas": [], "recarga": 0.0, "peso": 1.5, "unico": true, "caca": true},
+	# --- cadeias (cadeias.gd): um acontecimento puxa o outro, conforme o jogador reage
+	"cadeia_cozinha":   {"int": 2, "tipo": "cadeia", "zonas": [], "recarga": 420.0, "peso": 1.1, "caca": false},
+	"cadeia_tv":        {"int": 2, "tipo": "cadeia", "zonas": [], "recarga": 0.0, "peso": 1.3, "unico": true, "caca": false},
+	"cadeia_cima":      {"int": 2, "tipo": "cadeia", "zonas": [], "recarga": 480.0, "peso": 1.0, "caca": false},
 	"falso":          {"int": 3, "tipo": "som", "zonas": [], "recarga": 0.0, "peso": 0.7, "unico": true, "caca": false},
 }
 
@@ -56,7 +64,8 @@ var usados_unicos: Array[String] = []
 
 ## Escolhe um evento entre intensidade min..max para o jogador na zona `zona`.
 ## `pode` (Callable(id) -> bool) aplica as condicoes de cena que so o main sabe.
-func escolher(i_min: int, i_max: int, zona: String, agora: float, cacando: bool, pode: Callable) -> String:
+## `favorita`: o comodo onde o jogador mais passa (memoria.gd). La, a casa age mais.
+func escolher(i_min: int, i_max: int, zona: String, agora: float, cacando: bool, pode: Callable, favorita: String = "") -> String:
 	var tipo_ultimo := ""
 	if not historico.is_empty():
 		tipo_ultimo = CATALOGO.get(historico[-1], {}).get("tipo", "")
@@ -87,6 +96,8 @@ func escolher(i_min: int, i_max: int, zona: String, agora: float, cacando: bool,
 		var p: float = e["peso"]
 		if e["tipo"] == tipo_ultimo:
 			p *= 0.35
+		if favorita != "" and zona == favorita:
+			p *= 1.5
 		# o que nunca saiu (ou faz tempo) tem mais chance
 		p *= clampf(desde / maxf(rec * 3.0, 1.0), 0.3, 1.0) if _ultimo_uso.has(id) else 1.2
 		ids.append(id)

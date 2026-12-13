@@ -162,17 +162,33 @@ func _pode(id: String) -> bool:
 
 func _disparar(i_min: int, i_max: int) -> void:
 	var zona: String = m._zona(m.jog.global_position)
-	var id := ev.escolher(i_min, i_max, zona, t, m.caca_ativa, _pode)
+	var id := ev.escolher(i_min, i_max, zona, t, m.caca_ativa, _pode, m.memoria.zona_favorita())
 	if id == "":
 		return
 	_executar(id)
+
+
+## Tensao de 0 a 100 e o nome do momento (para o relatorio e os testes).
+func tensao_100() -> int:
+	return int(round(tensao * 100.0))
+
+
+func estado_nome() -> String:
+	match fase:
+		"calma":
+			return "estranheza" if _calma_usou else "normalidade"
+		"crescendo":
+			return "suspeita" if _t_fase < _dur_fase * 0.5 else "tensao"
+		"pico":
+			return "manifestacao"
+	return "recuperacao"
 
 
 func _executar(id: String) -> void:
 	ocupado = true
 	ev.registrar(id, t)
 	_ult_evento_t = t
-	print("TERROR evento ", id, " (", fase, ", tensao ", snappedf(tensao, 0.01), ")")
+	print("TERROR evento ", id, " (", estado_nome(), ", tensao ", tensao_100(), "/100)")
 	await m.terror_executar(id)
 	ocupado = false
 

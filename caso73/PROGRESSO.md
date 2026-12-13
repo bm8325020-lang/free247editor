@@ -2,6 +2,22 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 19: a casa aprende, eventos encadeados, espelho e TV que reagem
+
+- Fiz uma auditoria antes de mexer. Está em `AUDITORIA_TERROR.md`. A maior parte da lista que você mandou já existia (diretor, eventos sem repetição, presença, objetos que se mexem, áudio em camadas, descobertas). Não refiz nada disso.
+- **A casa aprende** (`terror/memoria.gd`):
+  - quem olha muito para trás passa a ouvir passos vindo pela frente;
+  - o esconderijo usado 2 vezes deixa de ser seguro;
+  - a luz que você sempre acende é a que ela apaga;
+  - no cômodo onde você mais passa, acontece mais coisa;
+  - depois de 2 fotos, o celular tira uma sozinho, de trás de você;
+  - o espelho mostra alguém atrás do seu ombro.
+- **Eventos encadeados** (`terror/cadeias.gd`):
+  - cozinha: luz pisca → barulho → cadeira puxada → algo cai atrás → porta aberta;
+  - TV: liga sozinha mostrando a cozinha → depois a cozinha fica igual à TV;
+  - de cima: passos → sussurro → porta trancada bate → luz apaga.
+- **Tensão de 0 a 100** com nome (normalidade, estranheza, suspeita, tensão, manifestação, recuperação). Aparece no relatório do menu de pausa, junto com o que a casa aprendeu sobre você.
+
 ## Rodada 18: vizinha suspeita, entregador inocente, pistas, câmera no celular, epílogo, motivo
 
 - **Motivo:** o personagem foi dormir no Rafa porque o pai dele ia buscar as coisas em casa naquela noite.
