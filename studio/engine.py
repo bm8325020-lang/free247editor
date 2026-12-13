@@ -597,7 +597,7 @@ def day_stamp(c, day, lt):
     text(c, str(day), 0, 108, 120, '#FFC93C', 'Inter Black', a=a, stroke=12)
     c.restore()
 
-NUMWORDS = set("um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos novecentos doze mil litros".split())
+NUMWORDS = set("dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos novecentos doze mil litros".split())
 
 def chunks(txt, maxc=26):
     words = txt.split()
