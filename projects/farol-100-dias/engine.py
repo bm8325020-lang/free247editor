@@ -586,7 +586,7 @@ def caption(c, txt, lt, vdur, y=985):
             sc = 0.85 + 0.15 * back_out(k / 0.18)
             size = 60
             words = [w for w in ch]
-            ws = [text_w(c, w + ' ', size) for w in words]
+            ws = [text_w(c, w.upper() + ' ', size) for w in words]
             total = sum(ws)
             c.save(); c.translate(W / 2, y); c.scale(sc, sc)
             x = -total / 2
