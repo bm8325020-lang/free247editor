@@ -10,7 +10,7 @@ mod = sys.argv[2] if len(sys.argv) > 2 else "roteiro"
 R = importlib.import_module(mod)
 out = os.path.join("build", mod); os.makedirs(out, exist_ok=True)
 voice = PiperVoice.load(model)
-cfg = SynthesisConfig(length_scale=1.04, noise_scale=0.6, noise_w_scale=0.8, sentence_silence=0.28)
+cfg = SynthesisConfig(length_scale=1.08, noise_scale=0.6, noise_w_scale=0.8, sentence_silence=0.28)
 meta = []
 for i, s in enumerate(R.SCRIPT):
     p = os.path.join(out, f"vo_{i:03d}.wav")

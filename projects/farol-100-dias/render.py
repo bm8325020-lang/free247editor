@@ -8,8 +8,8 @@ from engine import *
 from scenes import SHOTS, NO_HUD
 
 FPS = 24
-LEAD = 0.55      # respiro antes da fala em plano de cena nova
-GAP = 0.32       # respiro após cada fala
+LEAD = 0.8      # respiro antes da fala em plano de cena nova
+GAP = 0.45       # respiro após cada fala
 
 def timeline(mod='roteiro'):
     R = importlib.import_module(mod)
@@ -23,7 +23,7 @@ def timeline(mod='roteiro'):
             s['k'] = shots[-1]['k']
         vd = vo[i]['dur'] if vo else max(1.5, len(s['t']) / 15)
         lead = LEAD if 'scene' in s else 0.0
-        extra = 1.0 if s['k'] in ('title', 'end_card') else 0.0
+        extra = 2.0 if s['k'] in ('title', 'end_card') else 0.0
         prev = hud
         if 'h' in s:
             hud = s['h']

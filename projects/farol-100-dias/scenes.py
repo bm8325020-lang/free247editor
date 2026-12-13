@@ -306,7 +306,9 @@ def shot_lantern(c, sh, lt, d, gt):
         rrect(c, 1340, 760, 220, 46, 4); col(c, '#F2EEE2'); c.fill(); c.rectangle(1448, 760, 4, 46); col(c, '#8A8A8A'); c.fill()
     pose = sh.get('pose', 'stand')
     if pose == 'sit':
-        person(c, 560, 880, 1.8, gt, 'sit', sh.get('expr', 'neutral'))
+        rrect(c, 440, 800, 250, 130, 8); col(c, '#6A4A2E'); c.fill()
+        c.rectangle(440, 840, 250, 6); col(c, '#4E3420'); c.fill()
+        person(c, 530, 800, 1.8, gt, 'sit', sh.get('expr', 'neutral'))
     elif pose == 'clean':
         person(c, 690, 960, 2.0, gt, 'clean', sh.get('expr', 'neutral'))
     else:
