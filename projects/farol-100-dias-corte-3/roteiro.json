@@ -1,0 +1,181 @@
+{
+ "title": "Como manter um farol aceso com 7 litros de diesel",
+ "world": "farol",
+ "formato": "vertical",
+ "hook": "7 LITROS DE DIESEL. COMO MANTER O FAROL ACESO?",
+ "parent": "farol-100-dias",
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "can",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ]
+ ],
+ "title_card": [
+  "PRESO NUM FAROL",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "end_card": {
+  "question": "NO DIA 63, VOCÊ...",
+  "a": "LIGAVA O FAROL",
+  "b": "GUARDAVA O DIESEL"
+ },
+ "script": [
+  {
+   "lines": [
+    [
+     "7 L",
+     "blue"
+    ],
+    [
+     "÷ 2 L/NOITE",
+     "orange"
+    ],
+    [
+     "= 3 NOITES",
+     "cream"
+    ]
+   ],
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ],
+   "t": "Dia cinquenta e um. Sete litros de diesel.",
+   "k": "card_math",
+   "scene": true
+  },
+  {
+   "tod": "dusk",
+   "light": "off",
+   "pose": "sit",
+   "expr": "worried",
+   "t": "Eu estava sentado lá em cima, olhando aquela lente enorme, cheia de anéis de vidro.",
+   "k": "lantern",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "expr": "surprised",
+   "mood": "dusk",
+   "t": "E aí a regra dois fez sentido.",
+   "k": "face",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "t": "A lente pega uma luz pequena e joga ela a quilômetros de distância. O que importa não é o tamanho do fogo. É o vidro.",
+   "k": "lens_diagram",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "tod": "dusk",
+   "pose": "hold_lamp",
+   "expr": "happy",
+   "prop": "lamp",
+   "t": "No depósito tinha um lampião a querosene velho, e uns cinco litros de querosene.",
+   "k": "room",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "tod": "night",
+   "light": "lamp_place",
+   "pose": "stand",
+   "expr": "determined",
+   "t": "Eu coloquei o lampião bem no centro da lente.",
+   "k": "lantern",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "tod": "night",
+   "beam": "lamp",
+   "cam": "wide",
+   "t": "Funcionou. Mais fraco, mas funcionou. E um lampião gasta quase nada.",
+   "k": "ext",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "lines": [
+    [
+     "5 L QUEROSENE",
+     "blue"
+    ],
+    [
+     "÷ 0,2 L/NOITE",
+     "orange"
+    ],
+    [
+     "= 25 NOITES",
+     "cream"
+    ]
+   ],
+   "t": "Cinco litros, a dois décimos por noite: vinte e cinco noites. E o diesel ficou guardado, pra emergência.",
+   "k": "card_math",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "expr": "surprised",
+   "mood": "dusk",
+   "t": "Só que o maior problema ainda nem tinha chegado.",
+   "k": "face",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ]
+  },
+  {
+   "t": "A história inteira, do dia um ao dia cem, tá no vídeo completo. Link aqui embaixo.",
+   "k": "face",
+   "h": [
+    51,
+    88,
+    7,
+    13
+   ],
+   "expr": "determined"
+  }
+ ]
+}

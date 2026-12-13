@@ -39,7 +39,7 @@ def timeline(project):
         shots.append(s); t += s['dur']
     return shots, t
 
-def draw_frame(c, shots, gt, world):
+def draw_frame(c, shots, gt, world, overlays=True):
     lo, hi = 0, len(shots) - 1
     while lo < hi:
         m = (lo + hi + 1) // 2
@@ -55,14 +55,15 @@ def draw_frame(c, shots, gt, world):
     fn(c, sh, lt, d, gt)
     c.restore()
     vignette(c)
-    if sh['k'] not in world.NO_HUD:
+    if overlays and sh['k'] not in world.NO_HUD:
         k = ease(lt / 0.8)
         h0, h1 = sh['hud_prev'], sh['hud']
         vals = [h1[0]] + [round(lerp(h0[j], h1[j], k)) for j in (1, 2, 3)]
         hud(c, vals, sh['meta'].get('hud'))
         if sh['newday'] and sh['k'] not in ('card_math', 'card_list', 'diary'):
             day_stamp(c, h1[0], lt)
-    caption(c, sh['t'], lt - sh['lead'], sh['vdur'])
+    if overlays:
+        caption(c, sh['t'], lt - sh['lead'], sh['vdur'])
     a = 0
     if 'scene' in sh:
         a = max(a, 1 - ease(lt / 0.4))
@@ -72,6 +73,107 @@ def draw_frame(c, shots, gt, world):
     if a > 0:
         c.rectangle(0, 0, W, H); c.set_source_rgba(0, 0, 0, a); c.fill()
     return sh
+
+# ---------- formato vertical (Shorts 1080x1920) ----------
+VW, VH = 1080, 1920
+SC = 0.8                 # escala da cena 16:9 dentro do quadro vertical
+SY = 560                 # topo da faixa da cena
+SH = int(H * SC)         # altura da faixa (864)
+
+def wrap(txt, maxc):
+    out, cur = [], ''
+    for w in txt.split():
+        if cur and len(cur) + 1 + len(w) > maxc:
+            out.append(cur); cur = w
+        else:
+            cur = (cur + ' ' + w).strip()
+    if cur:
+        out.append(cur)
+    return out
+
+def banner(c, lines, y0, size, hcol='#FFFFFF', a=1.0, sc=1.0, cols=None):
+    c.save(); c.translate(VW / 2, y0); c.scale(sc, sc)
+    for i, ln in enumerate(lines):
+        w_ = text_w(c, ln, size)
+        h_ = cols[i] if cols else (hcol if i % 2 == 0 else '#FFD54A')
+        text(c, ln, -w_ / 2, i * size * 1.12, size, h_, 'Inter Black', a=a, stroke=12, stroke_h='#111118')
+    c.restore()
+
+def hook_lines(txt, maxc=17):
+    """1ª frase branca, 2ª amarela"""
+    import re
+    sents = [x for x in re.split(r'(?<=[.?!])\s+', txt.strip()) if x]
+    lines, cols = [], []
+    for j, se in enumerate(sents):
+        for ln in wrap(se, maxc):
+            lines.append(ln); cols.append('#FFFFFF' if j % 2 == 0 else '#FFD54A')
+    return lines, cols
+
+class Vertical:
+    def __init__(self):
+        self.off = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+        self.oc = cairo.Context(self.off)
+        self.surf = cairo.ImageSurface(cairo.FORMAT_RGB24, VW, VH)
+        self.c = cairo.Context(self.surf)
+
+    def draw(self, shots, gt, world, total):
+        sh = draw_frame(self.oc, shots, gt, world, overlays=False)
+        self.off.flush()
+        c = self.c; meta = sh['meta']
+        g = cairo.LinearGradient(0, 0, 0, VH)
+        g.add_color_stop_rgb(0, .07, .06, .09); g.add_color_stop_rgb(1, .03, .03, .04)
+        c.set_source(g); c.paint()
+        # cena (recorte central)
+        cx = sh.get('vx', W / 2)
+        c.save()
+        c.rectangle(0, SY, VW, SH); c.clip()
+        c.translate(VW / 2, SY); c.scale(SC, SC); c.translate(-cx, 0)
+        c.set_source_surface(self.off, 0, 0); c.paint()
+        c.restore()
+        lt = gt - sh['start']
+        # HUD + dia dentro da faixa da cena
+        if sh['k'] not in world.NO_HUD:
+            k = ease(lt / 0.8)
+            h0, h1 = sh['hud_prev'], sh['hud']
+            vals = [h1[0]] + [round(lerp(h0[j], h1[j], k)) for j in (1, 2, 3)]
+            c.save(); c.translate(0, SY - 6); hud(c, vals, meta.get('hud')); c.restore()
+            if sh['newday'] and sh['k'] not in ('card_math', 'card_list', 'diary'):
+                c.save(); c.translate(-20, SY - 40); day_stamp(c, h1[0], lt); c.restore()
+        # gancho no topo / chamada no fim
+        last = sh is shots[-1]
+        if not last:
+            ls, cs = hook_lines(meta.get('hook', ''))
+            size = 80 if len(ls) <= 3 else 70
+            banner(c, ls, SY - 40 - (len(ls) - 1) * size * 1.12, size, cols=cs)
+        else:
+            p = 1 + 0.04 * math.sin(gt * 6)
+            k = ease(lt / 0.4)
+            banner(c, ['VÍDEO COMPLETO', 'NO MEU CANAL'], 270, 88, a=k, sc=p)
+            text(c, '▼  link aqui embaixo  ▼', VW / 2 - text_w(c, '▼  link aqui embaixo  ▼', 40, 'Inter', 1) / 2,
+                 SY + SH + 330, 40, '#FFFFFF', 'Inter', a=k * (0.6 + 0.4 * math.sin(gt * 5)), weight=1)
+        # legenda grande abaixo da cena
+        caption(c, sh['t'], lt - sh['lead'], sh['vdur'], y=SY + SH + 150, cx=VW / 2, size=76, maxc=17)
+        # barra de progresso fina (retém atenção)
+        c.rectangle(0, VH - 10, VW * gt / total, 10); col(c, '#FFD54A'); c.fill()
+        return sh
+
+def render_range_v(args):
+    project, f0, f1, path = args
+    shots, total = timeline(project)
+    world = worlds.get(shots[0]['meta'].get('world', 'farol'))
+    V = Vertical()
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr0', '-s', f'{VW}x{VH}',
+                          '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19',
+                          '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
+    for f in range(f0, f1):
+        V.draw(shots, f / FPS, world, total)
+        V.surf.flush()
+        p.stdin.write(V.surf.get_data())
+    p.stdin.close(); p.wait()
+    return path
+
+def is_vertical(project):
+    return load(project).get('formato') == 'vertical'
 
 def render_range(args):
     project, f0, f1, path = args
@@ -96,13 +198,21 @@ def preview(project, idx=None, out=None):
     for f in os.listdir(out):
         if f.endswith('.png'):
             os.remove(os.path.join(out, f))
-    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(surf)
+    vert = is_vertical(project)
+    if vert:
+        V = Vertical(); surf = V.surf
+    else:
+        surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(surf)
     if idx is None:
         idx = list(range(0, len(shots), max(1, len(shots) // 12)))
     files = []
     for i in idx:
         sh = shots[i]
-        draw_frame(c, shots, sh['start'] + sh['lead'] + sh['vdur'] * 0.6, world)
+        tt = sh['start'] + sh['lead'] + sh['vdur'] * 0.6
+        if vert:
+            V.draw(shots, tt, world, total)
+        else:
+            draw_frame(c, shots, tt, world)
         p = os.path.join(out, f'shot_{i:03d}.png'); surf.write_to_png(p); files.append(p)
     return files, total
 
@@ -115,7 +225,7 @@ def video(project, progress=None):
     jobs = [(project, k * step, min(n, (k + 1) * step), os.path.join(out, f'part_{k:02d}.mp4')) for k in range(parts)]
     done = 0
     with Pool(os.cpu_count() or 4) as pool:
-        for _ in pool.imap_unordered(render_range, jobs):
+        for _ in pool.imap_unordered(render_range_v if is_vertical(project) else render_range, jobs):
             done += 1
             if progress:
                 progress(done / parts)

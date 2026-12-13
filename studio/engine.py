@@ -614,11 +614,11 @@ def chunks(txt, maxc=26):
         out.append(cur)
     return out
 
-def caption(c, txt, lt, vdur, y=985):
+def caption(c, txt, lt, vdur, y=985, cx=None, size=60, maxc=26):
     """chunked captions timed by char proportion over the voice duration"""
     if lt < 0 or lt > vdur + 0.15:
         return
-    cs = chunks(txt)
+    cs = chunks(txt, maxc)
     lens = [sum(len(w) + 1 for w in ch) + 4 for ch in cs]
     tot = sum(lens); acc = 0
     for ch, ln in zip(cs, lens):
@@ -626,11 +626,10 @@ def caption(c, txt, lt, vdur, y=985):
         if st <= lt < en or (ch is cs[-1] and lt >= st):
             k = lt - st
             sc = 0.85 + 0.15 * back_out(k / 0.18)
-            size = 60
             words = [w for w in ch]
             ws = [text_w(c, w.upper() + ' ', size) for w in words]
             total = sum(ws)
-            c.save(); c.translate(W / 2, y); c.scale(sc, sc)
+            c.save(); c.translate(W / 2 if cx is None else cx, y); c.scale(sc, sc)
             x = -total / 2
             for w, wd in zip(words, ws):
                 bare = w.strip('.,:;!?').lower()

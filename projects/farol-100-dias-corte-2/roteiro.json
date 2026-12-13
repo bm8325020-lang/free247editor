@@ -1,0 +1,140 @@
+{
+ "title": "Diesel pra uma noite. Um barco indo pro recife.",
+ "world": "farol",
+ "formato": "vertical",
+ "hook": "DIESEL PRA 1 NOITE. O FAROL OU EU?",
+ "parent": "farol-100-dias",
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "can",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ]
+ ],
+ "title_card": [
+  "PRESO NUM FAROL",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "end_card": {
+  "question": "NO DIA 63, VOCÊ...",
+  "a": "LIGAVA O FAROL",
+  "b": "GUARDAVA O DIESEL"
+ },
+ "script": [
+  {
+   "tod": "storm",
+   "beam": "lamp",
+   "rain": 1.0,
+   "cam": "wide",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ],
+   "t": "Dia sessenta e três. Três da manhã. A tempestade não para, e o meu diesel dá pra uma noite. Só uma.",
+   "k": "ext",
+   "scene": true
+  },
+  {
+   "tod": "storm",
+   "beam": "lamp",
+   "rain": 1.0,
+   "boat": "fishing_far",
+   "cam": "sea",
+   "t": "Lá fora, no meio do mar, alguém acabou de piscar uma luz de volta pra mim.",
+   "k": "ext",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ]
+  },
+  {
+   "tod": "storm",
+   "beam": "lamp",
+   "rain": 1.0,
+   "boat": "fishing_far",
+   "cam": "sea",
+   "reef": true,
+   "t": "Três da manhã. Tempestade. E lá longe, perto do recife, uma luzinha piscando.",
+   "k": "ext",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ]
+  },
+  {
+   "tod": "storm",
+   "rain": 1.0,
+   "t": "Era um barco de pesca pequeno, perdido, indo direto pra pedra.",
+   "k": "sea_boat",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ]
+  },
+  {
+   "tod": "storm",
+   "light": "lamp",
+   "pose": "stand",
+   "expr": "scared",
+   "rain": 1.0,
+   "t": "O lampião não era forte o suficiente pra eles verem a tempo. Eu precisava do farol de verdade.",
+   "k": "lantern",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ]
+  },
+  {
+   "expr": "worried",
+   "mood": "storm",
+   "t": "E eu tinha diesel pra exatamente uma noite. A minha reserva. O que eu guardava pra quando viessem me buscar.",
+   "k": "face",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ]
+  },
+  {
+   "expr": "scared",
+   "mood": "storm",
+   "t": "Se eu ligar o farol de verdade, eles vivem. Se eu guardar o diesel, quem vive sou eu.",
+   "k": "face",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ]
+  },
+  {
+   "t": "A história inteira, do dia um ao dia cem, tá no vídeo completo. Link aqui embaixo.",
+   "k": "face",
+   "h": [
+    63,
+    48,
+    7,
+    11
+   ],
+   "expr": "determined"
+  }
+ ]
+}

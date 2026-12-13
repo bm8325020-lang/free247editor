@@ -1,0 +1,183 @@
+{
+ "title": "30 zumbis na porta e uma criança chorando do outro lado da rua",
+ "world": "apocalipse",
+ "formato": "vertical",
+ "hook": "30 ZUMBIS NA PORTA. UMA CRIANÇA DO OUTRO LADO.",
+ "parent": "apocalipse-mercado",
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ],
+  [
+   "battery",
+   "%"
+  ]
+ ],
+ "title_card": [
+  "PRESO NUM SUPERMERCADO",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "end_card": {
+  "question": "NO DIA 47, VOCÊ...",
+  "a": "ABRIA A PORTA",
+  "b": "FICAVA SEGURO"
+ },
+ "script": [
+  {
+   "shake": 0.9,
+   "expr": "scared",
+   "h": [
+    47,
+    1290,
+    480,
+    40
+   ],
+   "t": "Dia quarenta e sete. A porta dos fundos do mercado está cedendo, e tem mais de trinta deles lá fora.",
+   "k": "backdoor",
+   "vx": 800,
+   "scene": true
+  },
+  {
+   "tod": "night",
+   "cam": "cross",
+   "kid": true,
+   "zombies": 10,
+   "t": "E agora mesmo, do outro lado da rua, eu ouvi uma criança chorando.",
+   "k": "street",
+   "h": [
+    47,
+    1290,
+    480,
+    40
+   ]
+  },
+  {
+   "expr": "scared",
+   "mood": "night",
+   "t": "Se eu abrir aquela porta, eu posso perder tudo. Se eu não abrir, eu nunca mais vou conseguir dormir.",
+   "k": "face",
+   "h": [
+    47,
+    1290,
+    480,
+    40
+   ]
+  },
+  {
+   "expr": "determined",
+   "mood": "night",
+   "t": "Eu pensei na regra um. Barulho chama. E se o barulho estivesse longe da gente?",
+   "k": "face",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ]
+  },
+  {
+   "power": "off",
+   "prop": "alarm_clock",
+   "pose": "hold",
+   "expr": "determined",
+   "flashlight": true,
+   "t": "No corredor de eletrônicos, eu peguei seis despertadores e acertei todos pras três da manhã.",
+   "k": "aisle",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ]
+  },
+  {
+   "tod": "night",
+   "pose": "point",
+   "expr": "determined",
+   "garden": 0.5,
+   "t": "Joguei do telhado, um por um, o mais longe que eu consegui, pro lado do terreno baldio.",
+   "k": "roof",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ]
+  },
+  {
+   "tod": "night",
+   "cam": "wide",
+   "zombies": 24,
+   "lure": "left",
+   "t": "Três da manhã. Os despertadores tocaram. E a horda inteira virou pro lado do barulho.",
+   "k": "street",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ]
+  },
+  {
+   "tod": "night",
+   "cam": "wide",
+   "zombies": 8,
+   "lure": "left",
+   "char": "run_cart",
+   "expr": "scared",
+   "t": "Eu saí pela porta da frente com um carrinho de compras e atravessei a rua correndo.",
+   "k": "street",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ]
+  },
+  {
+   "expr": "scared",
+   "mood": "night",
+   "who": "teo",
+   "t": "O nome dele era Téo. Ele subiu no carrinho sem eu precisar pedir.",
+   "k": "face",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ]
+  },
+  {
+   "tod": "night",
+   "cam": "wide",
+   "zombies": 10,
+   "char": "run_cart",
+   "kid_in_cart": true,
+   "expr": "scared",
+   "t": "Na volta, um deles virou. Depois outro. Depois a rua inteira.",
+   "k": "street",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ]
+  },
+  {
+   "t": "A história inteira, do dia um ao dia cem, tá no vídeo completo. Link aqui embaixo.",
+   "k": "face",
+   "h": [
+    47,
+    1290,
+    420,
+    60
+   ],
+   "expr": "determined"
+  }
+ ]
+}

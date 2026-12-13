@@ -1,0 +1,173 @@
+{
+ "title": "Comida pra 1 ano. Água pra 67 dias.",
+ "world": "apocalipse",
+ "formato": "vertical",
+ "hook": "COMIDA PRA 1 ANO. ÁGUA PRA 67 DIAS.",
+ "parent": "apocalipse-mercado",
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ],
+  [
+   "battery",
+   "%"
+  ]
+ ],
+ "title_card": [
+  "PRESO NUM SUPERMERCADO",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "end_card": {
+  "question": "NO DIA 47, VOCÊ...",
+  "a": "ABRIA A PORTA",
+  "b": "FICAVA SEGURO"
+ },
+ "script": [
+  {
+   "power": "off",
+   "pose": "sit",
+   "expr": "worried",
+   "flashlight": true,
+   "h": [
+    9,
+    536,
+    491,
+    98
+   ],
+   "t": "Dia nove preso num supermercado no apocalipse zumbi. Foi aí que eu fiz a conta que me tirou o sono.",
+   "k": "aisle",
+   "scene": true
+  },
+  {
+   "lines": [
+    [
+     "536 L",
+     "blue"
+    ],
+    [
+     "÷ 8 L/DIA",
+     "orange"
+    ],
+    [
+     "= 67 DIAS",
+     "cream"
+    ]
+   ],
+   "t": "Quinhentos e trinta e seis litros, dividido por oito litros por dia, pra duas pessoas.",
+   "k": "card_math",
+   "h": [
+    9,
+    536,
+    491,
+    98
+   ]
+  },
+  {
+   "expr": "scared",
+   "mood": "dusk",
+   "t": "Sessenta e sete dias. A gente tinha comida pra um ano, e ia morrer de sede em dois meses.",
+   "k": "face",
+   "h": [
+    9,
+    536,
+    491,
+    98
+   ]
+  },
+  {
+   "tod": "day",
+   "pose": "walk",
+   "expr": "neutral",
+   "h": [
+    12,
+    512,
+    488,
+    97
+   ],
+   "tank": false,
+   "t": "Dia doze. Procurando um jeito de colher chuva, eu achei uma escada de serviço atrás do estoque.",
+   "k": "roof",
+   "scene": true
+  },
+  {
+   "tod": "day",
+   "pose": "point",
+   "expr": "surprised",
+   "tank": true,
+   "t": "E lá em cima, no telhado, uma caixa d'água de mil litros. Cheia.",
+   "k": "roof",
+   "h": [
+    12,
+    512,
+    488,
+    97
+   ]
+  },
+  {
+   "lines": [
+    [
+     "512 L + 1000 L",
+     "blue"
+    ],
+    [
+     "÷ 8 L/DIA",
+     "orange"
+    ],
+    [
+     "= 189 DIAS",
+     "cream"
+    ]
+   ],
+   "h": [
+    12,
+    1512,
+    488,
+    97
+   ],
+   "t": "Mil e quinhentos litros. Duzentos dias. Eu ri tão alto que a dona Lurdes me deu um tapa na nuca.",
+   "k": "card_math"
+  },
+  {
+   "expr": "worried",
+   "mood": "day",
+   "who": "lurdes",
+   "t": "Porque o barulho chama eles. Essa foi a primeira regra.",
+   "k": "face",
+   "h": [
+    12,
+    1512,
+    488,
+    97
+   ]
+  },
+  {
+   "expr": "scared",
+   "mood": "dusk",
+   "t": "Mas a água ia ser o menor dos problemas.",
+   "k": "face",
+   "h": [
+    9,
+    536,
+    491,
+    98
+   ],
+   "scene": true
+  },
+  {
+   "t": "A história inteira, do dia um ao dia cem, tá no vídeo completo. Link aqui embaixo.",
+   "k": "face",
+   "h": [
+    9,
+    536,
+    491,
+    98
+   ],
+   "expr": "determined"
+  }
+ ]
+}

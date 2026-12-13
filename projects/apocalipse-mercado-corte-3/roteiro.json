@@ -1,0 +1,130 @@
+{
+ "title": "O helicóptero passou… e foi embora",
+ "world": "apocalipse",
+ "formato": "vertical",
+ "hook": "O HELICÓPTERO PASSOU. E FOI EMBORA.",
+ "parent": "apocalipse-mercado",
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ],
+  [
+   "battery",
+   "%"
+  ]
+ ],
+ "title_card": [
+  "PRESO NUM SUPERMERCADO",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "end_card": {
+  "question": "NO DIA 47, VOCÊ...",
+  "a": "ABRIA A PORTA",
+  "b": "FICAVA SEGURO"
+ },
+ "script": [
+  {
+   "tod": "day",
+   "pose": "point",
+   "expr": "surprised",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "sos": true,
+   "garden": 0.9,
+   "heli": "far",
+   "h": [
+    92,
+    1330,
+    250,
+    5
+   ],
+   "t": "Dia noventa e dois preso num supermercado. A gente ouviu primeiro. Um barulho de hélice, longe.",
+   "k": "roof",
+   "scene": true
+  },
+  {
+   "tod": "day",
+   "pose": "wave",
+   "expr": "scared",
+   "who": [
+    "lurdes",
+    "teo"
+   ],
+   "sos": true,
+   "garden": 0.9,
+   "heli": "pass",
+   "t": "Ele passou a dois quarteirões. A gente gritou, acenou, o Téo jogou o boné pra cima.",
+   "k": "roof",
+   "h": [
+    92,
+    1330,
+    250,
+    5
+   ]
+  },
+  {
+   "expr": "sad",
+   "mood": "dusk",
+   "t": "E ele foi embora.",
+   "k": "face",
+   "h": [
+    92,
+    1330,
+    250,
+    5
+   ]
+  },
+  {
+   "tod": "dusk",
+   "pose": "sit",
+   "expr": "sad",
+   "sos": true,
+   "garden": 0.9,
+   "t": "De dia, um telhado pintado é só mais um telhado. Ninguém olha pra baixo.",
+   "k": "roof",
+   "h": [
+    92,
+    1330,
+    250,
+    5
+   ]
+  },
+  {
+   "title": "REGRAS DA DONA LURDES",
+   "lines": [
+    "1. Barulho chama.",
+    "2. Luz chama.",
+    "3. Ninguém fica pra trás."
+   ],
+   "keep": 3,
+   "highlight": 1,
+   "t": "Regra dois: luz chama. Era a regra que mantinha a gente vivo. E a gente decidiu quebrar.",
+   "k": "diary",
+   "h": [
+    99,
+    1250,
+    226,
+    0
+   ],
+   "scene": true
+  },
+  {
+   "t": "A história inteira, do dia um ao dia cem, tá no vídeo completo. Link aqui embaixo.",
+   "k": "face",
+   "h": [
+    99,
+    1250,
+    226,
+    0
+   ],
+   "expr": "determined"
+  }
+ ]
+}
