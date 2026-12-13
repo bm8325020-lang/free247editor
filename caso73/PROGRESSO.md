@@ -2,6 +2,25 @@
 
 Leia de cima para baixo. A rodada mais nova fica no topo.
 
+## Rodada 18: vizinha suspeita, entregador inocente, pistas, câmera no celular, epílogo, motivo
+
+- **Motivo:** o personagem foi dormir no Rafa porque o pai dele ia buscar as coisas em casa naquela noite.
+  - Isso aparece na carta, nas mensagens da mãe e numa conversa com o Rafa depois do truco.
+  - No fim, a mãe conta que o pai veio de madrugada quando você não respondia. O epílogo fecha isso.
+- **Mais rotina no Ato 1:** depois do truco, o celular vibra e você vai até o portão, onde pega sinal, para responder sua mãe.
+- **Dona Zuleica suspeita desde cedo:** no portão, ela está parada na calçada, na garoa, olhando pra você e depois pra janela de cima. O Rafa diz que a mãe dele acha que foi ela que pegou o dinheiro.
+  - Depois aparece um bilhete por baixo da porta: "NÃO DEIXEM A CASA NO ESCURO. — Z." Parece ameaça.
+  - Na parte da vizinha descobre-se que era aviso. No epílogo, ela passou 50 anos escrevendo esse bilhete.
+- **Edson, o entregador, inocente:**
+  - às 22:14, o celular dele aparece no quintal, vibrando, com a foto do filho na tela;
+  - de manhã, a pizzaria avisa que ele foi achado no ponto de ônibus;
+  - ele conta que passou a noite parado no portão porque alguém chamava o nome dele de dentro da casa, com a voz da filha.
+- **Pistas novas:** bilhete, celular do Edson e uma luz acesa no quarto trancado de cima, vista da rua. Todas são opcionais.
+- **Celular como ferramenta:**
+  - **Lanterna** fraca, que gasta a bateria do celular. Ela começa em 64%.
+  - **Câmera:** o flash ilumina o cômodo. De madrugada, às vezes aparece alguém em pé no fundo da foto, que não está lá quando você olha.
+- **Epílogo em texto** antes dos créditos, nos três finais: o que aconteceu com o Rafa, o Edson, a Dona Zuleica, a casa e o seu pai.
+
 ## Rodada 17: carta com seu nome, celular, pistas no lugar de sustos, versão PC
 
 - **Carta:** no MODO HISTÓRIA o jogo pergunta seu nome (ou o do seu canal) e abre com uma carta de quem viveu a história, endereçada a você. O nome fica salvo.

@@ -184,6 +184,7 @@ func olhou_atras() -> void:
 	var para: Vector3 = de + f * 3.5
 	var q := PhysicsRayQueryParameters3D.create(de, para)
 	q.exclude = [m.jog.get_rid()]
+	q.collision_mask = 1   # so paredes e moveis (nao as areas de interacao)
 	if not m.jog.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 		return      # parede no caminho: nao aparece (nada de vulto dentro da parede)
 	_vultos += 1

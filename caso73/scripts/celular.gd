@@ -25,6 +25,15 @@ var _toast: PanelContainer
 var _toast_lbl: Label
 var _toast_t := 0.0
 var _ctrl_antes := true
+## Ferramentas do celular: lanterna fraca (gasta a bateria do celular) e camera.
+## A camera ve o que o olho nao ve: de madrugada, as vezes tem alguem no fundo da foto.
+var bateria_cel := 0.64
+var luz_cel: SpotLight3D
+var luz_on := false
+var fotos := 0
+var _foto_vulto_em := -999.0
+var _tirando := false
+var forcar_vulto := false   # testes
 
 
 func _init(main: Node) -> void:
@@ -157,6 +166,11 @@ func _process(dt: float) -> void:
 	# o jogo nao para com o celular aberto (ela pode chegar). So nao anda.
 	if aberto and (m._pego or m.lendo):
 		fechar()
+	if luz_on:
+		bateria_cel = maxf(0.05, bateria_cel - dt / 1100.0)
+		if bateria_cel <= 0.05:
+			_luz(false)
+			m.fala("", "Bateria fraca. A lanterna do celular desligou sozinha.")
 
 
 # ---------------------------------------------------------------- tela do celular
@@ -210,6 +224,7 @@ func _montar() -> void:
 	lh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	st.add_child(lh)
 	st.add_child(_rotulo("▂▄▆ 4G" if tem_sinal() else "SEM SINAL", 11, Color(0.2, 0.2, 0.25) if tem_sinal() else Color(0.75, 0.2, 0.15)))
+	st.add_child(_rotulo("   %d%%" % int(bateria_cel * 100.0), 11, Color(0.75, 0.2, 0.15) if bateria_cel < 0.15 else Color(0.2, 0.2, 0.25)))
 	var topo := HBoxContainer.new()
 	vb.add_child(topo)
 	var voltar := Button.new()
@@ -267,6 +282,26 @@ func _limpar() -> void:
 func _mostrar_lista() -> void:
 	_limpar()
 	_titulo.text = "Mensagens"
+	# ferramentas
+	var ferr := HBoxContainer.new()
+	ferr.add_theme_constant_override("separation", 6)
+	_corpo.add_child(ferr)
+	for nome in ["LANTERNA: " + ("ON" if luz_on else "OFF"), "CÂMERA"]:
+		var fb := Button.new()
+		fb.text = nome
+		fb.focus_mode = Control.FOCUS_NONE
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.add_theme_font_size_override("font_size", 12)
+		fb.add_theme_color_override("font_color", Color(0.1, 0.1, 0.15))
+		fb.add_theme_color_override("font_hover_color", Color(0.1, 0.1, 0.15))
+		_estilo(fb, Color(1.0, 0.95, 0.75) if (luz_on and nome.begins_with("L")) else Color(0.9, 0.92, 0.95), Color(0.75, 0.75, 0.8))
+		if nome.begins_with("L"):
+			fb.pressed.connect(func() -> void:
+				_luz(not luz_on)
+				_mostrar_lista())
+		else:
+			fb.pressed.connect(tirar_foto)
+		ferr.add_child(fb)
 	for c in CONTATOS:
 		var conv: Array = conversas[c]
 		if conv.is_empty():
@@ -369,3 +404,101 @@ func fechar_mostrar() -> void:
 func entregar_tudo() -> void:
 	while not _fila.is_empty():
 		_entregar(_fila.pop_front())
+
+
+# ---------------------------------------------------------------- ferramentas
+
+func _luz(ligar: bool) -> void:
+	if ligar and bateria_cel <= 0.05:
+		m.som("clique", -14)
+		return
+	if luz_cel == null:
+		luz_cel = SpotLight3D.new()
+		luz_cel.light_color = Color(0.85, 0.9, 1.0)
+		luz_cel.light_energy = 1.1
+		luz_cel.spot_range = 6.5
+		luz_cel.spot_angle = 38.0
+		luz_cel.spot_attenuation = 1.6
+		luz_cel.light_specular = 0.0
+		m.jog.camera.add_child(luz_cel)
+		luz_cel.position = Vector3(0.15, -0.15, 0)
+	luz_on = ligar
+	luz_cel.visible = ligar
+	m.som("clique", -10)
+	m.analise.marcar("evento", "luz_cel_" + ("on" if ligar else "off"))
+
+
+## Tira uma foto do que esta na frente. De madrugada (e com calma entre uma e outra),
+## a foto pode mostrar alguem parado no escuro que nao esta la.
+func tirar_foto() -> void:
+	if _tirando:
+		return
+	_tirando = true
+	fechar()
+	m.jog.controle = false
+	await m.get_tree().process_frame
+	fotos += 1
+	var vulto: Node3D = null
+	var agora := Time.get_ticks_msec() / 1000.0
+	var madrugada := hora >= "22" or hora < "06"
+	if forcar_vulto or madrugada and agora - _foto_vulto_em > 70.0 and randf() < (0.6 if fotos == 1 else 0.35):
+		vulto = _vulto_na_foto()
+		if vulto != null:
+			_foto_vulto_em = agora
+	# o flash ilumina o comodo na foto
+	var flash_luz := OmniLight3D.new()
+	flash_luz.light_color = Color(0.92, 0.95, 1.0)
+	flash_luz.light_energy = 2.2
+	flash_luz.omni_range = 8.0
+	m.jog.camera.add_child(flash_luz)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := m.get_viewport().get_texture().get_image()
+	flash_luz.queue_free()
+	var com_vulto := vulto != null
+	if com_vulto:
+		vulto.queue_free()
+	m.som("clique", -2)
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0.9)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(flash)
+	var tw := flash.create_tween()
+	tw.tween_property(flash, "color:a", 0.0, 0.35)
+	tw.tween_callback(flash.queue_free)
+	await m.espera(0.4)
+	m.lendo = true
+	var leg := "Nada. Só o escuro e o granulado da câmera."
+	if com_vulto:
+		leg = "Lá no fundo da foto, alguém em pé. Alto demais. Você olha pra frente: não tem ninguém."
+		print("FOTO VULTO")
+	print("FOTO ", fotos)
+	m.analise.marcar("evento", "foto" + ("_vulto" if com_vulto else ""))
+	await m.hud.mostrar_imagem(ImageTexture.create_from_image(img), leg)
+	if com_vulto:
+		m.medo.forcar(0.8, 2.0)
+	m.lendo = false
+	m.jog.controle = true
+	_tirando = false
+
+
+func _vulto_na_foto() -> Node3D:
+	var cam: Camera3D = m.jog.camera
+	var f := -cam.global_transform.basis.z
+	f.y = 0.0
+	f = f.normalized()
+	var de: Vector3 = cam.global_position
+	for dist in [4.5, 3.4, 2.6, 2.0]:
+		var para: Vector3 = de + f * dist
+		var q := PhysicsRayQueryParameters3D.create(de, para + f * 0.5)
+		q.exclude = [m.jog.get_rid()]
+		q.collision_mask = 1   # so paredes e moveis (nao as areas de interacao)
+		var hit: Dictionary = m.jog.get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			var piso: float = 0.0 if de.y < m.casa.Y2 + 0.5 else m.casa.Y2
+			var v: Node3D = m.casa.modelo("coisa_foto", m.casa.COISA, 2.15, Vector3(para.x, piso, para.z), 0)
+			PS1.tingir(v, Color(0.35, 0.33, 0.32))
+			v.rotation.y = atan2(de.x - para.x, de.z - para.z)
+			return v
+	return null

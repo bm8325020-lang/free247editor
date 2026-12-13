@@ -810,6 +810,80 @@ func _iniciar() -> void:
 				await espera(2.0)
 		"teste-ato2-tour":
 			await _teste_ato2_tour()
+		"teste-pistas2":
+			var pasta := OS.get_environment("CASO73_SHOT")
+			hud.preto(0.0)
+			_estado_pos_ato1()
+			luz_geral(true)
+			jog.controle = false
+			# vizinha no muro
+			jog.position = Vector3(1.7, 0, 9.2)
+			casa.zuleica.visible = true
+			casa.zuleica.position = Vector3(2.0, 0, 12.5)
+			npc_virar_para(casa.zuleica, jog.position, 0.05)
+			var poste := OmniLight3D.new()
+			poste.light_color = Color(1.0, 0.75, 0.45)
+			poste.light_energy = 1.6
+			poste.omni_range = 3.5
+			poste.position = Vector3(2.4, 3.0, 13.0)
+			casa.add_child(poste)
+			await jog.virar_para(casa.zuleica.global_position + Vector3(0, 1.35, 0), 0.05)
+			await espera(0.6)
+			await _foto(pasta, "p1_zuleica_muro")
+			# bilhete
+			casa.zuleica.visible = false
+			rafa.visible = false
+			pistas.bilhete()
+			jog.position = Vector3(1.75, 0, 3.4)
+			await jog.virar_para(Vector3(1.75, 0.0, 4.2), 0.05)
+			await espera(0.5)
+			await _foto(pasta, "p2_bilhete")
+			# celular do Edson no quintal
+			pistas.celular_edson()
+			jog.position = Vector3(6.6, 0, -2.9)
+			await jog.virar_para(Vector3(7.4, 0.0, -3.6), 0.05)
+			await espera(0.5)
+			await _foto(pasta, "p3_celular_edson")
+			# janela acesa vista da rua, casa apagada
+			luz_geral(false)
+			for c in COMODOS:
+				luz_acesa[c] = false
+			pistas.janela_cima()
+			jog.position = Vector3(1.7, 0, 11.6)
+			await jog.virar_para(Vector3(7.3, casa.Y2 + 1.5, 4.5), 0.05)
+			jog.controle = true
+			await espera(2.5)
+			await _foto(pasta, "p4_janela")
+			print("PISTA janela vista=", pistas.vistas.has("janela"))
+			while lendo:
+				await get_tree().process_frame
+			# celular com lanterna e camera
+			celular.ativo = true
+			celular.hora = "01:37"
+			jog.position = Vector3(0.6, 0, 3.0)
+			await jog.virar_para(Vector3(7.0, 1.4, 3.0), 0.05)
+			celular.abrir()
+			await espera(0.4)
+			await _foto(pasta, "p5_celular_ferramentas")
+			celular._luz(true)
+			celular.fechar()
+			await espera(0.4)
+			await _foto(pasta, "p6_luz_celular")
+			celular.forcar_vulto = true
+			_auto_toque()
+			celular.tirar_foto()
+			await espera(1.2)
+			await _foto(pasta, "p7_foto_vulto")
+			while celular._tirando:
+				await get_tree().process_frame
+			await espera(0.5)
+			_epilogo("amanhecer")
+			await espera(1.5)
+			await _foto(pasta, "p8_epilogo")
+			hud.toque_tela.emit()
+			await espera(1.0)
+			await _foto(pasta, "p9_epilogo2")
+			get_tree().quit()
 		"teste-celular":
 			var pasta := OS.get_environment("CASO73_SHOT")
 			hud.preto(0.0)
@@ -1523,16 +1597,93 @@ func _carta() -> void:
 		["Olá, %s." % nome,
 		"Faz tempo que eu acompanho o que você faz. Acho que tá na hora de alguém saber o que aconteceu naquela casa.",
 		"Eu nunca contei essa história inteira pra ninguém. Nem pro Rafa.",
-		"Ele me mandou um áudio numa sexta de garoa, chamando pra dormir lá. Os pais dele tinham viajado. Rua Itapetininga, 73.",
+		"Ele me mandou um áudio numa sexta de garoa, chamando pra dormir lá. Os pais dele tinham viajado. Rua Itapetininga, 73. Eu fui porque não queria estar em casa naquela noite: meu pai ia buscar as coisas dele.",
 		"Eu só fui saber depois o que aconteceu naquela rua em 1973.",
 		"Talvez, se você transformar isso num jogo, alguém entenda melhor do que eu. Essa é a minha história."],
 		[22, 14, 14, 14, 14, 14],
 		[Color(0.85, 0.2, 0.15), Color(0.85, 0.82, 0.75), Color(0.85, 0.82, 0.75), Color(0.85, 0.82, 0.75), Color(0.85, 0.82, 0.75), Color(0.95, 0.75, 0.55)])
 
 
+## Ato 1, rotina: o celular so pega na varanda. La fora, a vizinha parada no quintal dela,
+## olhando. Parece suspeita (o Rafa acha que ela pegou o dinheiro). E o motivo de voce estar ali.
+func _celular_varanda() -> void:
+	celular.msg("Mãe", "Filho, seu pai passou aqui. Levou o resto das coisas dele.",
+		["Ele falou alguma coisa?", "Tá bom, mãe."],
+		["Perguntou de você. Falei que você tava no Rafa. Aproveita a noite, tá?", "Te amo. Aproveita a noite."])
+	await fala("RAFA", "Teu celular vibrou? Duvido. Aqui dentro não pega nada.")
+	await fala("RAFA", "Vai lá na varanda. Lá às vezes pega.")
+	await esperar_usar("porta", "Vá até a varanda ver o celular", "ABRIR")
+	som3d("porta_abre", Vector3(1.45, 1.0, 4.5), -2)
+	await _abrir_porta(true)
+	await esperar_chegar(Vector3(1.7, 0, 9.2), 0.9, "Vá até o portão, lá pega melhor")
+	hud.objetivo("Abra o CELULAR e responda sua mãe")
+	print("OBJETIVO Abra o CELULAR e responda sua mãe")
+	var t := 0.0
+	while t < 45.0 and (celular.respostas.has("Mãe") or not celular._fila.is_empty()):
+		t += get_process_delta_time()
+		if _teste.ends_with("auto") and t > 1.0:
+			celular.auto_responder()
+		await get_tree().process_frame
+	while celular.aberto:
+		await get_tree().process_frame
+	hud.objetivo("")
+	await espera(2.5)
+	# a vizinha, no quintal dela, olhando por cima do muro
+	var z_vis: bool = casa.zuleica.visible
+	var z_pos: Vector3 = casa.zuleica.position
+	var z_rot: Vector3 = casa.zuleica.rotation_degrees
+	casa.zuleica.visible = true
+	casa.zuleica.position = Vector3(2.0, 0, 12.5)
+	npc_virar_para(casa.zuleica, jog.position, 0.05)
+	# luz do poste caindo nela
+	var poste := OmniLight3D.new()
+	poste.light_color = Color(1.0, 0.75, 0.45)
+	poste.light_energy = 1.6
+	poste.omni_range = 3.5
+	poste.position = Vector3(2.4, 3.0, 13.0)
+	casa.add_child(poste)
+	jog.controle = false
+	som3d("passo_molhado_2", Vector3(2.0, 0.2, 12.5), -8)
+	await jog.virar_para(casa.zuleica.global_position + Vector3(0, 1.35, 0), 1.3)
+	await fala("", "Do outro lado do portão, na calçada, uma senhora. Parada na garoa, sem guarda-chuva. Olhando pra você.")
+	await fala("VOCÊ", "...Boa noite.")
+	await espera(1.5)
+	await fala("", "Ela não responde. Só olha. Depois levanta os olhos pra janela de cima da casa do Rafa.")
+	await jog.virar_para(Vector3(7.3, casa.Y2 + 1.5, 4.5), 1.0)
+	await espera(1.4)
+	casa.zuleica.visible = false
+	som3d("porta_fecha", Vector3(11.45, 1.0, 4.4), -6)
+	await jog.virar_para(Vector3(2.0, 1.35, 12.5), 0.5)
+	await fala("", "Quando você olha de volta, a calçada está vazia. Lá do lado, a porta da casa dela bate.")
+	poste.queue_free()
+	casa.zuleica.position = z_pos
+	casa.zuleica.rotation_degrees = z_rot
+	casa.zuleica.visible = z_vis
+	jog.controle = true
+	await esperar_chegar(Vector3(1.45, 0, 3.8), 0.6, "Volte para dentro")
+	await esperar_usar("porta", "Feche a porta", "FECHAR")
+	som3d("porta_fecha", Vector3(1.45, 1.0, 4.5), -2)
+	await _abrir_porta(false)
+	jog.controle = false
+	await jog.virar_para(rafa.global_position + Vector3(0, 1.4, 0), 0.8)
+	await fala("RAFA", "Viu a velha aí do lado? Dona Zuleica.")
+	await fala("RAFA", "Ela fica olhando pra cá o dia inteiro. Lembra o dinheiro que sumiu da mesa? Minha mãe jura que é ela.")
+	await fala("VOCÊ", "Como ela ia entrar aqui?")
+	await fala("RAFA", "Sei lá. Tem cara de quem tem a chave de tudo nessa rua.")
+	await espera(0.6)
+	await fala("RAFA", "E aí, era tua mãe?")
+	await fala("VOCÊ", "Meu pai foi buscar as coisas dele lá em casa. Ela não queria que eu tivesse lá pra ver.")
+	await espera(1.0)
+	await fala("RAFA", "...Foi mal, mano.")
+	await fala("RAFA", "Por isso que eu te chamei. Aqui tu não precisa pensar nisso. É pizza, truco e eu te humilhando no videogame.")
+	jog.controle = true
+
+
 ## O historico que ja estava no celular quando o jogo comeca.
 func _celular_prologo() -> void:
 	celular.hora = "20:04"
+	celular.historico("Mãe", "Seu pai vem buscar o resto das coisas hoje à noite.", false, "18:12")
+	celular.historico("Mãe", "Se quiser dormir fora, pode. Acho até melhor.", false, "18:13")
 	celular.historico("Mãe", "Vai dormir no Rafa hoje?", false, "19:40")
 	celular.historico("Mãe", "vou sim mãe", true, "19:52")
 	celular.historico("Mãe", "Leva escova de dente. Me manda mensagem quando chegar. E antes de dormir.", false, "19:53")
@@ -1568,7 +1719,11 @@ func _virada_celular() -> void:
 	celular.fechar_mostrar()
 	# as mensagens presas a noite inteira chegam de uma vez
 	celular.entregar_tudo()
-	celular.msg("Mãe", "FILHO ME RESPONDE", ["Tô bem, mãe. Te explico depois."], ["Graças a Deus. Vem pra casa."], true)
+	celular.msg("Mãe", "FILHO ME RESPONDE", ["Tô bem, mãe. Te explico depois."], ["Graças a Deus. Vem pra casa. Seu pai tá aqui comigo, ele veio de madrugada quando você não respondia."], true)
+	await espera(2.0)
+	celular.msg("Bella Napoli", "Bom dia. O Edson apareceu! Acharam ele no ponto de ônibus da esquina, sem os sapatos. Tá no hospital, mas tá bem.", [], [], true)
+	await espera(2.5)
+	celular.msg("Bella Napoli", "Ele disse que ficou a noite inteira parado no portão de vocês. Que alguém chamava o nome dele lá de dentro, com a voz da filha dele. Desculpa qualquer coisa.", [], [], true)
 
 
 func nome_jogador() -> String:
@@ -2103,7 +2258,7 @@ func ato1() -> void:
 	casa.porta_quarto.rotation_degrees.y = 160.0     # porta do quarto do Rafa entreaberta
 	await hud.cartao("20:51", "", 2.0)
 	celular.hora = "20:51"
-	celular.msg("Mãe", "Filho? Não chegou sua mensagem aqui. Tá tudo bem?", ["Tá sim. Aqui dentro não pega", "Tudo certo, mãe"], ["Ah bom. Vai dormir cedo.", "Tá bom. Te amo."])
+	pistas.bilhete()
 	jog.position = Vector3(2.9, 0, 3.3)
 	jog.definir_direcao(130, -14)
 	rafa.visible = true
@@ -2132,8 +2287,9 @@ func ato1() -> void:
 	npc_andar(rafa, [Vector3(3.6, 0, 3.0), Vector3(4.4, 0, 3.7), Vector3(5.6, 0, 3.7), Vector3(5.9, 0, 1.5), Vector3(7.0, 0, 1.45)])
 	await esperar_usar("mesa", "Sente na mesa da cozinha para jogar truco", "SENTAR")
 	await _truco()
-	await fala("RAFA", "Bora jogar bola no videogame. Pra desestressar.")
 	npc_andar(rafa, [Vector3(5.9, 0, 1.5), Vector3(5.6, 0, 3.7), Vector3(4.4, 0, 3.7), Vector3(3.4, 0, 2.3)])
+	await _celular_varanda()
+	await fala("RAFA", "Bora jogar bola no videogame. Pra desestressar.")
 
 	# 3. videogame no sofa
 	await esperar_usar("sofa", "Sente no sofá para jogar", "SENTAR")
@@ -2447,6 +2603,7 @@ func ato2() -> void:
 		["Estranho. Ele não atende o celular. Se vir ele, avisa a gente, por favor.", "Como assim de costas? Ele não atende o celular. Se vir ele, avisa, por favor."])
 	pistas.pegadas()
 	pistas.capacete()
+	pistas.celular_edson()
 	jog.position = Vector3(2.4, 0, -1.3)
 	rafa.visible = true
 	rafa.position = Vector3(1.3, 0, -1.9)
@@ -2930,6 +3087,7 @@ func vizinha() -> void:
 	npc_virar_para(rafa, Vector3(13.6, 0, 9.0), 0.05)
 	anim(rafa, "idle")
 	jog.controle = true
+	pistas.janela_cima()
 	await esperar_chegar(Vector3(1.7, 0, 11.0), 0.8, "Saia para a rua")
 	jog.controle = false
 	await jog.virar_para(rafa.position + Vector3(0, 1.5, 0), 0.8)
@@ -3899,6 +4057,7 @@ func final_amanhecer(arquivo: bool) -> void:
 	await fala("DONA ZULEICA", "Ele sempre volta. Mas hoje vocês ganharam.")
 	celular.msg("Rafa", "amanhã meus pais viajam de novo. vem?", [], [], true)
 	await espera(3.0)
+	await _epilogo("amanhecer")
 	await _creditos("FINAL: AMANHECER", "Você trouxe o Rafa de volta.")
 
 
@@ -3927,6 +4086,7 @@ func final_fica() -> void:
 	som("notificacao", -4)
 	await espera(0.8)
 	await fala("RAFA (áudio)", "Mano, meus pais viajaram de novo. Vem dormir aqui hoje? A gente pede pizza.")
+	await _epilogo("fica")
 	await _creditos("FINAL: FICA", "Uma lâmpada ficou apagada.")
 
 
@@ -3961,7 +4121,32 @@ func _final_arquivo() -> void:
 	await espera(2.0)
 	await hud.fade(1.0, 0.1)
 	olhos.queue_free()
+	await _epilogo("arquivo")
 	await _creditos("FINAL SECRETO: ARQUIVO", "Nada foi explicado.")
+
+
+## Epilogo em texto: o que aconteceu depois, com cada pessoa (estilo "Garagem de Mistvale").
+func _epilogo(tipo: String) -> void:
+	hud.objetivo("")
+	jog.controle = false
+	await hud.fade(1.0, 1.2)
+	var linhas: Array = []
+	match tipo:
+		"amanhecer":
+			linhas.append("O Rafa não lembra de nada depois do corredor. Até hoje ele acha que eu inventei metade.")
+		"fica":
+			linhas.append("O Rafa voltou pra escola na segunda. Rindo das mesmas piadas. Ninguém notou nada. Eu notei: ele nunca mais apagou a luz do quarto.")
+		_:
+			linhas.append("Eu nunca contei pra ninguém o que ouvi naquela última fita. Nem pro Rafa.")
+	linhas.append("O Edson, o entregador, voltou a trabalhar três semanas depois. Nunca mais aceitou pedido na Rua Itapetininga.")
+	linhas.append("A Dona Zuleica morreu em 2019. Na gaveta da cozinha dela, a família achou centenas de bilhetes iguais: \"NÃO DEIXEM A CASA NO ESCURO\". Ela passou cinquenta anos avisando quem morava ali.")
+	linhas.append("Os pais do Rafa venderam a casa no ano seguinte. Pelo mesmo preço baixo.")
+	linhas.append("Quando eu cheguei em casa, meu pai estava sentado na cozinha com a minha mãe. Ele não voltou a morar com a gente. Mas naquela manhã ele ficou.")
+	linhas.append("Às vezes, quando o celular vibra de madrugada, eu ainda olho quem mandou antes de abrir.")
+	print("EPILOGO ", tipo)
+	var c1 := Color(0.85, 0.82, 0.75)
+	await hud.tela_texto(linhas.slice(0, 3), [14, 14, 14], [c1, c1, c1])
+	await hud.tela_texto(linhas.slice(3), [14, 14, 16], [c1, c1, Color(0.95, 0.75, 0.55)])
 
 
 func _creditos(titulo: String, sub: String) -> void:
