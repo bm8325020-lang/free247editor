@@ -38,6 +38,8 @@ func _ready() -> void:
 
 func silencio(s: float) -> void:
 	_sil_ate = _t + s
+	if m.get("chuva") != null:
+		m.chuva.estiagem(s)
 
 
 func _tick() -> void:

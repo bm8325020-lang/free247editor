@@ -37,6 +37,7 @@ const CATALOGO := {
 	"lampada_balanca": {"int": 2, "tipo": "fisico", "zonas": ["corredor", "sala", "quarto", "banheiro"], "recarga": 220.0, "peso": 1.2, "caca": true},
 	"porta_abre":     {"int": 2, "tipo": "fisico", "zonas": [], "recarga": 160.0, "peso": 1.3, "caca": true},
 	"quadro_cai":     {"int": 2, "tipo": "fisico", "zonas": ["corredor", "sala", "quarto"], "recarga": 0.0, "peso": 0.9, "unico": true, "caca": true},
+	"trovao":         {"int": 1, "tipo": "som", "zonas": [], "recarga": 240.0, "peso": 0.5, "caca": true},
 	"geladeira_para": {"int": 2, "tipo": "som", "zonas": ["cozinha", "sala", "corredor"], "recarga": 300.0, "peso": 0.9, "caca": true},
 	# --- fortes: ela se mostra (ou quase)
 	"seguindo":       {"int": 3, "tipo": "presenca", "zonas": [], "recarga": 240.0, "peso": 1.6, "caca": false},

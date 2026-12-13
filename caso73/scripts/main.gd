@@ -21,6 +21,7 @@ var terror: Node
 var perturb: Node
 var presenca: Node
 var audio_terror: Node
+var chuva: Node
 var descobertas: Node
 var analise: Node
 var ato_atual := 0              # 0 prologo, 1..3 atos, 4 forro (o diretor so age nos atos 1-3)
@@ -112,6 +113,9 @@ func _ready() -> void:
 	add_child(presenca)
 	audio_terror = AudioTerror.new(self)
 	add_child(audio_terror)
+	chuva = Chuva.new(self)
+	add_child(chuva)
+	chuva.ligar(amb_fora.stream, amb_dentro.stream)
 	analise = Analise.new(self)
 	add_child(analise)
 	descobertas = Descobertas.new(self)
@@ -624,6 +628,8 @@ func _iniciar() -> void:
 			get_tree().quit()
 		"teste-terror":
 			await _teste_terror()
+		"teste-chuva":
+			await _teste_chuva()
 		"teste-descobertas":
 			await _teste_descobertas()
 		"teste-relatorio":
@@ -734,11 +740,17 @@ func _iniciar() -> void:
 # ---------------------------------------------------------------- audio
 
 func _buses() -> void:
-	for nome in ["Amb", "Musica", "Sfx", "Susto"]:
+	for nome in ["Amb", "Musica", "Sfx", "Susto", "Chuva"]:
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, nome)
 		AudioServer.set_bus_send(i, "Master")
+	# a chuva de fora passa por um passa-baixa que fecha quando o jogador entra em casa
+	var ic := AudioServer.get_bus_index("Chuva")
+	AudioServer.set_bus_send(ic, "Amb")
+	var lp := AudioEffectLowPassFilter.new()
+	lp.cutoff_hz = 20000.0
+	AudioServer.add_bus_effect(ic, lp)
 	# reverb leve nos efeitos dentro de casa
 	var rv := AudioEffectReverb.new()
 	rv.room_size = 0.35
@@ -806,8 +818,18 @@ func som3d(arquivo: String, pos: Vector3, vol: float = 0.0) -> void:
 
 
 func _sons() -> void:
-	amb_fora = _player("garoa", "Amb", -60, false)
-	amb_dentro = _player("chuva_telhado", "Amb", -60, false)
+	# chuva viva (ver scripts/terror/chuva.gd): camadas sincronizadas dentro de cada player,
+	# entao volume(amb_fora, ...) segue valendo como volume geral
+	amb_fora = AudioStreamPlayer.new()
+	amb_fora.stream = Chuva.montar_streams()
+	amb_fora.bus = "Chuva"
+	amb_fora.volume_db = -60
+	add_child(amb_fora)
+	amb_dentro = AudioStreamPlayer.new()
+	amb_dentro.stream = Chuva.montar_calha()
+	amb_dentro.bus = "Amb"
+	amb_dentro.volume_db = -60
+	add_child(amb_dentro)
 	musica = _player("pad_medo", "Musica", -60, false)
 	tensao = _player("tensao", "Musica", -60, false)
 	perseguicao = _player("perseguicao", "Musica", -60, false)
@@ -1408,7 +1430,7 @@ func prologo() -> void:
 	jog.controle = true
 	await esperar_chegar(Vector3(1.45, 0, 4.0), 0.7, "Entre na casa")
 	_abrir_portao(false)
-	som3d("portao", Vector3(1.7, 1.0, 10.1), -6)
+	som3d("portao_fecha", Vector3(1.7, 1.0, 10.1), -4)
 
 	# 3. dentro de casa
 	await npc_virar_para(rafa, jog.position, 0.4)
@@ -2672,7 +2694,7 @@ func vizinha() -> void:
 	_silencio(false)
 	som3d("portao", Vector3(13.65, 1.0, 10.1), 2)
 	var twp := create_tween().set_trans(Tween.TRANS_SINE)
-	twp.tween_property(casa.portao_viz, "rotation_degrees:y", -95.0, 1.8)
+	twp.tween_property(casa.portao_viz, "rotation_degrees:y", -95.0, 1.45)
 	await fala("VOCÊ", "...Rafa?!")
 	await jog.virar_para(Vector3(13.65, 1.0, 10.1), 0.6)
 	await fala("", "O portão da vizinha abriu sozinho. Tem luz de vela lá dentro.")
@@ -2788,6 +2810,7 @@ func vizinha() -> void:
 	jog.controle = false
 	som3d("porta_fecha", Vector3(1.45, 1.0, 4.5), -2)
 	await _abrir_porta(false)
+	som3d("portao_fecha", Vector3(1.7, 1.0, 10.1), -4)
 	await _abrir_portao(false)
 	_amb_dentro(true)
 	_veio_da_vizinha = true
@@ -3832,6 +3855,8 @@ func terror_executar(id: String) -> void:
 		await presenca.executar(id)
 	elif id == "geladeira_para":
 		audio_terror.geladeira_para()
+	elif id == "trovao":
+		chuva.trovao()
 	else:
 		await _evento(id)
 
@@ -4174,7 +4199,8 @@ func _abrir_porta(abrir: bool) -> void:
 
 func _abrir_portao(abrir: bool) -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(casa.portao, "rotation_degrees:y", -100.0 if abrir else 0.0, 1.3)
+	# o tempo bate com o som: o ferro bate no batente em ~1,4 s ao abrir e ~0,95 s ao fechar
+	tw.tween_property(casa.portao, "rotation_degrees:y", -100.0 if abrir else 0.0, 1.45 if abrir else 1.0)
 	await tw.finished
 
 
@@ -4452,6 +4478,48 @@ func _teste_terror() -> void:
 
 
 ## Fotos de cada objeto que mexe (antes / durante / depois), em CASO73_SHOT.
+## Portao de ferro abrindo/fechando + ~60 s de chuva em ciclos acelerados (ciclo_escala 0.3),
+## com uma entrada em casa (abafamento) e um trovao. CASO73_SOLO=1 muta os efeitos (mede so a chuva).
+func _teste_chuva() -> void:
+	hud.preto(0.0)
+	hud.controles_visiveis = false
+	_estado_pos_ato2()
+	jog.position = Vector3(1.7, 0, 7.4)
+	jog.controle = false
+	await jog.virar_para(Vector3(1.7, 1.0, 10.1), 0.05)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Musica"), true)
+	if OS.get_environment("CASO73_SOLO") == "1":
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Sfx"), true)
+	chuva.ciclo_escala = 0.3
+	volume(amb_fora, -8.0, 0.5)
+	volume(amb_dentro, -30.0, 0.5)
+	var t0 := Time.get_ticks_msec()
+	var marca := func(texto: String) -> void:
+		print("CHUVA t=%d %s int=%.2f raj=%.2f" % [(Time.get_ticks_msec() - t0) / 1000, texto, chuva.intensidade, chuva.rajada_v])
+	var tick := func() -> void:
+		while true:
+			await espera(2.0)
+			marca.call("")
+	tick.call()
+	await espera(2.0)
+	som3d("portao", Vector3(1.7, 1.0, 10.1), 0)
+	await _abrir_portao(true)
+	await espera(2.0)
+	som3d("portao_fecha", Vector3(1.7, 1.0, 10.1), -4)
+	await _abrir_portao(false)
+	await espera(24.0)
+	jog.position = Vector3(1.45, 0, 3.0)   # entra em casa: a chuva de fora abafa
+	_amb_dentro(true)
+	await espera(14.0)
+	chuva.trovao()
+	await espera(8.0)
+	jog.position = Vector3(1.7, 0, 7.4)
+	_amb_dentro(false)
+	await espera(8.0)
+	print("CHUVA OK")
+	get_tree().quit()
+
+
 func _teste_perturbacao() -> void:
 	hud.preto(0.0)
 	hud.controles_visiveis = false
