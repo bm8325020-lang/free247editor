@@ -366,6 +366,8 @@ func _mostrar_relatorio(vb: VBoxContainer) -> void:
 	vb.visible = false
 	var caixa := VBoxContainer.new()
 	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.offset_left = 60
+	caixa.offset_right = -60
 	caixa.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pausa_ui.add_child(caixa)
 	var t := _label(18, Color(0.85, 0.2, 0.15))
@@ -376,8 +378,7 @@ func _mostrar_relatorio(vb: VBoxContainer) -> void:
 	txt.text = relatorio.call() if relatorio.is_valid() else "(sem dados)"
 	txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	txt.custom_minimum_size = Vector2(560, 0)
-	txt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	txt.size_flags_horizontal = Control.SIZE_FILL
 	caixa.add_child(txt)
 	var r := _label(11, Color(0.55, 0.55, 0.55))
 	r.text = "Tire um print desta tela e mande para quem está fazendo o jogo."

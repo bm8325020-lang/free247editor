@@ -626,6 +626,29 @@ func _iniciar() -> void:
 			await _teste_terror()
 		"teste-descobertas":
 			await _teste_descobertas()
+		"teste-relatorio":
+			# a tela do relatorio no menu de pausa, com alguns dados
+			hud.preto(0.0)
+			_estado_pos_ato2()
+			ato_atual = 2
+			jog.controle = true
+			for i in 8:
+				await espera(1.0)
+			analise.marcar("evento", "rangido")
+			analise.objetivo("Pegue a lanterna na cozinha")
+			await espera(3.0)
+			analise.objetivo_fim()
+			hud.pausar()
+			for b in hud.find_children("*", "Button", true, false):
+				if (b as Button).text == "RELATÓRIO DA PARTIDA":
+					(b as Button).pressed.emit()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var dr := OS.get_environment("CASO73_SHOT")
+			if dr != "":
+				get_tree().root.get_texture().get_image().save_png(dr + "/relatorio.png")
+			print("RELATORIO\n", analise.relatorio())
+			get_tree().quit()
 		"teste-perturbacao":
 			await _teste_perturbacao()
 		"teste-diretor":
