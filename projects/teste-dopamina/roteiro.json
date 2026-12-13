@@ -38,7 +38,19 @@
    "t": "Dia quarenta e sete. A porta dos fundos do mercado está cedendo, e tem mais de trinta deles lá fora.",
    "k": "backdoor",
    "impacto": true,
-   "tag": "Dia 47 · 3h da manhã"
+   "tag": "Dia 47 · 3h da manhã",
+   "sons": [
+    {
+     "som": "coracao",
+     "em": 0.0,
+     "vol": 0.7
+    },
+    {
+     "som": "madeira_quebrando",
+     "em": 0.55,
+     "vol": 0.9
+    }
+   ]
   },
   {
    "tod": "night",
@@ -49,13 +61,27 @@
    "k": "street",
    "sfx": "BUÁÁÁ!",
    "sfx_x": 1350,
-   "sfx_y": 360
+   "sfx_y": 360,
+   "sons": [
+    {
+     "som": "grito",
+     "em": 0.4,
+     "vol": 0.5
+    }
+   ]
   },
   {
    "expr": "scared",
    "mood": "night",
    "t": "Se eu abrir aquela porta, eu posso perder tudo. Se eu não abrir, eu nunca mais vou conseguir dormir.",
-   "k": "face"
+   "k": "face",
+   "sons": [
+    {
+     "som": "coracao",
+     "em": 0.1,
+     "vol": 0.6
+    }
+   ]
   },
   {
    "t": "Mas pra entender como eu vim parar aqui, a gente precisa voltar pro dia um.",
@@ -74,7 +100,19 @@
    "scene": 1,
    "t": "Dia um. Eu era repositor no Supermercado Estrela. Turno da manhã, corredor quatro, enlatados.",
    "k": "aisle",
-   "tag": "Dia 1 · 10:30"
+   "tag": "Dia 1 · 10:30",
+   "sons": [
+    {
+     "som": "ambiente_sinistro",
+     "em": 0.0,
+     "vol": 0.25
+    },
+    {
+     "som": "passos",
+     "em": 0.3,
+     "vol": 0.5
+    }
+   ]
   },
   {
    "t": "Às dez e meia, começaram as sirenes.",
@@ -82,20 +120,56 @@
    "cam": "wide",
    "zombies": 0,
    "tod": "day",
-   "sfx": "UÓÓÓÓ!"
+   "sfx": "UÓÓÓÓ!",
+   "sons": [
+    {
+     "som": "sirene",
+     "em": 0.0,
+     "vol": 0.8
+    }
+   ]
   },
   {
    "t": "Depois os gritos. Depois, centenas de vultos correndo pela rua.",
    "k": "horda",
    "tod": "dusk",
-   "n": 110
+   "n": 110,
+   "sons": [
+    {
+     "som": "grito",
+     "em": 0.0,
+     "vol": 0.8
+    },
+    {
+     "som": "multidao",
+     "em": 0.2,
+     "vol": 0.7
+    },
+    {
+     "som": "passos",
+     "em": 0.5,
+     "vol": 0.6
+    }
+   ]
   },
   {
    "tod": "day",
    "cam": "wide",
    "zombies": 7,
    "t": "O gerente baixou a grade de aço da frente e saiu pela porta dos fundos com as chaves.",
-   "k": "street"
+   "k": "street",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.25,
+     "vol": 0.9
+    },
+    {
+     "som": "porta_fechando",
+     "em": 0.75,
+     "vol": 0.9
+    }
+   ]
   },
   {
    "power": "on",
@@ -105,12 +179,26 @@
     "lurdes"
    ],
    "t": "Dentro ficamos só eu e a dona Lurdes, a caixa mais antiga da loja. Sessenta e oito anos, ex-enfermeira.",
-   "k": "aisle"
+   "k": "aisle",
+   "sons": [
+    {
+     "som": "chaves",
+     "em": 0.6,
+     "vol": 0.7
+    }
+   ]
   },
   {
    "t": "Primeira coisa que a gente fez foi contar o que tinha.",
    "k": "face",
-   "expr": "worried"
+   "expr": "worried",
+   "sons": [
+    {
+     "som": "objeto_caindo",
+     "em": 0.6,
+     "vol": 0.5
+    }
+   ]
   },
   {
    "t": "Seiscentos litros de água. Comida pra mais de um ano. Uma caixa de pilhas. E uma lanterna.",
@@ -144,7 +232,19 @@
    "t": "Naquela primeira noite, a gente dormiu atrás do balcão da padaria, ouvindo eles arranhando a grade.",
    "k": "aisle",
    "filtro": "sepia",
-   "tag": "A primeira noite"
+   "tag": "A primeira noite",
+   "sons": [
+    {
+     "som": "chuva",
+     "em": 0.0,
+     "vol": 0.4
+    },
+    {
+     "som": "rangido",
+     "em": 0.6,
+     "vol": 0.6
+    }
+   ]
   },
   {
    "power": "off",
@@ -159,15 +259,35 @@
    "scene": 2,
    "t": "Dia quatro. A energia caiu.",
    "k": "aisle",
-   "impacto": true
+   "impacto": true,
+   "sons": [
+    {
+     "som": "interruptor",
+     "em": 0.25,
+     "vol": 1.0
+    },
+    {
+     "som": "maquina",
+     "em": 0.0,
+     "vol": 0.4
+    }
+   ]
   },
   {
    "t": "A televisão do refeitório chiou uma última vez. E apagou.",
    "k": "tv",
    "sfx": "CHHHH...",
    "sfx_x": 1500,
-   "sfx_y": 300
+   "sfx_y": 300,
+   "sons": [
+    {
+     "som": "estatica",
+     "em": 0.0,
+     "vol": 0.6
+    }
+   ]
   }
  ],
- "estilo": "dopamina"
+ "estilo": "dopamina",
+ "voz": "kokoro-alex"
 }
