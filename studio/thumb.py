@@ -32,9 +32,10 @@ def make(name, world, k, params, lines, num_col, face, out):
     c.set_source(g); c.paint()
     boost(c)
     # rosto grande à direita
-    c.save(); c.translate(1500, 620); c.scale(3.1, 3.1)
-    person(c, 0, 120, 1.0, 1.0, pose='stand', expr=face['expr'], o=face['o'])
-    c.restore()
+    if face:
+        c.save(); c.translate(1500, 620); c.scale(3.1, 3.1)
+        person(c, 0, 120, 1.0, 1.0, pose='stand', expr=face['expr'], o=face['o'])
+        c.restore()
     # texto
     (l1, s1, c1), (l2, s2, c2), (l3, s3, c3) = lines
     big(c, l1, 70, 330, s1, c1)
@@ -49,6 +50,14 @@ def make(name, world, k, params, lines, num_col, face, out):
 
 if __name__ == '__main__':
     import scenes_apoc as A, scenes_farol as F
+    if len(sys.argv) > 1 and sys.argv[1] == 'acao':
+        print(make('a2', 'apocalipse', 'backdoor', dict(zombie_hands=True, shake=1.0, tod='night'),
+             [('100 DIAS', 190, '#FFD54A'), ('NÃO ABRA', 150, '#FFFFFF'), ('A PORTA', 190, '#FF4A3D')],
+             None, None, 'thumb-apocalipse-acao.png'))
+        print(make('f2', 'farol', 'sea_boat', dict(tod='storm', rain=1.0, lightning=True),
+             [('100 DIAS', 190, '#FFD54A'), ('LIGO O', 150, '#FFFFFF'), ('FAROL?', 190, '#FF6A3D')],
+             None, None, 'thumb-farol-acao.png'))
+        sys.exit()
     print(make('apoc', 'apocalipse', 'street', dict(cam='wide', tod='dusk', zombies=16),
          [('100 DIAS', 210, '#FFD54A'), ('PRESO NO', 120, '#FFFFFF'), ('MERCADO', 150, '#FF4A3D')],
          None, dict(expr='scared', o=A.HERO), 'thumb-apocalipse.png'))
