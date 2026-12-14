@@ -106,6 +106,9 @@ def run(project):
   fxr = np.random.default_rng(5)
   LIB = {'knock': 'porta_batida', 'growl': 'zumbi_rosnado', 'alarm': 'alarme', 'static': 'estatica',
          'whoosh': 'whoosh', 'thump': 'impacto', 'heli': 'helicoptero'}
+  vv = voice[np.abs(voice) > 0.01]
+  voz_rms = float(np.sqrt((vv ** 2).mean())) if len(vv) else 0.07
+  voz_pico = float(np.percentile(np.abs(voice), 99.9)) if len(vv) else 0.3
   cache, count = {}, {}
   # dois barramentos: sons longos (sirene, multidão, chuva...) abaixam bastante sob a voz;
   # batidas curtas abaixam pouco, para continuar dando o "soco" sem cobrir palavras.
@@ -129,11 +132,19 @@ def run(project):
       i0 = int(tt * SR)
       if i0 >= N or i0 < 0:
           continue
+      # nenhum efeito passa de ~1,6x a energia média da fala (+4 dB) nem de 0,9x o pico da voz:
+      # soa como "soco" sem estourar o ouvido nem cobrir a narração
+      act = np.abs(y) > 0.05 * (np.abs(y).max() + 1e-9)
+      er = float(np.sqrt((y[act] ** 2).mean())) * g if act.any() else 0.0
+      if er > 1e-6:
+          g = g * min(1.0, (1.6 * voz_rms) / er, (0.9 * voz_pico) / (float(np.abs(y).max()) * g + 1e-9))
       seg = y[:N - i0]
       (longos if len(y) > 0.8 * SR else curtos)[i0:i0 + len(seg)] += seg * g
   vfala = np.clip(venv * 6, 0, 1)
   mix += longos * (1 - 0.7 * vfala) + curtos * (1 - 0.35 * vfala)
-  mix = mix / max(1.0, np.abs(mix).max() / 0.95)
+  import loud
+  mix, _antes, _depois = loud.masterizar(mix, SR)     # volume final: -16 LUFS, pico máx. -1,5 dB
+  print(f'volume: {_antes:.1f} -> {_depois:.1f} LUFS')
   out = os.path.join(project, 'build', 'audio.wav')
   with wave.open(out, 'wb') as w:
       w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)

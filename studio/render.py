@@ -11,7 +11,7 @@ import fx
 
 FPS = 24
 LEAD = 0.8       # respiro antes da fala em plano de cena nova
-GAP = 0.45       # respiro após cada fala
+GAP = 0.30       # respiro após cada fala (a referência fala quase sem pausa)
 
 def load(project):
     return json.load(open(os.path.join(project, 'roteiro.json'), encoding='utf-8'))
