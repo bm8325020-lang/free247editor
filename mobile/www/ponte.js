@@ -52,7 +52,7 @@
   // ---------- roteiro com IA: Gemini e Groq (planos grátis) ou Claude (pago). A chave fica só neste aparelho ----------
   const PROV = {
     gemini: { nome: 'Gemini (Google) — grátis', dica: 'Pegue de graça em aistudio.google.com/apikey (login Google, sem cartão).' },
-    groq: { nome: 'Groq — grátis (limite apertado)', dica: 'Pegue em console.groq.com/keys. O plano grátis limita tokens por minuto; roteiros longos podem falhar. Prefira o Gemini.' },
+    groq: { nome: 'Groq — grátis (limite apertado)', dica: 'Pegue em console.groq.com/keys. Plano grátis: no máximo 3 minutos de roteiro por vez (limite de tokens por minuto). Para vídeos longos use o Gemini.' },
     claude: { nome: 'Claude (Anthropic) — pago', dica: 'Chave da API do Claude (centavos por roteiro, melhor qualidade).' },
   };
   const provedor = () => localStorage.getItem('provedor_ia') || 'gemini';
@@ -152,6 +152,7 @@
   async function roteiroIA(j, b) {
     const p = provedor(), chave = chaveDe(p);
     if (!chave) throw new Error(`Falta a chave do ${PROV[p].nome.split(' ')[0]}. Coloque em "Configurações" (no fim da página). ${PROV[p].dica}`);
+    if (p === 'groq' && (b.minutos || 10) > 3) throw new Error('O plano grátis do Groq só aguenta roteiros de até 3 minutos (limite de 8 mil tokens por minuto). Ponha a duração em 3, ou use o Gemini para vídeos longos.');
     const slug = await M('novoSlug', { nome: b.nome || b.premissa || 'video' });
     const req = await M('pedidoIA', { mundo: b.mundo, premissa: b.premissa, minutos: b.minutos || 10 });
     j.step = 'IA escrevendo o roteiro (1 a 3 minutos)';
