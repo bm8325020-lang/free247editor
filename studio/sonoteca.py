@@ -21,6 +21,13 @@ PACOTES = ['16-monster-growls', 'enemy-sounds', '100-cc0-metal-and-wood-sfx', '1
            '25-cc0-bang-firework-sfx', 'crowd-shoutingspeaking-ambience', 'heartbeat-sounds',
            'frequency-static-sound-effects', 'rpg-sound-pack']
 
+# músicas (CC0) por clima — a IA escolhe uma por trecho do vídeo
+MUSICAS = ['creepy', 'dark-forest-theme', 'tragic-ambient-main-menu', 'zombies-march', 'mysterious-ambience-song21',
+           'i-swear-i-saw-it-background-track', 'vampires-piano', 'next-to-you', 'happy-lullaby-song17',
+           'the-field-of-dreams', 'snowfall', 'fast-fight-battle-music-looped', 'battle-theme-a', 'eye-of-the-storm',
+           'insistent-background-loop', 'cave-theme', 'bossa-nova', 'chill-lofi-inspired', 'enchanted-tiki-86',
+           'town-theme-rpg', 'menu-music', 'bleeding-out']
+
 # id: (descrição para a IA, padrões de arquivo dentro de _bruto, máx. variações, duração máx. em s)
 ESCOLHA = {
     'porta_batida':     ('socos/batidas fortes numa porta de madeira', ['*/wood_hit_0[1-6].ogg', '*/wood_slam_*.ogg'], 5, 3),
@@ -58,9 +65,75 @@ ESCOLHA = {
     'maquina':          ('gerador / máquina funcionando', ['30-cc0-sfx-loops/*/machine_0[1-4].ogg'], 3, 8),
 }
 
-def baixar():
+# pacote -> clima. Climas: tenso, triste, esperanca, acao, leve, misterio
+CLIMA = {
+    'zombies-march': 'tenso', 'insistent-background-loop': 'tenso', 'creepy': 'tenso', 'dark-forest-theme': 'misterio',
+    'mysterious-ambience-song21': 'misterio', 'cave-theme': 'misterio', 'i-swear-i-saw-it-background-track': 'misterio',
+    'tragic-ambient-main-menu': 'triste', 'vampires-piano': 'triste', 'next-to-you': 'triste', 'bleeding-out': 'triste',
+    'happy-lullaby-song17': 'esperanca', 'the-field-of-dreams': 'esperanca', 'snowfall': 'esperanca',
+    'fast-fight-battle-music-looped': 'acao', 'battle-theme-a': 'acao', 'eye-of-the-storm': 'acao',
+    'bossa-nova': 'leve', 'chill-lofi-inspired': 'leve', 'enchanted-tiki-86': 'leve', 'town-theme-rpg': 'leve', 'menu-music': 'leve',
+}
+CLIMA_DESC = {
+    'tenso': 'perigo, ameaça, corrida contra o tempo', 'misterio': 'estranho, escuro, algo está errado',
+    'triste': 'perda, solidão, derrota', 'esperanca': 'alívio, plano que dá certo, resgate',
+    'acao': 'fuga, luta, clímax rápido', 'leve': 'começo calmo, humor, rotina, bastidores',
+}
+MUS_SR = 32000
+
+def montar_musica(max_por_clima=2, dur=48):
+    """decodifica as músicas CC0, corta num trecho de `dur` s (início sem silêncio, fade no fim),
+    normaliza e grava studio/sons/musica/<clima>_<n>.wav (mono 32 kHz). Retorna o catálogo."""
+    pasta = os.path.join(SONS, 'musica'); os.makedirs(pasta, exist_ok=True)
+    for f in glob.glob(os.path.join(pasta, '*.wav')):
+        os.remove(f)
+    cat = {}
+    for pack, clima in CLIMA.items():
+        if len(cat.get(clima, [])) >= max_por_clima:
+            continue
+        arqs = []
+        for ext in ('ogg', 'mp3', 'wav', 'flac'):
+            arqs += glob.glob(os.path.join(BRUTO, pack, f'**/*.{ext}'), recursive=True)
+        arqs = [a for a in arqs if not re.search(r'preview|sample|demo', os.path.basename(a), re.I)]
+        arqs.sort(key=lambda a: -os.path.getsize(a))
+        for a in arqs[:1]:
+            out = subprocess.run(['ffmpeg', '-v', 'error', '-i', a, '-f', 'f32le', '-ac', '1', '-ar', str(MUS_SR), '-'], capture_output=True).stdout
+            x = np.frombuffer(out, np.float32).copy()
+            if len(x) < 8 * MUS_SR:
+                continue
+            nz = np.where(np.abs(x) > 0.01)[0]
+            if len(nz):
+                x = x[nz[0]:]
+            x = x[:int(dur * MUS_SR)]
+            f = int(2.5 * MUS_SR); x[-f:] *= np.linspace(1, 0, f)
+            x = x / (np.abs(x).max() + 1e-9) * 0.9
+            n = len(cat.setdefault(clima, [])) + 1
+            nome = f'{clima}_{n}.wav'
+            import wave
+            with wave.open(os.path.join(pasta, nome), 'wb') as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(MUS_SR)
+                w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+            cat[clima].append({'arquivo': 'musica/' + nome, 'dur': round(len(x) / MUS_SR, 1),
+                               'fonte': f'https://opengameart.org/content/{pack}', 'licenca': 'CC0'})
+    json.dump(cat, open(os.path.join(SONS, 'musicas.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    return cat
+
+def musicas():
+    p = os.path.join(SONS, 'musicas.json')
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+
+def musica_audio(clima, k=0):
+    v = musicas().get(clima)
+    if not v:
+        return None
+    arq = v[k % len(v)]['arquivo']
+    if arq not in _CACHE:
+        _CACHE[arq] = decode(os.path.join(SONS, arq))
+    return _CACHE[arq]
+
+def baixar(lista=None):
     os.makedirs(BRUTO, exist_ok=True)
-    for pg in PACOTES:
+    for pg in (lista or PACOTES + MUSICAS):
         d = os.path.join(BRUTO, pg)
         if os.path.isdir(d) and os.listdir(d):
             continue
@@ -146,8 +219,15 @@ def guia():
     if not c:
         return ''
     linhas = [f'- {k}: {v["descricao"]}' for k, v in c.items()]
+    try:
+        import fx
+        linhas += [f'- {k}: {d}' for k, d in fx.MEME.items()]
+    except Exception:
+        pass
     return ('Biblioteca de sons (use em params.sons = [{"som": id, "em": 0.0-1.0 (momento dentro da fala), "vol": 0.3-1.0}], '
-            '1 a 3 sons por fala, sempre que combinar com a ação):\n' + '\n'.join(linhas))
+            '1 a 3 sons por fala, sempre que combinar com a ação; os de meme servem para o "soco" da piada ou do susto):\n' + '\n'.join(linhas)
+            + '\n\nMúsica de fundo (params.musica no plano onde o clima muda; vale até a próxima troca; "nenhuma" = silêncio):\n'
+            + '\n'.join(f'- {k}: {v}' for k, v in CLIMA_DESC.items() if k in musicas() or not musicas()))
 
 _CACHE = {}
 def audio(sid, k=0):
@@ -166,6 +246,7 @@ if __name__ == '__main__':
         baixar()
     elif cmd == 'montar':
         c = montar(); print(len(c), 'sons,', sum(len(v['variacoes']) for v in c.values()), 'variações')
+        m = montar_musica(); print({k: len(v) for k, v in m.items()}, 'músicas por clima')
     else:
         for k, v in catalogo().items():
             print(f'{k:18s} {len(v["variacoes"])}x  {v["descricao"]}')

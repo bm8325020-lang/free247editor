@@ -50,7 +50,8 @@
      "em": 0.55,
      "vol": 0.9
     }
-   ]
+   ],
+   "musica": "tenso"
   },
   {
    "tod": "night",
@@ -80,12 +81,25 @@
      "som": "coracao",
      "em": 0.1,
      "vol": 0.6
+    },
+    {
+     "som": "suspense",
+     "em": 0.0,
+     "vol": 0.6
     }
    ]
   },
   {
    "t": "Mas pra entender como eu vim parar aqui, a gente precisa voltar pro dia um.",
-   "k": "title"
+   "k": "title",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "disco",
+     "em": 0.0,
+     "vol": 0.8
+    }
+   ]
   },
   {
    "power": "on",
@@ -127,7 +141,8 @@
      "em": 0.0,
      "vol": 0.8
     }
-   ]
+   ],
+   "musica": "tenso"
   },
   {
    "t": "Depois os gritos. Depois, centenas de vultos correndo pela rua.",
@@ -168,6 +183,11 @@
      "som": "porta_fechando",
      "em": 0.75,
      "vol": 0.9
+    },
+    {
+     "som": "trombone",
+     "em": 0.88,
+     "vol": 0.7
     }
    ]
   },
@@ -198,7 +218,8 @@
      "em": 0.6,
      "vol": 0.5
     }
-   ]
+   ],
+   "musica": "leve"
   },
   {
    "t": "Seiscentos litros de água. Comida pra mais de um ano. Uma caixa de pilhas. E uma lanterna.",
@@ -219,6 +240,13 @@
     {
      "ico": "lanterna",
      "nome": "Lanterna"
+    }
+   ],
+   "sons": [
+    {
+     "som": "tada",
+     "em": 0.85,
+     "vol": 0.6
     }
    ]
   },
@@ -243,8 +271,14 @@
      "som": "rangido",
      "em": 0.6,
      "vol": 0.6
+    },
+    {
+     "som": "violino",
+     "em": 0.45,
+     "vol": 0.7
     }
-   ]
+   ],
+   "musica": "triste"
   },
   {
    "power": "off",
@@ -271,7 +305,8 @@
      "em": 0.0,
      "vol": 0.4
     }
-   ]
+   ],
+   "musica": "misterio"
   },
   {
    "t": "A televisão do refeitório chiou uma última vez. E apagou.",
@@ -284,8 +319,14 @@
      "som": "estatica",
      "em": 0.0,
      "vol": 0.6
+    },
+    {
+     "som": "suspense",
+     "em": 0.0,
+     "vol": 0.6
     }
-   ]
+   ],
+   "musica": "nenhuma"
   }
  ],
  "estilo": "dopamina",

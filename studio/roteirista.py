@@ -26,6 +26,7 @@ Você escreve histórias ORIGINAIS: nunca copie personagens, títulos ou enredos
 Estrutura que funciona nesse gênero:
 - GANCHO (3 a 4 falas): começa num dia tenso perto do clímax, com um dilema claro entre duas escolhas. Depois um plano "title" e a frase "Mas pra entender como eu vim parar aqui, a gente precisa voltar pro dia um."
 - Narração em primeira pessoa, presente ou passado simples, frases curtas, tom de conversa. 8 a 18 palavras por fala: cada fala vira UMA imagem nova, então troque de plano em quase toda fala.
+- Trilha: defina params.musica no primeiro plano e a cada mudança de clima da história (leve → misterio → tenso → triste → esperanca...), no máximo uma troca a cada 6 a 10 falas. Efeitos de meme (estouro, violino, trombone, disco, grilos, bateria...) só 1 ou 2 por minuto, no 'soco' da frase, nunca em cima de uma palavra importante.
 - Use os efeitos do guia (tag, filtro sepia em lembranças, sfx com onomatopeias, impacto nos momentos de choque, plano itens quando a fala lista objetos). O vídeo precisa de uma referência visual nova a cada frase.
 - Avance por dias marcados ("Dia catorze."), cada bloco com um problema concreto e uma solução engenhosa e plausível.
 - Recursos contados num painel (HUD) com 3 números que mudam de forma COERENTE com a história (contas certas). Use planos card_math para as contas importantes (valor, operação, resultado).

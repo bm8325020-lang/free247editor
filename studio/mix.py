@@ -76,7 +76,31 @@ def run(project):
   from scipy.ndimage import maximum_filter1d
   venv = uniform_filter1d(maximum_filter1d(np.abs(voice), int(0.15 * SR)), int(0.3 * SR))
   duck = 1 - 0.45 * np.clip(venv * 6, 0, 1)
-  mix = voice + (amb + pad) * duck
+  # música de fundo por clima (params.musica); sem isso, mantém o pad sintetizado de antes
+  import sonoteca as _son
+  segs = [(s['start'], s['musica']) for s in shots if 'musica' in s]
+  musica = np.zeros(N, np.float32)
+  if segs:
+      pad = pad * 0
+      usados = {}
+      for i, (t0, cl) in enumerate(segs):
+          if cl in (None, '', 'nenhuma'):
+              continue
+          t1 = segs[i + 1][0] if i + 1 < len(segs) else total
+          k = usados.get(cl, 0); usados[cl] = k + 1
+          y = _son.musica_audio(cl, k)
+          if y is None:
+              continue
+          a0 = int(t0 * SR); a1 = min(N, int((t1 + 1.5) * SR))
+          L = a1 - a0
+          if L <= 0:
+              continue
+          y = y * (0.12 / (float(np.sqrt((y ** 2).mean())) + 1e-9))   # mesmo volume percebido em todas as trilhas
+          y = np.tile(y, int(np.ceil(L / len(y))))[:L].copy()
+          fi, fo = min(L, int(1.5 * SR)), min(L, int(2.0 * SR))
+          y[:fi] *= np.linspace(0, 1, fi); y[-fo:] *= np.linspace(1, 0, fo)
+          musica[a0:a1] += y * 0.25
+  mix = voice + (amb + pad) * duck + musica * (1 - 0.72 * np.clip(venv * 8, 0, 1))
   # efeitos sonoros: biblioteca (studio/sons) quando existir, senão sintetizado
   import fx, sonoteca
   fxr = np.random.default_rng(5)
@@ -94,6 +118,8 @@ def run(project):
           y = sonoteca.audio(lib, count[lib] - 1)
           if y is not None:
               g = g * 0.75
+      if y is None and kind.startswith('lib:') and lib in fx.MEME:
+          kind = lib            # efeito de meme: sintetizado
       if y is None:
           if kind.startswith('lib:'):
               continue

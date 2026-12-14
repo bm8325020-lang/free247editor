@@ -1,0 +1,86 @@
+{
+ "tenso": [
+  {
+   "arquivo": "musica/tenso_1.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/zombies-march",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/tenso_2.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/insistent-background-loop",
+   "licenca": "CC0"
+  }
+ ],
+ "misterio": [
+  {
+   "arquivo": "musica/misterio_1.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/dark-forest-theme",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/misterio_2.wav",
+   "dur": 42.9,
+   "fonte": "https://opengameart.org/content/mysterious-ambience-song21",
+   "licenca": "CC0"
+  }
+ ],
+ "triste": [
+  {
+   "arquivo": "musica/triste_1.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/tragic-ambient-main-menu",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/triste_2.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/vampires-piano",
+   "licenca": "CC0"
+  }
+ ],
+ "esperanca": [
+  {
+   "arquivo": "musica/esperanca_1.wav",
+   "dur": 39.5,
+   "fonte": "https://opengameart.org/content/happy-lullaby-song17",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/esperanca_2.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/the-field-of-dreams",
+   "licenca": "CC0"
+  }
+ ],
+ "acao": [
+  {
+   "arquivo": "musica/acao_1.wav",
+   "dur": 24.8,
+   "fonte": "https://opengameart.org/content/fast-fight-battle-music-looped",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/acao_2.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/battle-theme-a",
+   "licenca": "CC0"
+  }
+ ],
+ "leve": [
+  {
+   "arquivo": "musica/leve_1.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/bossa-nova",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/leve_2.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/chill-lofi-inspired",
+   "licenca": "CC0"
+  }
+ ]
+}

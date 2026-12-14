@@ -303,7 +303,128 @@ def _lp(x, a):
     from scipy.signal import lfilter
     return lfilter([a], [1, a - 1], x)
 
+# efeitos de "vídeo de meme": sintetizados por código (originais, sem direito autoral)
+MEME = {
+    'estouro':  'batida grave com eco, aquela que cai quando vem a piada ou o susto (use no soco da frase)',
+    'violino':  'violino triste, duas notas descendo (solidão, "foi mal, mãe", fim de namoro)',
+    'trombone': 'trombone triste "uó-uó-uó-uóóó" (fracasso, vexame)',
+    'buzina':   'buzina de ar alta e curta (exagero, hype, "TÁ ON")',
+    'disco':    'freada de disco de vinil (a cena para: "peraí...")',
+    'grilos':   'grilos de noite (silêncio constrangedor, ninguém respondeu)',
+    'bateria':  'ba-dum-tss de bateria (fim de piada)',
+    'caixa':    'caixa registradora ka-ching (dinheiro, ganhou)',
+    'erro':     'buzzer de erro (resposta errada, proibido)',
+    'tada':     'fanfarra curta "tã-dã!" (revelação, vitória)',
+    'bonk':     'pancada boba tipo "bonk" (castigo, cabeçada)',
+    'suspense': 'nota longa e grave de suspense subindo (algo vai acontecer)',
+}
+
+def _tone(f, L, sr, kind='saw', vib=0.0, vibf=5.5):
+    tt = np.arange(L) / sr
+    ph = 2 * np.pi * np.cumsum(f * (1 + vib * np.sin(2 * np.pi * vibf * tt))) / sr if np.ndim(f) else 2 * np.pi * f * (tt + vib * np.sin(2 * np.pi * vibf * tt) / (2 * np.pi * vibf))
+    if kind == 'saw':
+        return 2 * ((ph / (2 * np.pi)) % 1) - 1
+    if kind == 'sq':
+        return np.sign(np.sin(ph))
+    return np.sin(ph)
+
+def synth_meme(kind, sr, rng):
+    t = lambda L: np.arange(L) / sr
+    if kind == 'estouro':
+        L = int(1.6 * sr); tt = t(L)
+        f = 150 * np.exp(-tt * 6) + 38
+        y = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-tt * 2.6)
+        y += rng.standard_normal(L) * np.exp(-tt * 45) * 0.5
+        y += 0.35 * np.sin(2 * np.pi * np.cumsum(f * 2.01) / sr) * np.exp(-tt * 7)
+        return np.tanh(y * 1.8).astype(np.float32) * 0.95
+    if kind == 'violino':
+        notes = [(392.0, 1.1), (370.0, 1.6)]; out = []
+        for fr, d in notes:
+            L = int(d * sr); y = _tone(fr, L, sr, 'saw', 0.012, 5.2)
+            y = _lp(y, 0.12); y = _lp(y, 0.2) * 3
+            tt = t(L); env = np.minimum(1, tt / 0.18) * np.exp(-np.maximum(0, tt - d * 0.55) * 2.4)
+            out.append(y * env)
+        y = np.concatenate(out); return (y / (np.abs(y).max() + 1e-9) * 0.55).astype(np.float32)
+    if kind == 'trombone':
+        notes = [(233.0, 0.38), (220.0, 0.38), (208.0, 0.38), (196.0, 1.1)]; out = []
+        for i, (fr, d) in enumerate(notes):
+            L = int(d * sr); tt = t(L)
+            f = fr * (1 - 0.06 * (tt / d) ** 2) if i == 3 else fr
+            y = _tone(f, L, sr, 'saw', 0.03 if i == 3 else 0.0, 6.0)
+            y = _lp(_lp(y, 0.09), 0.14) * 4
+            env = np.minimum(1, tt / 0.03) * np.minimum(1, (d - tt) / 0.06 + 0.2)
+            out.append(y * env)
+        y = np.concatenate(out); return (y / (np.abs(y).max() + 1e-9) * 0.6).astype(np.float32)
+    if kind == 'buzina':
+        L = int(0.9 * sr); tt = t(L)
+        y = sum(_tone(f, L, sr, 'sq') for f in (415.0, 523.0, 622.0)) / 3
+        y = _lp(y, 0.5) * np.minimum(1, tt / 0.01) * np.minimum(1, (0.9 - tt) / 0.08)
+        return (y / (np.abs(y).max() + 1e-9) * 0.7).astype(np.float32)
+    if kind == 'disco':
+        L = int(0.7 * sr); tt = t(L)
+        n = rng.standard_normal(L)
+        f = 3500 - 3200 * (tt / 0.7)
+        y = _lp(n, 0.3) * np.sin(2 * np.pi * np.cumsum(f) / sr * 0.1 + 0.0) * 0 + (n - _lp(n, 0.25)) * (1 - tt / 0.7)
+        y += np.sin(2 * np.pi * np.cumsum(900 * np.exp(-tt * 3.5)) / sr) * 0.25 * (1 - tt / 0.7)
+        y *= np.minimum(1, tt / 0.01)
+        return (y / (np.abs(y).max() + 1e-9) * 0.65).astype(np.float32)
+    if kind == 'grilos':
+        L = int(3.0 * sr); tt = t(L); y = np.zeros(L)
+        for base in (4300.0, 4650.0):
+            gate = ((tt * (5.0 if base < 4500 else 4.6)) % 1.0) < 0.42
+            burst = (np.sin(2 * np.pi * ((tt * 48) % 1.0) * 0.5 * np.pi) ** 2)
+            y += np.sin(2 * np.pi * base * tt) * gate * burst * 0.5
+        y *= np.minimum(1, tt / 0.3) * np.minimum(1, (3.0 - tt) / 0.4)
+        return (y / (np.abs(y).max() + 1e-9) * 0.35).astype(np.float32)
+    if kind == 'bateria':
+        L = int(1.6 * sr); y = np.zeros(L); tt = t(L)
+        def kick(at):
+            i = int(at * sr); l = int(0.25 * sr); q = np.arange(l) / sr
+            y[i:i + l] += np.sin(2 * np.pi * np.cumsum(140 * np.exp(-q * 25) + 45) / sr) * np.exp(-q * 14)
+        def snare(at):
+            i = int(at * sr); l = int(0.2 * sr); q = np.arange(l) / sr
+            n = rng.standard_normal(l); y[i:i + l] += ((n - _lp(n, 0.2)) * 0.7 + np.sin(2 * np.pi * 190 * q) * 0.5) * np.exp(-q * 22)
+        kick(0.0); snare(0.28)
+        i = int(0.55 * sr); l = int(1.0 * sr); q = np.arange(l) / sr; n = rng.standard_normal(l)
+        y[i:i + l] += (n - _lp(n, 0.5)) * np.exp(-q * 4.5) * 0.7
+        kick(0.55)
+        return (np.tanh(y * 1.2) / (np.abs(np.tanh(y * 1.2)).max() + 1e-9) * 0.8).astype(np.float32)
+    if kind == 'caixa':
+        L = int(1.2 * sr); tt = t(L)
+        y = (np.sin(2 * np.pi * 2093 * tt) + 0.6 * np.sin(2 * np.pi * 3136 * tt) + 0.4 * np.sin(2 * np.pi * 4186 * tt)) * np.exp(-tt * 4.2)
+        i = int(0.15 * sr); l = L - i
+        y[i:] += (np.sin(2 * np.pi * 2637 * tt[:l]) + 0.5 * np.sin(2 * np.pi * 3951 * tt[:l])) * np.exp(-tt[:l] * 4.0) * 0.8
+        n = rng.standard_normal(int(0.05 * sr)); y[:len(n)] += (n - _lp(n, 0.4)) * 0.6
+        return (y / (np.abs(y).max() + 1e-9) * 0.6).astype(np.float32)
+    if kind == 'erro':
+        L = int(0.55 * sr); tt = t(L)
+        y = _tone(150.0, L, sr, 'sq') * 0.6 + _tone(159.0, L, sr, 'sq') * 0.4
+        y = _lp(y, 0.4) * np.minimum(1, (0.55 - tt) / 0.05)
+        return (y / (np.abs(y).max() + 1e-9) * 0.55).astype(np.float32)
+    if kind == 'tada':
+        out = np.zeros(int(1.6 * sr))
+        for at, fs, d in ((0.0, (523.0, 659.0), 0.18), (0.2, (784.0, 988.0), 1.2)):
+            L = int(d * sr); tt = t(L)
+            y = sum(_tone(f, L, sr, 'saw') for f in fs) / len(fs)
+            y = _lp(y, 0.35) * np.minimum(1, tt / 0.01) * np.exp(-tt * (2.0 if d > 1 else 6))
+            i = int(at * sr); out[i:i + L] += y
+        return (out / (np.abs(out).max() + 1e-9) * 0.6).astype(np.float32)
+    if kind == 'bonk':
+        L = int(0.35 * sr); tt = t(L)
+        f = 520 * np.exp(-tt * 18) + 140
+        y = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-tt * 13)
+        y += rng.standard_normal(L) * np.exp(-tt * 90) * 0.3
+        return (y / (np.abs(y).max() + 1e-9) * 0.85).astype(np.float32)
+    if kind == 'suspense':
+        L = int(3.0 * sr); tt = t(L)
+        y = sum(_tone(f * (1 + 0.04 * tt / 3.0), L, sr, 'saw', 0.004, 0.7) for f in (55.0, 55.4, 82.5)) / 3
+        y = _lp(_lp(y, 0.05), 0.08) * 6 * (tt / 3.0) ** 1.5 * np.minimum(1, (3.0 - tt) / 0.3)
+        return (y / (np.abs(y).max() + 1e-9) * 0.7).astype(np.float32)
+    return np.zeros(1, np.float32)
+
 def synth(kind, sr, rng):
+    if kind in MEME:
+        return synth_meme(kind, sr, rng)
     t = lambda L: np.arange(L) / sr
     if kind == 'whoosh':
         L = int(0.5 * sr); tt = t(L)
@@ -376,7 +497,8 @@ GUIDE_FX = """Efeitos 'dopamina' (qualquer plano aceita, dentro de params):
 - tag: texto curto de lugar/hora no canto ("ONTEM À NOITE", "DIA 1 · 10:30"), some em 4 s
 - filtro: "sepia" (flashback/lembrança), "frio", "vermelho"
 - sfx: onomatopeia que aparece com ondas na tela ("BIIII!", "BUM!", "TOC TOC"); sfx_x, sfx_y opcionais
-- sons: lista de sons da biblioteca tocados durante a fala (veja a lista da biblioteca)
+- sons: lista de sons tocados durante a fala (biblioteca de sons E efeitos de meme, veja as listas)
+- musica: clima da trilha de fundo a partir deste plano: "tenso", "triste", "esperanca", "acao", "leve", "misterio" ou "nenhuma" (silêncio). Vale até o próximo plano com musica. Troque o clima quando a história mudar (ex.: leve no começo, tenso no perigo, triste na perda, esperanca no resgate)
 - impacto: true = flash branco + tremor + batida grave quando a fala começa (use pouco, 1 ou 2 vezes por dia)
 Planos extras:
 - itens: objetos que aparecem um a um conforme a fala os cita. params.itens = [{"ico": roupa|lanterna|celular|foto|agua|comida|pilha|radio|chave|remedio|carne, "nome": "ROUPA"}, ...] (3 a 5 itens; a fala deve citá-los na mesma ordem)
