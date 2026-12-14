@@ -11,6 +11,12 @@
    "dur": 48.0,
    "fonte": "https://opengameart.org/content/insistent-background-loop",
    "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/tenso_3.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/creepy",
+   "licenca": "CC0"
   }
  ],
  "misterio": [
@@ -24,6 +30,12 @@
    "arquivo": "musica/misterio_2.wav",
    "dur": 42.9,
    "fonte": "https://opengameart.org/content/mysterious-ambience-song21",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/misterio_3.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/cave-theme",
    "licenca": "CC0"
   }
  ],
@@ -39,6 +51,12 @@
    "dur": 48.0,
    "fonte": "https://opengameart.org/content/vampires-piano",
    "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/triste_3.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/next-to-you",
+   "licenca": "CC0"
   }
  ],
  "esperanca": [
@@ -52,6 +70,12 @@
    "arquivo": "musica/esperanca_2.wav",
    "dur": 48.0,
    "fonte": "https://opengameart.org/content/the-field-of-dreams",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/esperanca_3.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/snowfall",
    "licenca": "CC0"
   }
  ],
@@ -67,6 +91,72 @@
    "dur": 48.0,
    "fonte": "https://opengameart.org/content/battle-theme-a",
    "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/acao_3.wav",
+   "dur": 46.1,
+   "fonte": "https://opengameart.org/content/eye-of-the-storm",
+   "licenca": "CC0"
+  }
+ ],
+ "terror": [
+  {
+   "arquivo": "musica/terror_1.wav",
+   "dur": 46.3,
+   "fonte": "https://opengameart.org/content/ambient-horror-track-01",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/terror_2.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/dark-cavern-ambient",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/terror_3.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/evil-approach",
+   "licenca": "CC0"
+  }
+ ],
+ "conquista": [
+  {
+   "arquivo": "musica/conquista_1.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/epic-endgame-cinematic",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/conquista_2.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/it-takes-a-hero",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/conquista_3.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/entry-of-the-gladiators-march-of-triumph",
+   "licenca": "CC0"
+  }
+ ],
+ "sacrificio": [
+  {
+   "arquivo": "musica/sacrificio_1.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/the-heros-passing",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/sacrificio_2.wav",
+   "dur": 27.8,
+   "fonte": "https://opengameart.org/content/emotional-piano-loop",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/sacrificio_3.wav",
+   "dur": 40.5,
+   "fonte": "https://opengameart.org/content/emotional-deluge",
+   "licenca": "CC0"
   }
  ],
  "leve": [
@@ -80,6 +170,12 @@
    "arquivo": "musica/leve_2.wav",
    "dur": 48.0,
    "fonte": "https://opengameart.org/content/chill-lofi-inspired",
+   "licenca": "CC0"
+  },
+  {
+   "arquivo": "musica/leve_3.wav",
+   "dur": 48.0,
+   "fonte": "https://opengameart.org/content/enchanted-tiki-86",
    "licenca": "CC0"
   }
  ]

@@ -25,6 +25,7 @@ def timeline(project):
     shots, t = [], 0.0
     first_h = next((s['h'] for s in R['script'] if 'h' in s), [1, 0, 0, 0])
     hud = tuple(first_h); prev = hud
+    clock = 0
     for i, s in enumerate(R['script']):
         s = dict(s)
         if 'k' not in s:
@@ -35,8 +36,13 @@ def timeline(project):
         prev = hud
         if 'h' in s:
             hud = tuple(s['h'])
+        novo = hud[0] != prev[0] or i == 0
+        if novo:   # relógio do HUD: cada dia começa de manhã e anda com a narração
+            clock = (5 * 60 + 52 + 17 * int(hud[0])) % 60 + 5 * 60
+        else:
+            clock += int(round(vd * 3))
         s.update(i=i, start=t, lead=lead, vdur=vd, dur=lead + vd + GAP + extra, hud=hud, hud_prev=prev,
-                 newday=hud[0] != prev[0] or i == 0, meta=R)
+                 newday=novo, meta=R, clock=clock % 1440)
         shots.append(s); t += s['dur']
     return shots, t
 
@@ -62,7 +68,7 @@ def draw_frame(c, shots, gt, world, overlays=True):
         k = ease(lt / 0.8)
         h0, h1 = sh['hud_prev'], sh['hud']
         vals = [h1[0]] + [round(lerp(h0[j], h1[j], k)) for j in (1, 2, 3)]
-        hud(c, vals, sh['meta'].get('hud'))
+        hud(c, vals, sh['meta'].get('hud'), clock=sh.get('clock'))
         if sh['newday'] and sh['k'] not in ('card_math', 'card_list', 'diary'):
             day_stamp(c, h1[0], lt)
     if overlays:
@@ -143,7 +149,7 @@ class Vertical:
             k = ease(lt / 0.8)
             h0, h1 = sh['hud_prev'], sh['hud']
             vals = [h1[0]] + [round(lerp(h0[j], h1[j], k)) for j in (1, 2, 3)]
-            c.save(); c.translate(0, SY - 6); hud(c, vals, meta.get('hud')); c.restore()
+            c.save(); c.translate(0, SY - 6); hud(c, vals, meta.get('hud'), clock=sh.get('clock')); c.restore()
             if sh['newday'] and sh['k'] not in ('card_math', 'card_list', 'diary'):
                 c.save(); c.translate(-20, SY - 40); day_stamp(c, h1[0], lt); c.restore()
         # gancho no topo / chamada no fim

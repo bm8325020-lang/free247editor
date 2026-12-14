@@ -563,12 +563,12 @@ def icon_heart(c, x, y, s=1):
 
 ICONS = {'water': icon_drop, 'can': icon_can, 'diesel': icon_can, 'food': icon_food, 'battery': icon_battery, 'heart': icon_heart}
 
-def hud(c, vals, items=None, a=1.0):
+def hud(c, vals, items=None, a=1.0, clock=None):
     if a <= 0:
         return
     items = items or [['water', 'L'], ['can', 'L'], ['food', 'dias']]
     x, y, hh = 40, 30, 58
-    parts = [(None, f"DIA {vals[0]} de 100")] + [(ICONS.get(ic, icon_food), f"{v}{'' if u == '%' else ' '}{u}") for (ic, u), v in zip(items, vals[1:])]
+    parts = [(None, f"DIA {vals[0]}" + (f" · {clock // 60:02d}h{clock % 60:02d}" if clock is not None else " de 100"))] + [(ICONS.get(ic, icon_food), f"{v}{'' if u == '%' else ' '}{u}") for (ic, u), v in zip(items, vals[1:])]
     size = 27
     widths = []
     for ic, s in parts:

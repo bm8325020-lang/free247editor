@@ -26,7 +26,11 @@ MUSICAS = ['creepy', 'dark-forest-theme', 'tragic-ambient-main-menu', 'zombies-m
            'i-swear-i-saw-it-background-track', 'vampires-piano', 'next-to-you', 'happy-lullaby-song17',
            'the-field-of-dreams', 'snowfall', 'fast-fight-battle-music-looped', 'battle-theme-a', 'eye-of-the-storm',
            'insistent-background-loop', 'cave-theme', 'bossa-nova', 'chill-lofi-inspired', 'enchanted-tiki-86',
-           'town-theme-rpg', 'menu-music', 'bleeding-out']
+           'town-theme-rpg', 'menu-music', 'bleeding-out',
+           'ambient-horror-track-01', 'dark-cavern-ambient', 'evil-approach', 'epic-endgame-cinematic', 'it-takes-a-hero',
+           'entry-of-the-gladiators-march-of-triumph', 'dreaming-of-victory', 'forgotten-victory', 'the-heros-passing',
+           'emotional-piano-loop', 'emotional-deluge', 'at-the-end-of-hope',
+           'darkest-hour', 'bad-thing-happen', 'deliberate-concealment']
 
 # id: (descrição para a IA, padrões de arquivo dentro de _bruto, máx. variações, duração máx. em s)
 ESCOLHA = {
@@ -72,11 +76,19 @@ CLIMA = {
     'tragic-ambient-main-menu': 'triste', 'vampires-piano': 'triste', 'next-to-you': 'triste', 'bleeding-out': 'triste',
     'happy-lullaby-song17': 'esperanca', 'the-field-of-dreams': 'esperanca', 'snowfall': 'esperanca',
     'fast-fight-battle-music-looped': 'acao', 'battle-theme-a': 'acao', 'eye-of-the-storm': 'acao',
+    'ambient-horror-track-01': 'terror', 'dark-cavern-ambient': 'terror', 'evil-approach': 'terror',
+    'epic-endgame-cinematic': 'conquista', 'it-takes-a-hero': 'conquista', 'entry-of-the-gladiators-march-of-triumph': 'conquista',
+    'dreaming-of-victory': 'conquista', 'forgotten-victory': 'conquista',
+    'the-heros-passing': 'sacrificio', 'emotional-piano-loop': 'sacrificio', 'emotional-deluge': 'sacrificio', 'at-the-end-of-hope': 'sacrificio',
+    'darkest-hour': 'tenso', 'bad-thing-happen': 'tenso', 'deliberate-concealment': 'tenso',
     'bossa-nova': 'leve', 'chill-lofi-inspired': 'leve', 'enchanted-tiki-86': 'leve', 'town-theme-rpg': 'leve', 'menu-music': 'leve',
 }
 CLIMA_DESC = {
     'tenso': 'perigo, ameaça, corrida contra o tempo', 'misterio': 'estranho, escuro, algo está errado',
     'triste': 'perda, solidão, derrota', 'esperanca': 'alívio, plano que dá certo, resgate',
+    'terror': 'pavor, algo horrível por perto, jumpscare iminente',
+    'conquista': 'vitória, conquista, virada épica, "consegui"',
+    'sacrificio': 'alguém se sacrifica, despedida, momento solene e emocionante',
     'acao': 'fuga, luta, clímax rápido', 'leve': 'começo calmo, humor, rotina, bastidores',
 }
 MUS_SR = 32000

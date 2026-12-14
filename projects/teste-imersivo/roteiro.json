@@ -1,0 +1,367 @@
+{
+ "title": "Teste imersivo",
+ "world": "apocalipse",
+ "title_card": [
+  "PRESO NUM SUPERMERCADO",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "hud": [
+  [
+   "water",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ],
+  [
+   "battery",
+   "%"
+  ]
+ ],
+ "end_card": {
+  "question": "NO DIA 47, VOCÊ...",
+  "a": "ABRIA A PORTA",
+  "b": "FICAVA SEGURO"
+ },
+ "script": [
+  {
+   "shake": 1.0,
+   "expr": "scared",
+   "h": [
+    47,
+    1290,
+    480,
+    40
+   ],
+   "scene": 0,
+   "t": "Dia quarenta e sete. A porta dos fundos range e cede sob o peso deles, e você conta mais de trinta sombras do outro lado das frestas.",
+   "k": "backdoor",
+   "impacto": true,
+   "tag": "Dia 47 · 3h da manhã",
+   "sons": [
+    {
+     "som": "coracao",
+     "em": 0.0,
+     "vol": 0.7
+    },
+    {
+     "som": "madeira_quebrando",
+     "em": 0.55,
+     "vol": 0.9
+    }
+   ],
+   "musica": "tenso"
+  },
+  {
+   "tod": "night",
+   "cam": "cross",
+   "kid": true,
+   "zombies": 10,
+   "t": "De repente, do outro lado da rua, você ouve uma criança chorando, fraca, quase sumindo no meio dos gemidos.",
+   "k": "street",
+   "sfx": "BUÁÁÁ!",
+   "sfx_x": 1350,
+   "sfx_y": 360,
+   "sons": [
+    {
+     "som": "grito",
+     "em": 0.4,
+     "vol": 0.5
+    }
+   ]
+  },
+  {
+   "expr": "scared",
+   "mood": "night",
+   "t": "Se você abre aquela porta, pode perder tudo o que juntou. Se não abre, nunca mais vai conseguir dormir.",
+   "k": "face",
+   "sons": [
+    {
+     "som": "coracao",
+     "em": 0.1,
+     "vol": 0.6
+    },
+    {
+     "som": "suspense",
+     "em": 0.0,
+     "vol": 0.6
+    }
+   ]
+  },
+  {
+   "t": "Mas pra entender como você veio parar aqui, a gente precisa voltar pro dia um.",
+   "k": "title",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "disco",
+     "em": 0.0,
+     "vol": 0.8
+    }
+   ]
+  },
+  {
+   "power": "on",
+   "pose": "stand",
+   "expr": "neutral",
+   "h": [
+    1,
+    600,
+    500,
+    100
+   ],
+   "scene": 1,
+   "t": "Dia um. Você é repositor do Supermercado Estrela, o cheiro de papelão molhado, a luz branca zumbindo, e o corredor quatro cheio de enlatados.",
+   "k": "aisle",
+   "tag": "Dia 1 · 10:30",
+   "sons": [
+    {
+     "som": "ambiente_sinistro",
+     "em": 0.0,
+     "vol": 0.25
+    },
+    {
+     "som": "passos",
+     "em": 0.3,
+     "vol": 0.5
+    }
+   ]
+  },
+  {
+   "t": "Às dez e meia, as sirenes começam. Você pensa que é um simulado, até ouvir o primeiro grito.",
+   "k": "street",
+   "cam": "wide",
+   "zombies": 0,
+   "tod": "day",
+   "sfx": "UÓÓÓÓ!",
+   "sons": [
+    {
+     "som": "sirene",
+     "em": 0.0,
+     "vol": 0.8
+    }
+   ],
+   "musica": "tenso"
+  },
+  {
+   "t": "Depois vêm os gritos de verdade, e centenas de vultos correndo pela rua, batendo nos carros, derrubando tudo.",
+   "k": "horda",
+   "tod": "dusk",
+   "n": 110,
+   "sons": [
+    {
+     "som": "grito",
+     "em": 0.0,
+     "vol": 0.8
+    },
+    {
+     "som": "multidao",
+     "em": 0.2,
+     "vol": 0.7
+    },
+    {
+     "som": "passos",
+     "em": 0.5,
+     "vol": 0.6
+    }
+   ]
+  },
+  {
+   "tod": "day",
+   "cam": "wide",
+   "zombies": 7,
+   "t": "O gerente desce a grade de aço da frente com as duas mãos, tranca por fora e some pela porta dos fundos, levando as chaves.",
+   "k": "street",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.25,
+     "vol": 0.9
+    },
+    {
+     "som": "porta_fechando",
+     "em": 0.75,
+     "vol": 0.9
+    },
+    {
+     "som": "trombone",
+     "em": 0.88,
+     "vol": 0.7
+    }
+   ]
+  },
+  {
+   "power": "on",
+   "pose": "stand",
+   "expr": "worried",
+   "who": [
+    "lurdes"
+   ],
+   "t": "Dentro ficam só você e a dona Lurdes, a caixa mais antiga da loja. Sessenta e oito anos, ex-enfermeira, mãos firmes como pedra.",
+   "k": "aisle",
+   "sons": [
+    {
+     "som": "chaves",
+     "em": 0.6,
+     "vol": 0.7
+    }
+   ]
+  },
+  {
+   "t": "A primeira coisa que vocês fazem é contar o que tem, porque quem não conta o que tem acaba sem nada.",
+   "k": "face",
+   "expr": "worried",
+   "sons": [
+    {
+     "som": "objeto_caindo",
+     "em": 0.6,
+     "vol": 0.5
+    }
+   ],
+   "musica": "leve"
+  },
+  {
+   "t": "Seiscentos litros de água. Comida pra mais de um ano. Uma caixa de pilhas. E uma única lanterna.",
+   "k": "itens",
+   "itens": [
+    {
+     "ico": "agua",
+     "nome": "600 L de água"
+    },
+    {
+     "ico": "comida",
+     "nome": "Comida: 1 ano"
+    },
+    {
+     "ico": "pilha",
+     "nome": "Pilhas"
+    },
+    {
+     "ico": "lanterna",
+     "nome": "Lanterna"
+    }
+   ],
+   "sons": [
+    {
+     "som": "tada",
+     "em": 0.85,
+     "vol": 0.6
+    }
+   ]
+  },
+  {
+   "power": "on",
+   "pose": "lie",
+   "expr": "scared",
+   "who": [
+    "lurdes"
+   ],
+   "t": "Naquela noite, vocês dormem atrás do balcão da padaria, ouvindo eles arranhando a grade, a noite inteira, sem parar.",
+   "k": "aisle",
+   "filtro": "sepia",
+   "tag": "A primeira noite",
+   "sons": [
+    {
+     "som": "chuva",
+     "em": 0.0,
+     "vol": 0.4
+    },
+    {
+     "som": "rangido",
+     "em": 0.6,
+     "vol": 0.6
+    },
+    {
+     "som": "violino",
+     "em": 0.45,
+     "vol": 0.7
+    }
+   ],
+   "musica": "triste"
+  },
+  {
+   "power": "off",
+   "pose": "stand",
+   "expr": "scared",
+   "h": [
+    4,
+    576,
+    498,
+    100
+   ],
+   "scene": 2,
+   "t": "Dia quatro. A energia cai, as geladeiras morrem uma por uma, e você sente o escuro entrar pelo corredor.",
+   "k": "aisle",
+   "impacto": true,
+   "sons": [
+    {
+     "som": "interruptor",
+     "em": 0.25,
+     "vol": 1.0
+    },
+    {
+     "som": "maquina",
+     "em": 0.0,
+     "vol": 0.4
+    }
+   ],
+   "musica": "misterio"
+  },
+  {
+   "k": "face",
+   "expr": "scared",
+   "sons": [
+    {
+     "som": "coracao",
+     "em": 0.2,
+     "vol": 0.6
+    }
+   ],
+   "musica": "sacrificio",
+   "t": "Então a dona Lurdes pega a lanterna, aponta pra porta dos fundos e diz que vai sozinha, porque alguém precisa ligar o gerador. Você abre a boca pra impedir, mas ela já está andando."
+  },
+  {
+   "k": "aisle",
+   "power": "off",
+   "pose": "stand",
+   "expr": "worried",
+   "who": [
+    "lurdes"
+   ],
+   "sons": [
+    {
+     "som": "passos",
+     "em": 0.1,
+     "vol": 0.5
+    },
+    {
+     "som": "porta_fechando",
+     "em": 0.5,
+     "vol": 0.7
+    }
+   ],
+   "musica": "terror",
+   "t": "Ela vai. Você ouve o portão, os passos, e o gerador pega no primeiro tranco. A luz volta. E você fica sem saber se ela volta junto."
+  },
+  {
+   "k": "aisle",
+   "power": "on",
+   "pose": "stand",
+   "expr": "happy",
+   "who": [
+    "lurdes"
+   ],
+   "sons": [
+    {
+     "som": "tada",
+     "em": 0.6,
+     "vol": 0.6
+    }
+   ],
+   "musica": "conquista",
+   "t": "Quando a porta abre de novo, ela está ali, suja de óleo, sorrindo. Vocês conseguiram. Pela primeira vez em quatro dias, o mercado está vivo."
+  }
+ ],
+ "estilo": "dopamina"
+}
