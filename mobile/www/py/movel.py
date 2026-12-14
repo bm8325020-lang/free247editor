@@ -78,12 +78,13 @@ def ai_request(world, premise, minutes):
             f"Premissa: {premise}\n\n"
             f"Duração alvo: {minutes} minutos, cerca de {words} palavras de narração no total "
             f"(uns {words // 15} a {words // 12} falas).")
+    sch = roteirista.schema(sorted(W.SHOTS))
     return json.dumps({'model': roteirista.MODEL, 'system': roteirista.SYSTEM, 'user': user,
-                       'schema': roteirista.schema(sorted(W.SHOTS))}, ensure_ascii=False)
+                       'user_json': user + roteirista.instrucao_json(sch), 'schema': sch}, ensure_ascii=False)
 
 
 def ai_save(slug, world, text, voz):
-    d = roteirista.normalize(json.loads(text), world)
+    d = roteirista.normalize(roteirista.extrair_json(text), world)
     if voz:
         d['voz'] = voz
     save(slug, d)

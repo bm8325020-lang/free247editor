@@ -49,13 +49,88 @@
     return out.sort();
   }
 
-  // ---------- roteiro com IA (API do Claude, chave guardada só neste aparelho) ----------
-  async function roteiroIA(j, b) {
-    const chave = localStorage.getItem('chave_claude');
-    if (!chave) throw new Error('Coloque sua chave da API do Claude em "Configurações" (no fim da página) para a IA escrever roteiros.');
-    const slug = await M('novoSlug', { nome: b.nome || b.premissa || 'video' });
-    const req = await M('pedidoIA', { mundo: b.mundo, premissa: b.premissa, minutos: b.minutos || 10 });
-    j.step = 'IA escrevendo o roteiro (1 a 3 minutos)';
+  // ---------- roteiro com IA: Gemini e Groq (planos grátis) ou Claude (pago). A chave fica só neste aparelho ----------
+  const PROV = {
+    gemini: { nome: 'Gemini (Google) — grátis', dica: 'Pegue de graça em aistudio.google.com/apikey (login Google, sem cartão).' },
+    groq: { nome: 'Groq — grátis (limite apertado)', dica: 'Pegue em console.groq.com/keys. O plano grátis limita tokens por minuto; roteiros longos podem falhar. Prefira o Gemini.' },
+    claude: { nome: 'Claude (Anthropic) — pago', dica: 'Chave da API do Claude (centavos por roteiro, melhor qualidade).' },
+  };
+  const provedor = () => localStorage.getItem('provedor_ia') || 'gemini';
+  const chaveDe = p => localStorage.getItem('chave_' + p);
+
+  async function lerSSE(r, aoDado) {
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let k;
+      while ((k = buf.search(/\r?\n\r?\n/)) >= 0) {
+        const ev = buf.slice(0, k); buf = buf.slice(k + (buf[k] === '\r' ? 4 : 2));
+        const ln = ev.split(/\r?\n/).find(l => l.startsWith('data:')); if (!ln) continue;
+        const t = ln.slice(5).trim(); if (t === '[DONE]') continue;
+        aoDado(JSON.parse(t));
+      }
+    }
+  }
+  const erroHTTP = async (nome, r) => {
+    const t = (await r.text()).slice(0, 300);
+    if (r.status === 401 || r.status === 403 || (r.status === 400 && /api key|API_KEY/i.test(t))) return new Error(`Chave do ${nome} inválida. Confira em Configurações.`);
+    if (r.status === 429) return new Error(`${nome}: limite do plano grátis atingido (por minuto ou por dia). Espere um pouco e tente de novo.`);
+    if (r.status === 413) return new Error(`${nome}: o pedido passou do limite do plano. Use o Gemini ou peça um vídeo mais curto.`);
+    return new Error(`${nome}: ${r.status} ${t}`);
+  };
+
+  async function viaGemini(chave, req, j) {
+    const h = { 'content-type': 'application/json', 'x-goog-api-key': chave };
+    const rm = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: h });
+    if (!rm.ok) throw await erroHTTP('Gemini', rm);
+    const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+    const cand = ((await rm.json()).models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/.test(m.name) && !/lite|image|tts|live|audio|embed|exp|robotics|computer/.test(m.name))
+      .sort((x, y) => ver(y.name) - ver(x.name) || (/preview/.test(x.name) - /preview/.test(y.name)));
+    if (!cand.length) throw new Error('Não achei um modelo Flash do Gemini liberado para essa chave.');
+    const modelo = cand[0].name.replace('models/', '');
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:streamGenerateContent?alt=sse`, {
+      method: 'POST', headers: h,
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: req.system }] },
+        contents: [{ role: 'user', parts: [{ text: req.user_json }] }],
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 65536, temperature: 0.9 } }) });
+    if (!r.ok) throw await erroHTTP('Gemini', r);
+    let texto = '', parada = null;
+    await lerSSE(r, d => {
+      if (d.error) throw new Error('Gemini: ' + d.error.message);
+      const c = (d.candidates || [])[0]; if (!c) return;
+      for (const p of (c.content && c.content.parts) || []) if (p.text && !p.thought) texto += p.text;
+      if (c.finishReason) parada = c.finishReason;
+      j.step = `IA escrevendo o roteiro (${texto.length} caracteres)`;
+    });
+    return { texto, cortado: parada === 'MAX_TOKENS', recusou: parada === 'SAFETY' || parada === 'PROHIBITED_CONTENT' };
+  }
+
+  async function viaGroq(chave, req, j) {
+    const h = { 'content-type': 'application/json', authorization: 'Bearer ' + chave };
+    const rm = await fetch('https://api.groq.com/openai/v1/models', { headers: h });
+    if (!rm.ok) throw await erroHTTP('Groq', rm);
+    const ids = ((await rm.json()).data || []).map(m => m.id);
+    const modelo = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'].find(m => ids.includes(m));
+    if (!modelo) throw new Error('Nenhum modelo bom do Groq liberado para essa chave.');
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: h,
+      body: JSON.stringify({ model: modelo, stream: true, temperature: 0.9, max_tokens: 30000, response_format: { type: 'json_object' },
+        messages: [{ role: 'system', content: req.system }, { role: 'user', content: req.user_json }] }) });
+    if (!r.ok) throw await erroHTTP('Groq', r);
+    let texto = '', parada = null;
+    await lerSSE(r, d => {
+      if (d.error) throw new Error('Groq: ' + d.error.message);
+      const c = (d.choices || [])[0]; if (!c) return;
+      if (c.delta && c.delta.content) texto += c.delta.content;
+      if (c.finish_reason) parada = c.finish_reason;
+      j.step = `IA escrevendo o roteiro (${texto.length} caracteres)`;
+    });
+    return { texto, cortado: parada === 'length' };
+  }
+
+  async function viaClaude(chave, req, j) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': chave, 'anthropic-version': '2023-06-01',
@@ -64,26 +139,28 @@
         output_config: { effort: 'high', format: { type: 'json_schema', schema: req.schema } },
         system: req.system, messages: [{ role: 'user', content: req.user }] }),
     });
-    if (r.status === 401) throw new Error('Chave da API do Claude inválida. Confira em Configurações.');
-    if (!r.ok) throw new Error('API do Claude: ' + r.status + ' ' + (await r.text()).slice(0, 300));
-    const rd = r.body.getReader(), dec = new TextDecoder();
-    let buf = '', texto = '', parada = null;
-    while (true) {
-      const { done, value } = await rd.read(); if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let k;
-      while ((k = buf.indexOf('\n\n')) >= 0) {
-        const ev = buf.slice(0, k); buf = buf.slice(k + 2);
-        const ln = ev.split('\n').find(l => l.startsWith('data:')); if (!ln) continue;
-        const d = JSON.parse(ln.slice(5));
-        if (d.type === 'content_block_delta' && d.delta.type === 'text_delta') { texto += d.delta.text; j.step = `IA escrevendo o roteiro (${texto.length} caracteres)`; }
-        if (d.type === 'message_delta' && d.delta.stop_reason) parada = d.delta.stop_reason;
-        if (d.type === 'error') throw new Error('API do Claude: ' + d.error.message);
-      }
-    }
-    if (parada === 'refusal') throw new Error('A IA recusou essa premissa. Tente reformular.');
-    if (parada === 'max_tokens') throw new Error('O roteiro ficou longo demais e foi cortado. Peça uma duração menor.');
-    const n = await M('salvarIA', { slug, mundo: b.mundo, texto, voz: b.voz });
+    if (!r.ok) throw await erroHTTP('Claude', r);
+    let texto = '', parada = null;
+    await lerSSE(r, d => {
+      if (d.type === 'content_block_delta' && d.delta.type === 'text_delta') { texto += d.delta.text; j.step = `IA escrevendo o roteiro (${texto.length} caracteres)`; }
+      if (d.type === 'message_delta' && d.delta.stop_reason) parada = d.delta.stop_reason;
+      if (d.type === 'error') throw new Error('Claude: ' + d.error.message);
+    });
+    return { texto, cortado: parada === 'max_tokens', recusou: parada === 'refusal' };
+  }
+
+  async function roteiroIA(j, b) {
+    const p = provedor(), chave = chaveDe(p);
+    if (!chave) throw new Error(`Falta a chave do ${PROV[p].nome.split(' ')[0]}. Coloque em "Configurações" (no fim da página). ${PROV[p].dica}`);
+    const slug = await M('novoSlug', { nome: b.nome || b.premissa || 'video' });
+    const req = await M('pedidoIA', { mundo: b.mundo, premissa: b.premissa, minutos: b.minutos || 10 });
+    j.step = 'IA escrevendo o roteiro (1 a 3 minutos)';
+    const r = await { gemini: viaGemini, groq: viaGroq, claude: viaClaude }[p](chave, req, j);
+    if (r.recusou) throw new Error('A IA recusou essa premissa. Tente reformular.');
+    if (r.cortado) throw new Error('O roteiro ficou longo demais e foi cortado. Peça uma duração menor.');
+    let n;
+    try { n = await M('salvarIA', { slug, mundo: b.mundo, texto: r.texto, voz: b.voz }); }
+    catch (e) { throw new Error('A IA devolveu um roteiro que não consegui ler (' + String(e.message || e).split('\n').pop().slice(0, 160) + '). Tente de novo.'); }
     return { slug, falas: n };
   }
 
@@ -157,17 +234,23 @@
     const home = document.getElementById('home');
     const cfg = document.createElement('div');
     cfg.innerHTML = `<h2>Configurações</h2><div class="card">
-      <label>Chave da API do Claude (só para a IA escrever roteiros; fica guardada apenas neste celular)</label>
-      <div class="row"><div><input id="chaveIA" type="password" placeholder="sk-ant-..."></div><div style="flex:0"><button class="sec" id="btnChave">Salvar chave</button></div></div>
+      <label>IA que escreve os roteiros</label>
+      <select id="provIA">${Object.entries(PROV).map(([k, v]) => `<option value="${k}">${v.nome}</option>`).join('')}</select>
+      <label style="margin-top:10px">Chave da API (fica guardada só neste celular)</label>
+      <div class="row"><div><input id="chaveIA" type="password" placeholder="cole a chave aqui"></div><div style="flex:0"><button class="sec" id="btnChave">Salvar chave</button></div></div>
+      <p class="muted" id="dicaIA"></p>
       <p class="muted">Sem chave você ainda pode abrir os projetos, editar as falas, ver prévias e renderizar. Os vídeos ficam no app; use “Salvar na galeria” embaixo de cada vídeo.</p></div>`;
     home.appendChild(cfg);
-    document.getElementById('chaveIA').value = localStorage.getItem('chave_claude') ? '••••••••' : '';
+    const selP = document.getElementById('provIA'), inK = document.getElementById('chaveIA');
+    const mostra = () => { inK.value = chaveDe(selP.value) ? '••••••••' : ''; document.getElementById('dicaIA').textContent = PROV[selP.value].dica; };
+    selP.value = provedor(); mostra();
+    selP.onchange = () => { localStorage.setItem('provedor_ia', selP.value); mostra(); };
     document.getElementById('btnChave').onclick = () => {
-      const v = document.getElementById('chaveIA').value.trim();
-      if (v && !v.startsWith('••')) { localStorage.setItem('chave_claude', v); alert('Chave salva neste aparelho.'); }
-      document.getElementById('chaveIA').value = '••••••••';
+      const v = inK.value.trim();
+      if (v && !v.startsWith('••')) { localStorage.setItem('chave_' + selP.value, v); localStorage.setItem('provedor_ia', selP.value); alert('Chave salva neste aparelho.'); }
+      mostra();
     };
-    document.querySelectorAll('#home p.muted').forEach(p => { if (p.textContent.includes('ant auth login')) p.textContent = 'A IA usa a API do Claude (paga, centavos por roteiro). Coloque sua chave em Configurações, no fim da página.'; });
+    document.querySelectorAll('#home p.muted').forEach(p => { if (p.textContent.includes('ant auth login')) p.textContent = 'A IA usa o Gemini (grátis) por padrão. Coloque a chave em Configurações, no fim da página.'; });
     // qualidade do vídeo (só no celular): 720p é ~2x mais rápido
     const fv = document.getElementById('fVoz');
     if (fv) {
@@ -207,4 +290,33 @@
 
   window.__motorPronto = M('iniciar').then(() => { const e = document.getElementById('carregando'); e && e.remove(); })
     .catch(e => { const el = document.getElementById('carregando'); if (el) el.innerHTML = '<div>Erro ao abrir o motor:</div><pre style="white-space:pre-wrap;max-width:90vw">' + e.message + '</pre>'; });
+})();
+
+
+// barra de copiar/colar: o menu de segurar do WebView não aparecia direito no app
+(function () {
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;gap:8px;padding:8px 10px;background:#241f33;border-top:1px solid #3a3350;justify-content:center';
+  bar.innerHTML = '<button data-a="colar">Colar</button><button data-a="copiar">Copiar</button><button data-a="limpar">Limpar</button>';
+  bar.querySelectorAll('button').forEach(b => b.style.cssText = 'flex:1;max-width:140px;padding:10px;font:600 15px Inter,sans-serif;border-radius:10px;border:0;background:#fcc93c;color:#14111c');
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(bar));
+  let alvo = null;
+  const campo = e => e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && /text|password|search|url|number|^$/.test(e.type)));
+  document.addEventListener('focusin', e => { if (campo(e.target)) { alvo = e.target; bar.style.display = 'flex'; } });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!campo(document.activeElement)) bar.style.display = 'none'; }, 150));
+  bar.addEventListener('pointerdown', e => e.preventDefault());   // não tira o foco do campo
+  bar.addEventListener('click', async e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a || !alvo) return;
+    const fire = () => alvo.dispatchEvent(new Event('input', { bubbles: true }));
+    if (a === 'colar') {
+      let t = '';
+      try { t = window.AndroidApp && AndroidApp.colar ? AndroidApp.colar() : await navigator.clipboard.readText(); } catch (_) { }
+      if (!t) return;
+      const i = alvo.selectionStart == null ? alvo.value.length : alvo.selectionStart, f = alvo.selectionEnd == null ? i : alvo.selectionEnd;
+      alvo.setRangeText(t, i, f, 'end'); fire();
+    } else if (a === 'copiar') {
+      const sel = alvo.selectionStart !== alvo.selectionEnd ? alvo.value.slice(alvo.selectionStart, alvo.selectionEnd) : alvo.value;
+      try { window.AndroidApp && AndroidApp.copiar ? AndroidApp.copiar(sel) : await navigator.clipboard.writeText(sel); } catch (_) { }
+    } else if (a === 'limpar') { alvo.value = ''; fire(); }
+  });
 })();

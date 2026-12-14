@@ -67,8 +67,29 @@ def schema(shot_names):
         "additionalProperties": False,
     }
 
+def extrair_json(texto):
+    """Modelos gratuitos às vezes embrulham o JSON em ```json ... ```; pega só o objeto."""
+    t = texto.strip()
+    t = re.sub(r'^```(?:json)?\s*|\s*```$', '', t)
+    i, j = t.find('{'), t.rfind('}')
+    if i < 0 or j < i:
+        raise ValueError('A IA não devolveu um roteiro em JSON. Tente de novo.')
+    return json.loads(t[i:j + 1])
+
+def instrucao_json(schema_):
+    return ('\n\nResponda SOMENTE com um objeto JSON válido (sem markdown, sem comentários, sem texto antes ou depois) '
+            'neste esquema JSON:\n' + json.dumps(schema_, ensure_ascii=False))
+
 def normalize(raw, world_name):
     W = worlds.get(world_name)
+    raw = dict(raw)
+    raw.setdefault('title', 'Roteiro sem título')
+    raw.setdefault('end_card', {'question': 'E VOCÊ?', 'a': 'ABRIA', 'b': 'FICAVA'})
+    raw['script'] = [x for x in raw.get('script', []) if isinstance(x, dict) and str(x.get('t', '')).strip()]
+    if len(raw['script']) < 5:
+        raise ValueError('O roteiro veio curto demais (' + str(len(raw['script'])) + ' falas). Tente de novo.')
+    for x in raw['script']:
+        x.setdefault('k', 'face')
     script = []
     for s in raw['script']:
         d = {'t': s['t'].strip(), 'k': s['k'] if s['k'] in W.SHOTS else 'face'}

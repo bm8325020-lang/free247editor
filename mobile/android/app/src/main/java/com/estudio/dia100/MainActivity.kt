@@ -10,7 +10,13 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -41,7 +47,21 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         web = WebView(this)
-        setContentView(web)
+        // o app desenhava por baixo da barra de status/teclado: aplica as margens do sistema
+        val raiz = FrameLayout(this)
+        raiz.setBackgroundColor(0xFF14111C.toInt())
+        raiz.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        raiz.setOnApplyWindowInsetsListener { v, ins ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val b = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom)
+            }
+            ins
+        }
+        setContentView(raiz)
         with(web.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -144,6 +164,19 @@ class MainActivity : Activity() {
     private val saidas = HashMap<String, Pair<Uri, OutputStream>>()
 
     inner class Ponte {
+        // copiar/colar nativo: o menu de segurar do WebView não aparecia direito
+        @JavascriptInterface
+        fun colar(): String {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            return cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString() ?: ""
+        }
+
+        @JavascriptInterface
+        fun copiar(texto: String) {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("estudio", texto))
+        }
+
         @JavascriptInterface
         fun falar(id: String, texto: String) {
             fila.execute {
