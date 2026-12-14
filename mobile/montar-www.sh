@@ -51,7 +51,8 @@ src=$(fc-list -f '%{file}\n' | grep -i "/Oswald.*\.ttf$" | head -1 || true)
 [ -n "$src" ] && cp "$src" "$W/fonts/Oswald.ttf" || get "https://github.com/google/fonts/raw/main/ofl/oswald/Oswald%5Bwght%5D.ttf" "$W/fonts/Oswald.ttf"
 
 # --- biblioteca de sons (já montada pelo studio/sonoteca.py)
-cp "$ROOT"/studio/sons/catalogo.json "$W/sons/"
+cp "$ROOT"/studio/sons/catalogo.json "$ROOT"/studio/sons/musicas.json "$W/sons/"
+mkdir -p "$W/sons/musica"; cp "$ROOT"/studio/sons/musica/*.wav "$W/sons/musica/" 2>/dev/null || echo "AVISO: sem músicas — rode python3 studio/sonoteca.py montar"
 cp "$ROOT"/studio/sons/*.wav "$W/sons/" 2>/dev/null || echo "AVISO: sem sons .wav — rode python3 studio/sonoteca.py baixar && montar"
 
 # --- motor do estúdio (o mesmo código Python do PC)

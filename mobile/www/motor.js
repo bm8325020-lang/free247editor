@@ -29,6 +29,13 @@ async function sonsNoFS() {
     const p = '/app/py/studio/sons/' + x.arquivo;
     if (!FS.analyzePath(p).exists) FS.writeFile(p, new Uint8Array(await (await fetch('sons/' + x.arquivo)).arrayBuffer()));
   }
+  // músicas só dos climas usados pelo projeto (a mixagem lê só estas)
+  const mus = JSON.parse(new TextDecoder().decode(FS.readFile('/app/py/studio/sons/musicas.json')));
+  FS.mkdirTree('/app/py/studio/sons/musica');
+  for (const v of Object.values(mus)) for (const x of v) {
+    const p = '/app/py/studio/sons/' + x.arquivo;
+    if (!FS.analyzePath(p).exists) FS.writeFile(p, new Uint8Array(await (await fetch('sons/' + x.arquivo)).arrayBuffer()));
+  }
 }
 
 async function previas(id, slug) {
