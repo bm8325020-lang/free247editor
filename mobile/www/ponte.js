@@ -193,10 +193,9 @@
     return { texto, cortado: parada === 'max_tokens', recusou: parada === 'refusal' };
   }
 
-  async function roteiroIA(j, b) {
+  async function roteiroIA(j, b, slug) {
     const p = provedor(), chave = chaveDe(p);
     if (!chave) throw new Error(`Falta a chave do ${PROV[p].nome.split(' ')[0]}. Coloque em "Configurações" (no fim da página). ${PROV[p].dica}`);
-    const slug = await M('novoSlug', { nome: b.nome || b.premissa || 'video' });
     const req = await M('pedidoIA', { mundo: b.mundo, premissa: b.premissa, minutos: b.minutos || 10 });
     j.step = 'IA escrevendo o roteiro (1 a 3 minutos)';
     const r = await { gemini: viaGemini, groq: viaGroq, claude: viaClaude }[p](chave, req, j, b);
@@ -246,7 +245,12 @@
       if (p === '/api/vozes') return resp(VOZES);
       if (p === '/api/sons') return resp(await M('sons'));
       if (p.startsWith('/api/job/')) return resp(JOBS[p.split('/')[3]] || { status: 'desconhecido' });
-      if (p === '/api/new') return resp(job(async j => { const r = await roteiroIA(j, b); setTimeout(() => window.__abrir && window.__abrir(r.slug), 0); return r; }));
+      if (p === '/api/new') {   // o slug sai antes do job: a tela abre o projeto por ele quando a IA terminar
+        const p0 = provedor();
+        if (!chaveDe(p0)) throw new Error(`Falta a chave do ${PROV[p0].nome.split(' ')[0]}. Coloque em "Configurações" (no fim da página). ${PROV[p0].dica}`);
+        const slug = await M('novoSlug', { nome: b.nome || b.premissa || 'video' });
+        return resp({ ...job(j => roteiroIA(j, b, slug)), slug });
+      }
       if (p.startsWith('/api/amostra/')) return resp(job(async j => {
         j.step = 'gerando amostra da voz (a primeira vez demora)';
         const w = await V('No dia doze, a lanterna apagou. Eu ouvi alguém batendo na porta dos fundos, e não era a minha mãe.', p.split('/')[3]);
