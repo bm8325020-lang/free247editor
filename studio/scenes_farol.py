@@ -457,7 +457,15 @@ COLS = {'blue': '#6EA8FF', 'orange': '#F5A623', 'cream': '#F3E6C8'}
 
 def shot_card_math(c, sh, lt, d, gt):
     card_bg(c, lt)
-    lines = sh['lines']
+    lines = []
+    for l in sh.get('lines') or []:
+        if isinstance(l, (list, tuple)) and l:
+            lines.append((str(l[0]), l[1] if len(l) > 1 and l[1] in COLS else 'cream'))
+        elif isinstance(l, (str, int, float)):
+            lines.append((str(l), 'cream'))
+    if not lines:
+        return
+    lines[-1] = (lines[-1][0], lines[-1][1] if lines[-1][1] != 'cream' or len(lines) == 1 else 'orange')
     n = len(lines)
     for i, (s, cl) in enumerate(lines):
         st = i * (d * 0.8) / n
@@ -474,7 +482,18 @@ def shot_card_math(c, sh, lt, d, gt):
 
 def shot_card_list(c, sh, lt, d, gt):
     card_bg(c, lt)
-    items = sh['items']
+    items = []
+    for it in sh.get('items') or []:
+        if isinstance(it, dict):
+            it = [it.get('ico') or it.get('icon') or 'food', it.get('nome') or it.get('label') or '', it.get('valor') or it.get('value') or '']
+        if isinstance(it, (list, tuple)):
+            it = list(it) + ['', '', '']
+            ic = str(it[0]); ic = {'agua': 'water', 'água': 'water', 'comida': 'food', 'pilha': 'battery', 'bateria': 'battery',
+                                   'combustivel': 'can', 'combustível': 'can', 'fuel': 'can', 'diesel': 'can', 'saude': 'heart', 'saúde': 'heart'}.get(ic.lower(), ic)
+            items.append((ic, str(it[1]).upper(), str(it[2])))
+    items = items[-5:]
+    if not items:
+        return
     icons = ICONS
     y0 = 540 - (len(items) - 1) * 90
     for i, (ic, lab, val) in enumerate(items):
@@ -501,8 +520,22 @@ def shot_diary(c, sh, lt, d, gt):
         yy = -320 + k * 54
         line(c, [(-520, yy), (-30, yy)], 2, '#A8B8E0', 0.8); line(c, [(30, yy), (520, yy)], 2, '#A8B8E0', 0.8)
     title = sh.get('title', '')
-    lines = sh['lines']
-    keep = sh.get('keep', 0)
+    lines = sh.get('lines')
+    if isinstance(lines, str):
+        lines = [lines]
+    if not lines:   # sem texto do caderno: usa o trecho entre aspas da fala, ou o começo dela
+        import re as _re
+        m = _re.search(r'[“"]([^”"]{4,})[”"]', sh.get('t', ''))
+        frase = m.group(1) if m else sh.get('t', '')
+        lines, cur = [], ''
+        for w in frase.split():
+            if len(cur) + len(w) > 26:
+                lines.append(cur); cur = w
+            else:
+                cur = (cur + ' ' + w).strip()
+        lines.append(cur)
+    lines = [str(l) for l in lines][:13]
+    keep = int(sh.get('keep', 0) or 0)
     hl = sh.get('highlight')
     if title:
         ts = 52

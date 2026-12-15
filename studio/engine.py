@@ -340,7 +340,18 @@ DICO = dict(coat='#B5523B', coat2='#8E3E2C', pants='#3A3A3A', skin='#C98E62', ha
 FISH2 = dict(coat='#3F7A5A', coat2='#2F5E44', pants='#2A2A35', skin='#B07850', hat='beanie', hatc='#C0392B')
 FISH3 = dict(coat='#5B6FA8', coat2='#46578A', pants='#2A2A35', skin='#E0A880', hat=None, hatc='#000000')
 
+EXPRS = set('neutral happy worried scared sad determined surprised zombie sick cry angry'.split())
+EXPR_SIN = {'focused': 'determined', 'focado': 'determined', 'serious': 'determined', 'confident': 'determined', 'brave': 'determined',
+            'tired': 'sad', 'exhausted': 'sad', 'cansado': 'sad', 'afraid': 'scared', 'fear': 'scared', 'terrified': 'scared', 'panic': 'scared',
+            'nervous': 'worried', 'anxious': 'worried', 'tense': 'worried', 'smile': 'happy', 'relieved': 'happy', 'hopeful': 'happy', 'proud': 'happy',
+            'shocked': 'surprised', 'shock': 'surprised', 'crying': 'cry', 'furious': 'angry', 'mad': 'angry', 'pain': 'sick', 'hurt': 'sick'}
+
+def expr_ok(e):
+    e = str(e or 'neutral').lower()
+    return e if e in EXPRS else EXPR_SIN.get(e, 'neutral')
+
 def head(c, hx_, hy, t, expr='neutral', o=KEEPER, look=1.0, r=40):
+    expr = expr_ok(expr)
     skin = o['skin']
     if expr == 'sick':
         skin = '#C8C49A'
@@ -424,6 +435,7 @@ def head(c, hx_, hy, t, expr='neutral', o=KEEPER, look=1.0, r=40):
         circle(c, hx_, hy - r - 10, 8); col(c, o['hatc']); c.fill()
 
 def person(c, x, y, s, t, pose='stand', expr='neutral', o=KEEPER, facing=1, hold=None):
+    expr = expr_ok(expr)
     c.save(); c.translate(x, y)
     if pose in ('lie', 'lie_wake'):
         up = 0

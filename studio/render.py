@@ -68,7 +68,8 @@ def draw_frame(c, shots, gt, world, overlays=True):
         k = ease(lt / 0.8)
         h0, h1 = sh['hud_prev'], sh['hud']
         vals = [h1[0]] + [round(lerp(h0[j], h1[j], k)) for j in (1, 2, 3)]
-        hud(c, vals, sh['meta'].get('hud'), clock=sh.get('clock'))
+        if sh['meta'].get('mostrar_hud'):   # quadro de contagem no canto: desligado por padrão (pedido do usuário)
+            hud(c, vals, sh['meta'].get('hud'), clock=sh.get('clock'))
         if sh['newday'] and sh['k'] not in ('card_math', 'card_list', 'diary'):
             day_stamp(c, h1[0], lt)
     if overlays:
@@ -149,7 +150,8 @@ class Vertical:
             k = ease(lt / 0.8)
             h0, h1 = sh['hud_prev'], sh['hud']
             vals = [h1[0]] + [round(lerp(h0[j], h1[j], k)) for j in (1, 2, 3)]
-            c.save(); c.translate(0, SY - 6); hud(c, vals, meta.get('hud'), clock=sh.get('clock')); c.restore()
+            if meta.get('mostrar_hud'):
+                c.save(); c.translate(0, SY - 6); hud(c, vals, meta.get('hud'), clock=sh.get('clock')); c.restore()
             if sh['newday'] and sh['k'] not in ('card_math', 'card_list', 'diary'):
                 c.save(); c.translate(-20, SY - 40); day_stamp(c, h1[0], lt); c.restore()
         # gancho no topo / chamada no fim

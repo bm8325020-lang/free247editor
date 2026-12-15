@@ -390,8 +390,16 @@ def personagens(c, sh, gt, base, x0=760):
             person(c, x0 - 170 - i * 150, base, 0.8 if w != 'crianca' else 0.6, gt + i, sh.get('pose2', 'stand'), sh.get('expr2', expr), OUT.get(w, OUT['amigo']))
 
 # ------------------------------------------------------------------ planos
+TODS = {'manha': 'day', 'manhã': 'day', 'morning': 'day', 'noon': 'day', 'afternoon': 'day', 'tarde': 'day', 'evening': 'dusk',
+        'sunset': 'dusk', 'sunrise': 'dawn', 'noite': 'night', 'madrugada': 'night', 'rain': 'rainy', 'chuva': 'rainy',
+        'tempestade': 'storm', 'neve': 'snow', 'fog': 'day', 'neblina': 'day'}
+
+def tod_ok(t):
+    t = str(t or 'day').lower()
+    return t if t in SKYA else TODS.get(t, 'day')
+
 def shot_cena(c, sh, lt, d, gt):
-    tod = sh.get('tod', 'day'); lugar = sh.get('lugar', 'estrada'); tipo = sh.get('abrigo', 'motorhome')
+    tod = tod_ok(sh.get('tod')); lugar = sh.get('lugar', 'estrada'); tipo = sh.get('abrigo', 'motorhome')
     sh = dict(sh, lugar=lugar)
     c.save(); F.cam_push(c, lt, d, 0.045)
     base = fundo(c, lugar, tod, gt)
@@ -474,7 +482,7 @@ INT = {
 }
 
 def shot_dentro(c, sh, lt, d, gt):
-    tipo = sh.get('tipo', 'motorhome'); tod = sh.get('tod', 'night'); power = sh.get('power', 'on')
+    tipo = sh.get('tipo', 'motorhome'); tod = tod_ok(sh.get('tod', 'night')); power = sh.get('power', 'on')
     parede, piso, estilo = INT.get(tipo, INT['motorhome'])
     escuro = 0.15 if power == 'on' else 0.7
     c.save(); F.cam_push(c, lt, d, 0.04)
@@ -593,7 +601,7 @@ def shot_end_card(c, sh, lt, d, gt):
 
 SHOTS = {
     'cena': shot_cena, 'dentro': shot_dentro, 'mapa': shot_mapa, 'face': shot_face,
-    'horda': A.shot_horda, 'itens': FX.shot_itens, 'tv': FX.shot_tv,
+    'horda': lambda c, sh, lt, d, gt: A.shot_horda(c, dict(sh, tod=sh.get('tod') if sh.get('tod') in A.DK else 'night'), lt, d, gt), 'itens': FX.shot_itens, 'tv': FX.shot_tv,
     'card_math': F.shot_card_math, 'card_list': F.shot_card_list, 'diary': F.shot_diary,
     'title': shot_title, 'end_card': shot_end_card,
 }

@@ -189,7 +189,8 @@ def ico(c, kind, x, y, s):
     c.restore()
 
 def shot_itens(c, sh, lt, d, gt):
-    items = sh.get('itens') or []
+    items = [it if isinstance(it, dict) else {'ico': str(it[0]) if isinstance(it, (list, tuple)) and it else '?', 'nome': str(it[-1]) if isinstance(it, (list, tuple)) and it else str(it)}
+             for it in (sh.get('itens') or [])][:6]
     n = len(items)
     bg = sh.get('fundo', 'madeira')
     if bg == 'madeira':
@@ -214,7 +215,7 @@ def shot_itens(c, sh, lt, d, gt):
         x = x0 + i * gap; y = 430 + math.sin(gt * 1.3 + i) * 3
         c.save(); c.translate(x, y); c.scale(sc, sc)
         ico(c, it.get('ico', '?'), 0, 0, 1.5)
-        nm = it.get('nome', '').upper()
+        nm = str(it.get('nome', '')).upper()
         w_ = ow(c, nm, 34) + 36
         rrect(c, -w_ / 2, 150, w_, 56, 10); col(c, '#0E0E12', 0.92); c.fill()
         otext(c, nm, 0, 192, 34, '#F4EFE4', align='center')

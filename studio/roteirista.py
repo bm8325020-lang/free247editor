@@ -189,6 +189,14 @@ def normalize(raw, world_name):
         hud.append(['food', 'dias'])
     if world_name == 'livre':
         continuidade(script)
+    validos = {'day', 'dawn', 'dusk', 'night', 'storm', 'rainy'} | ({'snow'} if world_name == 'livre' else set())
+    sin = {'manha': 'day', 'manhã': 'day', 'morning': 'day', 'afternoon': 'day', 'tarde': 'day', 'noite': 'night', 'madrugada': 'night',
+           'evening': 'dusk', 'sunset': 'dusk', 'sunrise': 'dawn', 'chuva': 'rainy', 'rain': 'rainy', 'tempestade': 'storm', 'snow': 'storm', 'neve': 'storm'}
+    for d in script:   # hora/clima fora da lista travava o desenho
+        for key in ('tod', 'mood'):
+            if key in d and d[key] not in validos:
+                v = sin.get(str(d[key]).lower(), 'day')
+                d[key] = v if v in validos else ('snow' if world_name == 'livre' and v == 'storm' and str(d[key]).lower() in ('snow', 'neve') else v)
     if not any(any(v for v in x['h'][1:]) for x in script if x.get('h')):
         hud = 'dia'   # sem números de recursos: o HUD mostra só dia e hora
     return {"estilo": "dopamina", "title": raw['title'], "world": world_name, "title_card": (raw.get('title_card') or [raw['title'], ''])[:2],
