@@ -156,7 +156,7 @@ def draw_at(t):
     if _R['V']:
         _R['V'].draw(_R['shots'], t, _R['world'], _R['total'])
     else:
-        render.draw_frame(_R['ctx'], _R['shots'], t, _R['world'])
+        _R['ctx'], _ = render.draw_safe(_R['ctx'], _R['shots'], t, _R['world'])
 
 
 def frame(f):

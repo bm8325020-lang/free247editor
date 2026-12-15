@@ -382,12 +382,12 @@ def personagens(c, sh, gt, base, x0=760):
     pose = sh.get('pose', 'stand'); expr = sh.get('expr', 'neutral')
     if sh.get('heroi', True):
         o = OUT.get(sh.get('quem', 'heroi'), HEROI)
-        person(c, x0, base, 0.85, gt, pose, expr, o, facing=sh.get('olha', 1))
-    for i, w in enumerate(who):
+        person(c, x0, base, 1.1, gt, pose, expr, o, facing=sh.get('olha', 1))
+    for i, w in enumerate(w for w in who if isinstance(w, str)):
         if w == 'cachorro':
-            cachorro(c, x0 + 130, base, 0.85, gt)
+            cachorro(c, x0 + 170, base, 1.1, gt)
         else:
-            person(c, x0 - 170 - i * 150, base, 0.8 if w != 'crianca' else 0.6, gt + i, sh.get('pose2', 'stand'), sh.get('expr2', expr), OUT.get(w, OUT['amigo']))
+            person(c, x0 - 210 - i * 190, base, 1.02 if w != 'crianca' else 0.75, gt + i, sh.get('pose2', 'stand'), sh.get('expr2', expr), OUT.get(w, OUT['amigo']))
 
 # ------------------------------------------------------------------ planos
 TODS = {'manha': 'day', 'manhã': 'day', 'morning': 'day', 'noon': 'day', 'afternoon': 'day', 'tarde': 'day', 'evening': 'dusk',
@@ -402,6 +402,10 @@ def shot_cena(c, sh, lt, d, gt):
     tod = tod_ok(sh.get('tod')); lugar = sh.get('lugar', 'estrada'); tipo = sh.get('abrigo', 'motorhome')
     sh = dict(sh, lugar=lugar)
     c.save(); F.cam_push(c, lt, d, 0.045)
+    hx_ = sh.get('x', 700)
+    if sh.get('cam') == 'perto' and not sh.get('anda'):   # plano fechado no herói (com o abrigo atrás)
+        fx_ = min(max(hx_ + 260, 620), 1300)
+        c.translate(fx_, 470); c.scale(1.7, 1.7); c.translate(-fx_, -760)   # rosto do herói (~y 760) vai pra ~y 470
     base = fundo(c, lugar, tod, gt)
     ax = {'motorhome': 1180, 'carro': 1250, 'cabana': 1220, 'barraca': 1250, 'casa': 1230, 'bunker': 1200, 'torre': 1300,
           'barco': 1200, 'onibus': 1180, 'caminhao': 1180}.get(tipo, 1200)
@@ -432,6 +436,12 @@ def shot_cena(c, sh, lt, d, gt):
     c.restore()
     if dk_of(tod) > 0.4:
         c.rectangle(0, 0, W, H); col(c, '#05081A', 0.2); c.fill()
+
+def vx(sh):
+    """centro do recorte vertical (Shorts): com perigo, puxa pra direita pra mostrar herói E ameaça"""
+    if sh.get('k') == 'horda' or (sh.get('k') == 'cena' and sh.get('perigo') and sh.get('cam') != 'perto'):
+        return 1130
+    return W / 2
 
 # --- interiores
 def prop(c, nome, x, y, s, gt, tod):

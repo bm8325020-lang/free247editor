@@ -254,6 +254,24 @@ def sfx_events(shots):
             ev.append((t0, 'whoosh', 0.55))
         elif k not in NO_PUNCH:
             ev.append((t0, 'swish', 0.3))          # troca de plano
+        # ambiente automático do mundo livre (só se a cena não trouxe som próprio)
+        if k in ('cena', 'horda') and not s.get('sons') and d > 1.2:
+            amb = None
+            pg = s.get('perigo'); tod = s.get('tod')
+            if s.get('anda') and s.get('abrigo', 'motorhome') in ('motorhome', 'carro', 'onibus', 'caminhao'):
+                amb = 'motor'
+            elif pg == 'lobos':
+                amb = 'uivo'
+            elif pg == 'fogo' or s.get('fogueira'):
+                amb = 'fogo'
+            elif tod in ('storm',):
+                amb = 'lib:chuva_trovao'
+            elif tod == 'rainy' or s.get('clima') == 'chuva':
+                amb = 'lib:chuva'
+            elif s.get('lugar') in ('deserto', 'neve', 'montanha') or tod == 'snow':
+                amb = 'vento'
+            if amb:
+                ev.append((t0 + 0.1, amb, 0.35))
         if s.get('impacto'):
             ev.append((t0 + lead - 0.35, 'riser', 0.5))
             ev.append((t0 + lead, 'thump', 0.95))
@@ -297,9 +315,71 @@ def sfx_events(shots):
         # sons escolhidos no roteiro (biblioteca)
         for so in s.get('sons') or []:
             if isinstance(so, dict) and so.get('som'):
-                em = float(so.get('em', 0.0))
-                ev.append((t0 + lead + max(0.0, min(1.0, em)) * s['vdur'], 'lib:' + so['som'], float(so.get('vol', 0.8))))
+                try:
+                    em = float(so.get('em', 0.0)); vol = float(so.get('vol', 0.8))
+                except (TypeError, ValueError):
+                    em, vol = 0.0, 0.8
+                som = som_id(so['som'])
+                kind = som if som in AMBIENTES else 'lib:' + som
+                ev.append((t0 + lead + max(0.0, min(1.0, em)) * s['vdur'], kind, max(0.0, min(1.2, vol))))
     return [e for e in ev if e[0] >= 0]
+
+# sons que a IA costuma pedir com outro nome -> id da biblioteca ou som sintetizado
+AMBIENTES = {'vento', 'fogo', 'motor', 'uivo', 'gotas'}
+ALIAS = {
+    'wind': 'vento', 'ventania': 'vento', 'tempestade_areia': 'vento', 'brisa': 'vento',
+    'fire': 'fogo', 'fogueira': 'fogo', 'chamas': 'fogo', 'crepitar': 'fogo', 'incendio': 'fogo',
+    'engine': 'motor', 'motor_ligando': 'motor', 'carro': 'motor', 'caminhao': 'motor', 'motorhome': 'motor', 'gerador': 'maquina',
+    'lobo': 'uivo', 'lobos': 'uivo', 'howl': 'uivo', 'uivos': 'uivo', 'cachorro': 'uivo',
+    'agua': 'gotas', 'agua_gotejando': 'gotas', 'gotejando': 'gotas', 'pingos': 'gotas', 'goteira': 'gotas', 'drip': 'gotas',
+    'rain': 'chuva', 'chuva_forte': 'chuva_trovao', 'trovao': 'chuva_trovao', 'thunder': 'chuva_trovao', 'raio': 'chuva_trovao',
+    'porta': 'porta_batida', 'batida_porta': 'porta_batida', 'knock': 'porta_batida', 'door': 'porta_abrindo',
+    'heartbeat': 'coracao', 'batimento': 'coracao', 'coracao_batendo': 'coracao',
+    'footsteps': 'passos', 'passo': 'passos', 'zumbi': 'zumbi_rosnado', 'zumbis': 'zumbi_rosnado', 'rosnado': 'zumbi_rosnado',
+    'urso': 'criatura', 'monstro': 'criatura', 'grito_distante': 'grito', 'scream': 'grito', 'radio': 'estatica', 'chiado': 'estatica',
+    'explosão': 'explosao', 'explosion': 'explosao', 'vidro': 'vidro_quebrando', 'glass': 'vidro_quebrando', 'metal': 'metal_batida',
+    'buzzer': 'erro', 'bip': 'erro', 'lanterna': 'interruptor', 'clique': 'interruptor', 'click': 'interruptor',
+    'risada': 'trombone', 'fracasso': 'trombone', 'sucesso': 'tada', 'vitoria': 'tada', 'silencio': 'grilos',
+    'suspiro': 'tosse', 'respiracao': 'tosse', 'bui': 'trombone', 'boo': 'trombone', 'tensao': 'suspense',
+    'madeira': 'madeira_quebrando', 'alarm': 'alarme', 'siren': 'sirene', 'helicopter': 'helicoptero', 'crowd': 'multidao',
+}
+
+def som_id(nome):
+    n = str(nome).strip().lower().replace(' ', '_').replace('-', '_')
+    n = n.replace('ã', 'a').replace('á', 'a').replace('ç', 'c').replace('é', 'e').replace('ê', 'e').replace('í', 'i').replace('ó', 'o').replace('õ', 'o').replace('ú', 'u')
+    return ALIAS.get(n, n)
+
+def synth_ambiente(kind, sr, rng):
+    """vento, fogo, motor, uivo e gotas sintetizados (não há arquivo CC0 na biblioteca)"""
+    from scipy.signal import butter, lfilter
+    L = int((3.0 if kind != 'gotas' else 2.0) * sr); tt = np.arange(L) / sr
+    env = np.minimum(1, tt / 0.4) * np.minimum(1, (tt[-1] - tt) / 0.8)
+    if kind == 'vento':
+        n = rng.standard_normal(L)
+        b, a = butter(2, [250 / (sr / 2), 1400 / (sr / 2)], 'band')
+        y = lfilter(b, a, n) * (0.55 + 0.45 * np.sin(2 * np.pi * 0.35 * tt + 1) ** 2)
+    elif kind == 'fogo':
+        b, a = butter(2, 300 / (sr / 2)); y = lfilter(b, a, rng.standard_normal(L)) * 0.6
+        for _ in range(int(3.0 * 18)):
+            i = rng.integers(0, L - 400); k = rng.integers(60, 300)
+            y[i:i + k] += rng.standard_normal(k) * np.exp(-np.arange(k) / (k / 5)) * rng.uniform(0.6, 2.2)
+    elif kind == 'motor':
+        f = 42 + 4 * np.sin(2 * np.pi * 0.7 * tt)
+        ph = 2 * np.pi * np.cumsum(f) / sr
+        y = sum(np.sin(ph * h) / h for h in range(1, 9)) * (1 + 0.25 * np.sin(2 * np.pi * 9 * tt))
+        b, a = butter(2, 120 / (sr / 2), 'high'); y = y + lfilter(b, a, rng.standard_normal(L)) * 0.08
+    elif kind == 'uivo':
+        L = int(2.6 * sr); tt = np.arange(L) / sr
+        f = 420 + 300 * np.sin(np.pi * np.minimum(tt / 2.2, 1)) ** 0.7 + 8 * np.sin(2 * np.pi * 5.5 * tt)
+        y = np.sin(2 * np.pi * np.cumsum(f) / sr) + 0.25 * np.sin(4 * np.pi * np.cumsum(f) / sr)
+        env = np.minimum(1, tt / 0.35) * np.minimum(1, (tt[-1] - tt) / 0.6)
+    else:  # gotas
+        y = np.zeros(L)
+        for _ in range(9):
+            i = rng.integers(0, L - 3000); f = rng.uniform(900, 1600); k = np.arange(2400)
+            y[i:i + 2400] += np.sin(2 * np.pi * (f + 900 * np.exp(-k / 300)) * k / sr) * np.exp(-k / 500)
+    y = y * env
+    return (y / (np.abs(y).max() + 1e-9) * 0.7).astype(np.float32)
 
 def _lp(x, a):
     from scipy.signal import lfilter
@@ -427,6 +507,8 @@ def synth_meme(kind, sr, rng):
 def synth(kind, sr, rng):
     if kind in MEME:
         return synth_meme(kind, sr, rng)
+    if kind in AMBIENTES:
+        return synth_ambiente(kind, sr, rng)
     t = lambda L: np.arange(L) / sr
     if kind == 'whoosh':
         L = int(0.5 * sr); tt = t(L)
@@ -499,7 +581,7 @@ GUIDE_FX = """Efeitos 'dopamina' (qualquer plano aceita, dentro de params):
 - tag: texto curto de lugar/hora no canto ("ONTEM À NOITE", "DIA 1 · 10:30"), some em 4 s
 - filtro: "sepia" (flashback/lembrança), "frio", "vermelho"
 - sfx: onomatopeia que aparece com ondas na tela ("BIIII!", "BUM!", "TOC TOC"); sfx_x, sfx_y opcionais
-- sons: lista de sons tocados durante a fala (biblioteca de sons E efeitos de meme, veja as listas)
+- sons: lista de sons tocados durante a fala (biblioteca de sons E efeitos de meme, veja as listas; também existem: vento, fogo, motor, uivo, gotas)
 - musica: clima da trilha de fundo a partir deste plano: "tenso", "triste", "esperanca", "acao", "leve", "misterio" ou "nenhuma" (silêncio). Vale até o próximo plano com musica. Troque o clima quando a história mudar (ex.: leve no começo, tenso no perigo, triste na perda, esperanca no resgate)
 - impacto: true = flash branco + tremor + batida grave quando a fala começa (use pouco, 1 ou 2 vezes por dia)
 Planos extras:

@@ -34,7 +34,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "night"
+   "tod": "night",
+   "cam": "aberto"
   },
   {
    "t": "Você sente o motor vibrar, a lataria rangendo, o tanque marcando apenas um litro restante.",
@@ -50,7 +51,8 @@
    "impacto": true,
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "night"
+   "tod": "night",
+   "cam": "perto"
   },
   {
    "t": "Do banco de trás, Clara geme, a febre escaldando seu rosto, o sangue escorrendo pela mão ferida.",
@@ -73,7 +75,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "night"
+   "tod": "night",
+   "cam": "aberto"
   },
   {
    "t": "Você tem duas escolhas: acelerar o motor e fugir antes que a areia engula tudo…",
@@ -82,7 +85,8 @@
    "musica": "tenso",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "night"
+   "tod": "night",
+   "cam": "aberto"
   },
   {
    "t": "…ou despejar o último litro na fogueira, mantendo Clara viva e a temperatura sob controle.",
@@ -91,7 +95,8 @@
    "musica": "tenso",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "night"
+   "tod": "night",
+   "cam": "aberto"
   },
   {
    "t": "O vento sopra forte, trazendo grãos de areia que batem como martelos contra a janela quebrada.",
@@ -106,7 +111,8 @@
    "musica": "tenso",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "night"
+   "tod": "night",
+   "cam": "perto"
   },
   {
    "t": "Sua respiração se torna pesada, o coração dispara como um tambor de guerra.",
@@ -135,7 +141,8 @@
     0,
     0,
     0
-   ]
+   ],
+   "cam": "aberto"
   },
   {
    "t": "Você abre a porta, sente o cheiro de gasolina fresca misturado ao ar úmido da madrugada.",
@@ -180,7 +187,8 @@
    "lugar": "lago",
    "tod": "day",
    "musica": "leve",
-   "abrigo": "motorhome"
+   "abrigo": "motorhome",
+   "cam": "aberto"
   },
   {
    "t": "Você abaixa a escada, sente o frio da pedra sob as mãos, e começa a coletar água com a bomba improvisada.",
@@ -202,7 +210,8 @@
    "musica": "leve",
    "lugar": "lago",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "perto"
   },
   {
    "t": "Enquanto isso, no rádio do motorhome, uma voz estática anuncia tempestades de areia ao sul.",
@@ -240,7 +249,8 @@
    "musica": "leve",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "aberto"
   },
   {
    "t": "Você abre a porta lateral do motorhome, sentindo o ar quente da tarde entrar como um suspiro profundo.",
@@ -257,7 +267,8 @@
    "scene": 19,
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "perto"
   },
   {
    "t": "Você coloca o balde sob a calha improvisada, esperando a primeira gota de chuva que ainda não chegou.",
@@ -272,7 +283,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "rainy"
+   "tod": "rainy",
+   "cam": "aberto"
   },
   {
    "t": "A primeira chuva cai pesada, pingos batendo no metal, e você corre para segurar o balde antes que transborde.",
@@ -294,50 +306,6 @@
    "musica": "leve"
   },
   {
-   "t": "A bomba chia, mas o fluxo começa, enchendo o balde com água escura e fria.",
-   "k": "cena",
-   "musica": "leve",
-   "sons": [
-    {
-     "som": "metal_batida",
-     "em": 0,
-     "vol": 0.6
-    }
-   ],
-   "lugar": "deserto",
-   "abrigo": "motorhome",
-   "tod": "rainy"
-  },
-  {
-   "t": "Enquanto isso, no rádio do motorhome, uma voz estática anuncia tempestades de areia ao sul.",
-   "k": "cena",
-   "musica": "leve",
-   "sons": [
-    {
-     "som": "estatica",
-     "em": 0,
-     "vol": 0.5
-    }
-   ],
-   "lugar": "deserto",
-   "abrigo": "motorhome",
-   "tod": "storm"
-  },
-  {
-   "t": "Você anota no caderno: “Reparar bomba – 3 peças, 2 horas, água suficiente para 5 dias”.",
-   "k": "diary",
-   "musica": "leve"
-  },
-  {
-   "t": "O sol agora está alto, a areia começa a brilhar como pó de ouro sob o calor.",
-   "k": "cena",
-   "musica": "leve",
-   "filtro": "sepia",
-   "lugar": "deserto",
-   "abrigo": "motorhome",
-   "tod": "day"
-  },
-  {
    "t": "Clara chega, carregando uma mochila cheia de curativos e um sorriso cansado, mas determinado.",
    "k": "face",
    "musica": "leve",
@@ -357,7 +325,8 @@
    "musica": "leve",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "aberto"
   },
   {
    "t": "Clara observa o painel de energia: o gerador está apagado, a bateria quase vazia.",
@@ -386,7 +355,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "perto"
   },
   {
    "t": "Com ferramentas, vocês cortam, dobram e fixam três placas ao redor da carroceria, conectando-as ao inversor antigo.",
@@ -464,7 +434,8 @@
    "musica": "leve",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "aberto"
   },
   {
    "t": "O sol se põe, a areia começa a se acumular ao redor do motorhome, criando um horizonte de sombras.",
@@ -482,7 +453,8 @@
    "scene": 37,
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "perto"
   },
   {
    "t": "Você ouve passos abafados entre as dunas, o som de botas arrastando areia ecoa próximo à porta lateral.",
@@ -581,7 +553,8 @@
    "tag": "ARMADILHA",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "aberto"
   },
   {
    "t": "Os saqueadores avançam, um deles pisa na lâmina e grita, o sangue escorre sobre a areia dourada.",
@@ -624,7 +597,8 @@
    "sfx": "ESTALO",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "perto"
   },
   {
    "t": "Você sente o peso da escuridão, o frio da noite se infiltra pelas frestas da barraca improvisada.",
@@ -703,7 +677,8 @@
    "scene": 52,
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "dawn"
+   "tod": "dawn",
+   "cam": "aberto"
   },
   {
    "t": "Clara se deita no colchão improvisado, a febre faz sua pele brilhar como carvão ao sol.",
@@ -806,7 +781,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "perto"
   },
   {
    "t": "Você decide usar o antitérmico, sente o peso da escolha como pedra nas mãos.",
@@ -847,7 +823,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "day"
+   "tod": "day",
+   "cam": "aberto"
   },
   {
    "t": "O HUD pisca: água cinquenta e sete litros, comida para vinte e nove dias, coração noventa e nove por cento.",
@@ -895,7 +872,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "night"
+   "tod": "night",
+   "cam": "perto"
   },
   {
    "t": "A aurora vermelha ilumina o horizonte, a tempestade de areia ruge como um gigante faminto.",
@@ -918,7 +896,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "storm"
+   "tod": "storm",
+   "cam": "aberto"
   },
   {
    "t": "Você sente o motorhome tremer, a estrutura rangendo, enquanto a areia ameaça engolir cada janela.",
@@ -934,7 +913,8 @@
    "sfx": "BIIII!",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "storm"
+   "tod": "storm",
+   "cam": "perto"
   },
   {
    "t": "O nível de combustível marca apenas dois litros, a última reserva antes de ficar à mercê da tempestade.",
@@ -1004,7 +984,8 @@
    ],
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "storm"
+   "tod": "storm",
+   "cam": "aberto"
   },
   {
    "t": "Você pesa o risco, o coração bate como um tambor, a decisão pesa mais que o próprio deserto.",
@@ -1067,7 +1048,8 @@
    "sfx": "ESTALO",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "storm"
+   "tod": "storm",
+   "cam": "perto"
   },
   {
    "t": "O motorhome treme ainda mais forte, a areia avança como ondas, mas a explosão vai mudar tudo.",
@@ -1083,7 +1065,8 @@
    "impacto": true,
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "storm"
+   "tod": "storm",
+   "cam": "aberto"
   },
   {
    "t": "Você aciona o detonador, a mistura explode, criando uma parede de fogo que empurra a avalanche para trás.",
@@ -1099,7 +1082,8 @@
    "sfx": "BUM!",
    "lugar": "deserto",
    "abrigo": "motorhome",
-   "tod": "storm"
+   "tod": "storm",
+   "cam": "perto"
   },
   {
    "t": "A areia recua, o motorhome ainda danificado, mas intacto, e Clara respira aliviada, seus olhos brilham de gratidão.",
@@ -1114,25 +1098,6 @@
      "vol": 0.4
     }
    ]
-  },
-  {
-   "t": "O HUD atualiza: água cinquenta litros, comida para trinta dias, coração noventa e nove por cento.",
-   "k": "card_list",
-   "items": [
-    {
-     "ico": "water",
-     "nome": "Água"
-    },
-    {
-     "ico": "food",
-     "nome": "Comida"
-    },
-    {
-     "ico": "heart",
-     "nome": "Saúde"
-    }
-   ],
-   "musica": "esperanca"
   },
   {
    "t": "E você, leitor, ainda tem que decidir: fugir com o último litro ou sacrificar tudo para proteger o que ama?",

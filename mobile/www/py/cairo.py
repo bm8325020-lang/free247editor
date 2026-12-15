@@ -121,6 +121,15 @@ class Context:
     def set_line_width(self, w):
         self.x.lineWidth = w
 
+    def get_target(self):
+        return self.surf
+
+    def set_dash(self, dashes, offset=0):
+        # canvas 2D: setLineDash precisa de um array JS
+        from pyodide.ffi import to_js
+        self.x.setLineDash(to_js([float(d) for d in dashes]))
+        self.x.lineDashOffset = offset
+
     def set_line_cap(self, v):
         self.x.lineCap = _CAPS[v]
 

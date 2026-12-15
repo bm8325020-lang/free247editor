@@ -46,6 +46,39 @@ def timeline(project):
         shots.append(s); t += s['dur']
     return shots, t
 
+_QUEBRADOS = set()
+
+def novo_ctx(c):
+    """contexto limpo na mesma superfície (um plano que quebrou pode ter deixado save/restore pela metade)"""
+    x = getattr(c, 'x', None)          # celular: canvas 2D por baixo
+    if x is not None:
+        try:
+            x.reset()
+        except Exception:
+            for _ in range(64):
+                x.restore()
+            x.setTransform(1, 0, 0, 1, 0, 0)
+    return cairo.Context(c.get_target())
+
+def draw_safe(c, shots, gt, world, overlays=True):
+    """desenha o quadro; se o plano quebrar, troca por um close de rosto e o vídeo segue. Devolve (contexto, plano)."""
+    try:
+        return c, draw_frame(c, shots, gt, world, overlays)
+    except Exception as e:
+        i = max([j for j, s in enumerate(shots) if s['start'] <= gt] or [0])
+        if i not in _QUEBRADOS:
+            _QUEBRADOS.add(i)
+            print(f'aviso: plano {i + 1} ({shots[i].get("k")}) com erro, trocado por close: {type(e).__name__}: {e}', flush=True)
+        c = novo_ctx(c)
+        sh = shots[i]
+        troca = {k: sh[k] for k in ('t', 'i', 'start', 'lead', 'vdur', 'dur', 'hud', 'hud_prev', 'newday', 'meta', 'clock') if k in sh}
+        shots2 = list(shots); shots2[i] = dict(troca, k='face', expr='neutral')
+        try:
+            return c, draw_frame(c, shots2, gt, world, overlays)
+        except Exception:
+            c = novo_ctx(c); c.set_source_rgb(0.05, 0.05, 0.08); c.paint()
+            return c, sh
+
 def draw_frame(c, shots, gt, world, overlays=True):
     lo, hi = 0, len(shots) - 1
     while lo < hi:
@@ -131,14 +164,14 @@ class Vertical:
         self.c = cairo.Context(self.surf)
 
     def draw(self, shots, gt, world, total):
-        sh = draw_frame(self.oc, shots, gt, world, overlays=False)
+        self.oc, sh = draw_safe(self.oc, shots, gt, world, overlays=False)
         self.off.flush()
         c = self.c; meta = sh['meta']
         g = cairo.LinearGradient(0, 0, 0, VH)
         g.add_color_stop_rgb(0, .07, .06, .09); g.add_color_stop_rgb(1, .03, .03, .04)
         c.set_source(g); c.paint()
         # cena (recorte central)
-        cx = sh.get('vx', W / 2)
+        cx = sh.get('vx') or (world.vx(sh) if hasattr(world, 'vx') else W / 2)
         c.save()
         c.rectangle(0, SY, VW, SH); c.clip()
         c.translate(VW / 2, SY); c.scale(SC, SC); c.translate(-cx, 0)
@@ -200,7 +233,7 @@ def render_range(args):
                           '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19',
                           '-pix_fmt', 'yuv420p', path], stdin=subprocess.PIPE)
     for f in range(f0, f1):
-        draw_frame(c, shots, f / FPS, world)
+        c, _ = draw_safe(c, shots, f / FPS, world)
         surf.flush()
         p.stdin.write(surf.get_data())
     p.stdin.close(); p.wait()
@@ -227,7 +260,7 @@ def preview(project, idx=None, out=None):
         if vert:
             V.draw(shots, tt, world, total)
         else:
-            draw_frame(c, shots, tt, world)
+            c, _ = draw_safe(c, shots, tt, world)
         p = os.path.join(out, f'shot_{i:03d}.png'); surf.write_to_png(p); files.append(p)
     return files, total
 

@@ -114,7 +114,7 @@
   async function groqPedir(h, modelo, msgs, j, rotulo, maxTok) {
     for (let t = 0; t < 10; t++) {
       j.step = rotulo;
-      const corpo = { model: modelo, temperature: 0.9, max_tokens: maxTok, response_format: { type: 'json_object' }, messages: msgs };
+      const corpo = { model: modelo, temperature: 0.8, max_tokens: maxTok, response_format: { type: 'json_object' }, messages: msgs };
       if (modelo.startsWith('openai/gpt-oss')) corpo.reasoning_effort = 'low';
       let r;
       try { r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: h, body: JSON.stringify(corpo) }); }
@@ -133,6 +133,20 @@
       try { return soJSON(c.message.content || ''); } catch (e) { j.step = rotulo + ' — resposta ilegível, tentando de novo'; }
     }
     throw new Error('Groq: não consegui uma resposta válida depois de várias tentativas. Tente de novo em 1 minuto.');
+  }
+
+  const normTxt = t => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  // fala igual ou com >= 75% das palavras iguais a uma das últimas 40 falas = repetida
+  function quaseRepetida(t, script) {
+    const a = new Set(normTxt(t).split(' ').filter(w => w.length > 2));
+    for (const s of script.slice(-40)) {
+      if (normTxt(s.t) === normTxt(t)) return true;
+      const b = new Set(normTxt(s.t).split(' ').filter(w => w.length > 2));
+      if (a.size < 4 || b.size < 4) continue;
+      let c = 0; for (const w of a) if (b.has(w)) c++;
+      if (c / Math.min(a.size, b.size) >= 0.75) return true;
+    }
+    return false;
   }
 
   async function viaGroq(chave, req, j, b) {
@@ -167,14 +181,17 @@
         (k === 0 ? 'Comece pelo gancho, depois um plano k="title" com a frase de voltar pro dia um, e comece o dia um. ' :
                    `Continue exatamente de onde parou. Últimas falas já escritas: "${ult}". HUD atual: ${JSON.stringify(hu ? hu.h : plano.hud_inicial || [1, 0, 0, 0])}. Não repita o gancho nem o título. `) +
         (k === N - 1 ? 'Feche com o clímax que resolve o dilema do gancho e termine com UMA fala em plano k="end_card" com a pergunta ao público. ' : 'NÃO termine a história e NÃO use end_card. ') +
+        'REGRAS: os dias só andam pra frente (nunca volte a um dia já narrado depois do gancho); os números do HUD mudam de forma coerente com o que acontece; ' +
+        'não invente personagem, objeto ou lugar sem apresentá-lo; tudo que aparece precisa ter sido conseguido antes; nada de magia ou solução impossível; ' +
+        'narre em segunda pessoa no presente ("você abre", "você percebe"); nunca diga "HUD", "painel" ou "tela"; cada fala traz uma informação nova, sem repetir ideia de falas anteriores. ' +
         'Cada novo dia começa com uma fala que abre com "Dia <número por extenso>." e com h = [dia, recurso1, recurso2, recurso3] atualizado; nos planos cena/dentro preencha sempre lugar, tod e abrigo/tipo nos params. ' +
         `\n\nResponda SOMENTE JSON {"script":[...]} em que cada item segue este esquema: ${itemSchema}`;
       const d = await groqPedir(h, modelo, [sys, { role: 'user', content: u }], j, `IA escrevendo a parte ${k + 1} de ${N} (${k + 2} de ${N + 1})`, 12000);
-      const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
-      const vistos = new Set(script.map(s => norm(s.t)));
-      for (const s of d.script || []) {   // o modelo grátis às vezes repete falas da parte anterior
-        if (!s || !s.t || vistos.has(norm(s.t)) || (k < N - 1 && s.k === 'end_card')) continue;
-        vistos.add(norm(s.t)); script.push(s);
+      for (const s of d.script || []) {   // o modelo grátis às vezes repete (ou quase repete) falas anteriores
+        if (!s || !s.t || String(s.t).trim().length < 3 || (k < N - 1 && s.k === 'end_card')) continue;
+        if (k > 0 && s.k === 'title') continue;   // título só uma vez, no começo
+        if (quaseRepetida(s.t, script)) continue;
+        script.push(s);
       }
     }
     return { texto: JSON.stringify({ title: plano.title, title_card: plano.title_card, hud: plano.hud, end_card: plano.end_card, script }) };
@@ -204,7 +221,17 @@
     if (!chave) throw new Error(`Falta a chave do ${PROV[p].nome.split(' ')[0]}. Coloque em "Configurações" (no fim da página). ${PROV[p].dica}`);
     const req = await M('pedidoIA', { mundo: b.mundo, premissa: b.premissa, minutos: b.minutos || 10 });
     j.step = 'IA escrevendo o roteiro (1 a 3 minutos)';
-    const r = await { gemini: viaGemini, groq: viaGroq, claude: viaClaude }[p](chave, req, j, b);
+    const FN = { gemini: viaGemini, groq: viaGroq, claude: viaClaude };
+    let r;
+    try { r = await FN[p](chave, req, j, b); }
+    catch (e) {   // limite/erro de um provedor grátis: tenta o outro, se a chave dele existir
+      const outro = ['gemini', 'groq'].find(q => q !== p && chaveDe(q));
+      if (!outro || p === 'claude') throw e;
+      j.step = `${PROV[p].nome.split(' ')[0]} falhou (${String(e.message || e).slice(0, 80)}) — tentando com o ${PROV[outro].nome.split(' ')[0]}`;
+      await dormir(2500);
+      try { r = await FN[outro](chaveDe(outro), req, j, b); }
+      catch (e2) { throw new Error(`${e.message || e} | E o ${PROV[outro].nome.split(' ')[0]} também falhou: ${e2.message || e2}`); }
+    }
     if (r.recusou) throw new Error('A IA recusou essa premissa. Tente reformular.');
     if (r.cortado) throw new Error('O roteiro ficou longo demais e foi cortado. Peça uma duração menor.');
     let n;

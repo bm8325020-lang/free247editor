@@ -24,12 +24,12 @@ SYSTEM = """Você é roteirista de vídeos animados de sobrevivência "do Dia 1 
 Você escreve histórias ORIGINAIS: nunca copie personagens, títulos ou enredos de vídeos ou obras existentes.
 
 Estrutura que funciona nesse gênero:
-- GANCHO (3 a 4 falas): começa num dia tenso perto do clímax, com um dilema claro entre duas escolhas. Depois um plano "title" e a frase "Mas pra entender como eu vim parar aqui, a gente precisa voltar pro dia um."
+- GANCHO (3 a 4 falas): começa num dia tenso perto do clímax, com um dilema claro entre duas escolhas. Depois um plano "title" e a frase "Mas pra entender como você veio parar aqui, a gente precisa voltar pro dia um."
 - Narração em SEGUNDA PESSOA no PRESENTE ("Você sobe no doze, você vira a chave, o motor tosse e morre."): o espectador é o herói. Imersiva, sensorial e descritiva (cheiro, barulho, peso, medo), quase sem pausa, ritmo de uns 170 a 180 palavras por minuto. 12 a 24 palavras por fala: cada fala vira UMA imagem nova, então troque de plano em quase toda fala.
 - Trilha: defina params.musica no primeiro plano e a cada mudança de clima da história (leve → misterio → tenso → terror → acao → conquista; sacrificio para despedidas e atos de coragem; triste para perdas), no máximo uma troca a cada 6 a 10 falas. Quando o herói arrisca a vida por alguém, use clima 'sacrificio'; ao vencer um grande obstáculo, 'conquista'; quando algo horrível está perto, 'terror'. Efeitos de meme (estouro, violino, trombone, disco, grilos, bateria...) só 1 ou 2 por minuto, no 'soco' da frase, nunca em cima de uma palavra importante.
 - Use os efeitos do guia (tag, filtro sepia em lembranças, sfx com onomatopeias, impacto nos momentos de choque, plano itens quando a fala lista objetos). O vídeo precisa de uma referência visual nova a cada frase.
 - Avance por dias marcados ("Dia catorze."), cada bloco com um problema concreto e uma solução engenhosa e plausível.
-- Recursos contados num painel (HUD) com 3 números que mudam de forma COERENTE com a história (contas certas). Use planos card_math para as contas importantes (valor, operação, resultado).
+- Recursos contados num painel (HUD) com 3 números que mudam de forma COERENTE com a história (contas certas). A narração NUNCA fala "HUD", "painel" ou "tela": diga os números como parte da história. Use planos card_math para as contas importantes (valor, operação, resultado).
 - Um elemento que volta várias vezes (regras escritas num caderno/papel, um objeto, uma frase) e paga no final.
 - Pelo menos um personagem secundário com quem o herói cria laço. Um ponto mais baixo antes do fim.
 - O clímax retoma o gancho e resolve o dilema. Final emocionante e curto.
@@ -124,6 +124,7 @@ def continuidade(script):
     primeiro_ab = next((s.get('abrigo') for s in script if s.get('k') == 'cena' and s.get('abrigo')), None)
     if primeiro_ab:
         cur['abrigo'] = cur['tipo'] = primeiro_ab if primeiro_ab in ('motorhome', 'cabana', 'bunker', 'casa', 'barco', 'onibus') else 'motorhome'
+    seq, ultimo_cen = 0, None
     for s in script:
         txt = s.get('t', '') + ' ' + str(s.get('tag', ''))
         tod = s.get('tod') or _pista(txt, TOD_PISTAS)
@@ -136,6 +137,12 @@ def continuidade(script):
             if s.get('abrigo'):
                 cur['abrigo'] = s['abrigo']
             s.setdefault('lugar', cur['lugar']); s.setdefault('abrigo', cur['abrigo']); s.setdefault('tod', cur['tod'])
+            # varia o enquadramento: planos seguidos no mesmo lugar alternam aberto/fechado (perigo e veículo andando ficam abertos)
+            chave = (s['lugar'], s['abrigo'])
+            seq = seq + 1 if chave == ultimo_cen else 0
+            ultimo_cen = chave
+            if 'cam' not in s:
+                s['cam'] = 'aberto' if (seq % 2 == 0 or s.get('perigo') not in (None, 'nenhum') or s.get('anda')) else 'perto'
         elif s.get('k') == 'dentro':
             if s.get('tipo'):
                 cur['tipo'] = s['tipo']
@@ -145,6 +152,30 @@ def continuidade(script):
                 s.setdefault('lugar', cur['lugar'])
         elif s.get('k') == 'face':
             s.setdefault('mood', {'snow': 'day'}.get(cur['tod'], cur['tod']))
+
+def _palavras(t):
+    import unicodedata
+    t = unicodedata.normalize('NFD', str(t).lower())
+    t = re.sub(r'[^a-z0-9 ]', '', t)
+    return [w for w in t.split() if len(w) > 2]
+
+
+def sem_repetidas(itens):
+    """modelos grátis repetem falas (iguais ou quase): tira as com >= 75% das palavras de uma das 40 anteriores"""
+    out = []
+    for x in itens:
+        a = set(_palavras(x['t']))
+        rep = False
+        for o in out[-40:]:
+            b = set(_palavras(o['t']))
+            if ' '.join(_palavras(x['t'])) == ' '.join(_palavras(o['t'])) and a:
+                rep = True; break
+            if len(a) >= 4 and len(b) >= 4 and len(a & b) / min(len(a), len(b)) >= 0.75:
+                rep = True; break
+        if not rep:
+            out.append(x)
+    return out
+
 
 def normalize(raw, world_name):
     W = worlds.get(world_name)
@@ -156,6 +187,7 @@ def normalize(raw, world_name):
         raise ValueError('O roteiro veio curto demais (' + str(len(raw['script'])) + ' falas). Tente de novo.')
     for x in raw['script']:
         x.setdefault('k', 'face')
+    raw['script'] = sem_repetidas(raw['script'])
     script = []
     for s in raw['script']:
         d = {'t': s['t'].strip(), 'k': s['k'] if s['k'] in W.SHOTS else 'face'}
