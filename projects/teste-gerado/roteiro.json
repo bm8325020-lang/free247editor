@@ -1,0 +1,1145 @@
+{
+ "estilo": "dopamina",
+ "title": "Sobrevivendo no Motorhome: Do Dia 1 ao Dia 100",
+ "world": "livre",
+ "title_card": [
+  "Um motorhome, mil quilômetros de solidão",
+  "Até que a escolha final decide tudo"
+ ],
+ "hud": "dia",
+ "end_card": {
+  "question": "E você? No dia cento e cinquenta, você arrisca tudo por quem ama ou salva a própria vida?",
+  "a": "Arriscar por alguém",
+  "b": "Salvar a própria vida"
+ },
+ "script": [
+  {
+   "t": "A areia ruge ao redor, o motorhome desliza sobre dunas que parecem ondas furiosas.",
+   "k": "cena",
+   "musica": "tenso",
+   "sons": [
+    {
+     "som": "vento",
+     "em": 0.1,
+     "vol": 0.6
+    }
+   ],
+   "tag": "DIA 100 • NOITE",
+   "scene": 0,
+   "h": [
+    100,
+    0,
+    0,
+    0
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "night"
+  },
+  {
+   "t": "Você sente o motor vibrar, a lataria rangendo, o tanque marcando apenas um litro restante.",
+   "k": "cena",
+   "musica": "tenso",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.2,
+     "vol": 0.5
+    }
+   ],
+   "impacto": true,
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "night"
+  },
+  {
+   "t": "Do banco de trás, Clara geme, a febre escaldando seu rosto, o sangue escorrendo pela mão ferida.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "worried",
+   "mood": "night"
+  },
+  {
+   "t": "A fogueira ao lado chia, mas a chama vacila, pedindo mais combustível para não apagar.",
+   "k": "cena",
+   "fogueira": true,
+   "musica": "tenso",
+   "sons": [
+    {
+     "som": "fogo",
+     "em": 0,
+     "vol": 0.4
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "night"
+  },
+  {
+   "t": "Você tem duas escolhas: acelerar o motor e fugir antes que a areia engula tudo…",
+   "k": "cena",
+   "anda": true,
+   "musica": "tenso",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "night"
+  },
+  {
+   "t": "…ou despejar o último litro na fogueira, mantendo Clara viva e a temperatura sob controle.",
+   "k": "cena",
+   "fogueira": true,
+   "musica": "tenso",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "night"
+  },
+  {
+   "t": "O vento sopra forte, trazendo grãos de areia que batem como martelos contra a janela quebrada.",
+   "k": "cena",
+   "sons": [
+    {
+     "som": "vento",
+     "em": 0,
+     "vol": 0.5
+    }
+   ],
+   "musica": "tenso",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "night"
+  },
+  {
+   "t": "Sua respiração se torna pesada, o coração dispara como um tambor de guerra.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "determined",
+   "mood": "night"
+  },
+  {
+   "t": "Mas para entender como eu vim parar aqui, a gente precisa voltar pro dia um.",
+   "k": "title",
+   "musica": "leve",
+   "scene": 8
+  },
+  {
+   "t": "Dia um. O sol ainda nasce tímido sobre a estrada deserta, o motorhome reluz como promessa de liberdade.",
+   "k": "cena",
+   "tod": "dawn",
+   "lugar": "estrada",
+   "abrigo": "motorhome",
+   "luz": true,
+   "musica": "leve",
+   "scene": 9,
+   "h": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "t": "Você abre a porta, sente o cheiro de gasolina fresca misturado ao ar úmido da madrugada.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "neutral",
+   "mood": "dawn"
+  },
+  {
+   "t": "No painel, o medidor marca sessenta e três litros, suficiente para duas semanas de viagem.",
+   "k": "card_list",
+   "items": [
+    {
+     "ico": "fuel",
+     "nome": "Combustível"
+    }
+   ],
+   "musica": "leve"
+  },
+  {
+   "t": "Sua mochila contém duas garrafas de água, um kit de primeiros socorros e um caderno de anotações rasgado.",
+   "k": "card_list",
+   "items": [
+    {
+     "ico": "agua",
+     "nome": "Água"
+    },
+    {
+     "ico": "kit_medico",
+     "nome": "Primeiros Socorros"
+    },
+    {
+     "ico": "foto",
+     "nome": "Caderno"
+    }
+   ],
+   "musica": "leve"
+  },
+  {
+   "t": "A primeira parada: um lago seco, onde a água ainda escorre em poças sujas.",
+   "k": "cena",
+   "lugar": "lago",
+   "tod": "day",
+   "musica": "leve",
+   "abrigo": "motorhome"
+  },
+  {
+   "t": "Você abaixa a escada, sente o frio da pedra sob as mãos, e começa a coletar água com a bomba improvisada.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "focused",
+   "mood": "day"
+  },
+  {
+   "t": "A bomba chia, mas o fluxo começa, enchendo o balde com água escura e fria.",
+   "k": "cena",
+   "sons": [
+    {
+     "som": "agua_gotejando",
+     "em": 0,
+     "vol": 0.3
+    }
+   ],
+   "musica": "leve",
+   "lugar": "lago",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Enquanto isso, no rádio do motorhome, uma voz estática anuncia tempestades de areia ao sul.",
+   "k": "dentro",
+   "tipo": "motorhome",
+   "tod": "day",
+   "power": "on",
+   "props": [
+    "radio"
+   ],
+   "sons": [
+    {
+     "som": "estatica",
+     "em": 0.1,
+     "vol": 0.4
+    }
+   ],
+   "musica": "leve"
+  },
+  {
+   "t": "Você anota no caderno: “Reparar bomba – 3 peças, 2 horas, água suficiente para 5 dias”.",
+   "k": "diary",
+   "title": "Anotações do Dia 1",
+   "lines": [
+    "Reparar bomba – 3 peças, 2 horas, água suficiente para 5 dias"
+   ],
+   "keep": 1,
+   "highlight": 0,
+   "musica": "leve"
+  },
+  {
+   "t": "O sol agora está alto, a areia começa a brilhar como pó de ouro sob o calor.",
+   "k": "cena",
+   "clima": "neblina",
+   "musica": "leve",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Você abre a porta lateral do motorhome, sentindo o ar quente da tarde entrar como um suspiro profundo.",
+   "k": "cena",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "passos",
+     "em": 0.1,
+     "vol": 0.5
+    }
+   ],
+   "tag": "DIA 1 • 10:15",
+   "scene": 19,
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Você coloca o balde sob a calha improvisada, esperando a primeira gota de chuva que ainda não chegou.",
+   "k": "cena",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "chuva",
+     "em": 0,
+     "vol": 0.3
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "rainy"
+  },
+  {
+   "t": "A primeira chuva cai pesada, pingos batendo no metal, e você corre para segurar o balde antes que transborde.",
+   "k": "face",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "bui",
+     "em": 0,
+     "vol": 0.4
+    }
+   ],
+   "sfx": "BUM!",
+   "mood": "rainy"
+  },
+  {
+   "t": "Você enche o balde, conta oito litros, e anota no caderno: “Água coletada – oito litros, reserva para três dias”.",
+   "k": "diary",
+   "musica": "leve"
+  },
+  {
+   "t": "A bomba chia, mas o fluxo começa, enchendo o balde com água escura e fria.",
+   "k": "cena",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0,
+     "vol": 0.6
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "rainy"
+  },
+  {
+   "t": "Enquanto isso, no rádio do motorhome, uma voz estática anuncia tempestades de areia ao sul.",
+   "k": "cena",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "estatica",
+     "em": 0,
+     "vol": 0.5
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "storm"
+  },
+  {
+   "t": "Você anota no caderno: “Reparar bomba – 3 peças, 2 horas, água suficiente para 5 dias”.",
+   "k": "diary",
+   "musica": "leve"
+  },
+  {
+   "t": "O sol agora está alto, a areia começa a brilhar como pó de ouro sob o calor.",
+   "k": "cena",
+   "musica": "leve",
+   "filtro": "sepia",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Clara chega, carregando uma mochila cheia de curativos e um sorriso cansado, mas determinado.",
+   "k": "face",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "passos",
+     "em": 0.2,
+     "vol": 0.4
+    }
+   ],
+   "tag": "DIA 1 • 12:30",
+   "mood": "day"
+  },
+  {
+   "t": "Ela se apresenta, e vocês trocam informações: você tem água, ela tem conhecimentos médicos.",
+   "k": "cena",
+   "musica": "leve",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Clara observa o painel de energia: o gerador está apagado, a bateria quase vazia.",
+   "k": "face",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "buzzer",
+     "em": 0,
+     "vol": 0.3
+    }
+   ],
+   "sfx": "BIIII!",
+   "mood": "day"
+  },
+  {
+   "t": "Vocês decidem converter o gerador em um conjunto de painéis solares improvisados usando as placas de metal do motorhome.",
+   "k": "cena",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.1,
+     "vol": 0.5
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Com ferramentas, vocês cortam, dobram e fixam três placas ao redor da carroceria, conectando-as ao inversor antigo.",
+   "k": "itens",
+   "musica": "leve",
+   "itens": [
+    {
+     "ico": "ferramentas",
+     "nome": "CHAVE DE INGLESA"
+    },
+    {
+     "ico": "painel_solar",
+     "nome": "PLACA METÁLICA"
+    },
+    {
+     "ico": "cabo",
+     "nome": "CABEAMENTO"
+    }
+   ]
+  },
+  {
+   "t": "A primeira carga de luz surge, iluminando a cabine como se fosse manhã dentro da noite.",
+   "k": "face",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "maquina",
+     "em": 0,
+     "vol": 0.6
+    }
+   ],
+   "impacto": true,
+   "mood": "night"
+  },
+  {
+   "t": "Você registra: “Painéis solares – 3 placas, 2 horas de montagem, energia garantida por quinze dias”.",
+   "k": "diary",
+   "musica": "leve"
+  },
+  {
+   "t": "Um cálculo rápido surge na sua mente: gerador 5 kW × 8 horas = 40 kWh, suficiente para iluminação e bomba por quinze dias.",
+   "k": "card_math",
+   "musica": "leve",
+   "lines": [
+    [
+     "5 kW",
+     "blue"
+    ],
+    [
+     "× 8 h",
+     "orange"
+    ],
+    [
+     "= 40 kWh",
+     "cream"
+    ]
+   ]
+  },
+  {
+   "t": "Clara sorri, aliviada, e vocês compartilham a primeira refeição quente sob a nova luz.",
+   "k": "face",
+   "musica": "leve",
+   "sons": [
+    {
+     "som": "fogo",
+     "em": 0,
+     "vol": 0.4
+    }
+   ],
+   "mood": "night"
+  },
+  {
+   "t": "O relógio marca a tarde; o HUD mostra água cinquenta e oito litros, comida para trinta dias, coração em cem por cento.",
+   "k": "cena",
+   "musica": "leve",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "O sol se põe, a areia começa a se acumular ao redor do motorhome, criando um horizonte de sombras.",
+   "k": "cena",
+   "musica": "acao",
+   "sons": [
+    {
+     "som": "wind",
+     "em": 0.2,
+     "vol": 0.5
+    }
+   ],
+   "tag": "ENTARDE",
+   "filtro": "none",
+   "scene": 37,
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Você ouve passos abafados entre as dunas, o som de botas arrastando areia ecoa próximo à porta lateral.",
+   "k": "face",
+   "sons": [
+    {
+     "som": "passos",
+     "em": 0.1,
+     "vol": 0.6
+    }
+   ],
+   "musica": "acao",
+   "mood": "day"
+  },
+  {
+   "t": "Clara segura a lanterna, o brilho tremeluzente revela duas silhuetas carregando machados enferrujados.",
+   "k": "face",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.3,
+     "vol": 0.4
+    }
+   ],
+   "musica": "acao",
+   "mood": "day"
+  },
+  {
+   "t": "Você corre para a caixa de ferramentas, pega tábuas de madeira quebrada e prega-as contra a janela traseira.",
+   "k": "itens",
+   "itens": [
+    {
+     "ico": "ferramenta",
+     "nome": "MARTELO"
+    },
+    {
+     "ico": "madeira",
+     "nome": "TÁBUAS"
+    }
+   ],
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.2,
+     "vol": 0.5
+    }
+   ],
+   "musica": "acao"
+  },
+  {
+   "t": "Com as tábuas no lugar, você fixa pregos improvisados usando um parafuso velho encontrado no painel.",
+   "k": "card_list",
+   "items": [
+    [
+     "tábuas",
+     "TÁBUAS",
+     5
+    ],
+    [
+     "parafuso",
+     "PARAFUSO",
+     1
+    ]
+   ],
+   "musica": "acao"
+  },
+  {
+   "t": "Em seguida, recolhe chapas de metal da parte traseira do gerador, criando lâminas que rangem ao vento.",
+   "k": "itens",
+   "itens": [
+    {
+     "ico": "metal",
+     "nome": "CHAPAS"
+    }
+   ],
+   "sons": [
+    {
+     "som": "rangido",
+     "em": 0.1,
+     "vol": 0.4
+    }
+   ],
+   "musica": "acao"
+  },
+  {
+   "t": "Você espalha as lâminas em um corredor estreito, formando uma armadilha que corta botas incautas.",
+   "k": "cena",
+   "musica": "acao",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.5,
+     "vol": 0.6
+    }
+   ],
+   "tag": "ARMADILHA",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Os saqueadores avançam, um deles pisa na lâmina e grita, o sangue escorre sobre a areia dourada.",
+   "k": "face",
+   "sons": [
+    {
+     "som": "grito",
+     "em": 0.3,
+     "vol": 0.7
+    }
+   ],
+   "musica": "acao",
+   "sfx": "BUM!",
+   "mood": "day"
+  },
+  {
+   "t": "Clara acende a lanterna, a luz fraca revela o caos: tábuas quebradas, metal retorcido, mas a porta ainda firme.",
+   "k": "face",
+   "sons": [
+    {
+     "som": "lanterna",
+     "em": 0.2,
+     "vol": 0.3
+    }
+   ],
+   "musica": "acao",
+   "mood": "day"
+  },
+  {
+   "t": "Enquanto luta, a bateria principal do motorhome cede com um estalo, apagando as luzes internas.",
+   "k": "cena",
+   "sons": [
+    {
+     "som": "impacto",
+     "em": 0,
+     "vol": 0.8
+    }
+   ],
+   "musica": "acao",
+   "sfx": "ESTALO",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Você sente o peso da escuridão, o frio da noite se infiltra pelas frestas da barraca improvisada.",
+   "k": "face",
+   "musica": "acao",
+   "filtro": "frio",
+   "mood": "night"
+  },
+  {
+   "t": "Sem energia, a lanterna vira farol: você a prende ao guidão do motorhome, iluminando apenas o caminho à frente.",
+   "k": "itens",
+   "itens": [
+    {
+     "ico": "lanterna",
+     "nome": "LANTRA"
+    }
+   ],
+   "musica": "acao",
+   "sons": [
+    {
+     "som": "whoosh",
+     "em": 0.1,
+     "vol": 0.4
+    }
+   ]
+  },
+  {
+   "t": "A visibilidade diminui, mas a luz direta impede que os saqueadores se aproximem da janela frontal.",
+   "k": "face",
+   "musica": "acao",
+   "mood": "night"
+  },
+  {
+   "t": "Você conta os recursos restantes: água cinquenta e oito litros, comida para trinta dias, coração ainda em cem por cento.",
+   "k": "card_math",
+   "lines": [
+    [
+     "Água",
+     "blue"
+    ],
+    [
+     "+0",
+     "orange"
+    ],
+    [
+     "58 L",
+     "cream"
+    ]
+   ],
+   "musica": "acao"
+  },
+  {
+   "t": "Clara murmura agradecida, segurando a mão trêmula, enquanto vocês planejam a próxima noite sob a fraca luz da lanterna.",
+   "k": "face",
+   "musica": "acao",
+   "sons": [
+    {
+     "som": "suspiro",
+     "em": 0.4,
+     "vol": 0.3
+    }
+   ],
+   "mood": "night"
+  },
+  {
+   "t": "A manhã amanhece vermelha, o calor do deserto faz o motorhome respirar como um animal cansado.",
+   "k": "cena",
+   "musica": "triste",
+   "sons": [
+    {
+     "som": "ambiente_sinistro",
+     "em": 0.1,
+     "vol": 0.4
+    }
+   ],
+   "scene": 52,
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "dawn"
+  },
+  {
+   "t": "Clara se deita no colchão improvisado, a febre faz sua pele brilhar como carvão ao sol.",
+   "k": "face",
+   "who": "clara",
+   "expr": "scared",
+   "mood": "day"
+  },
+  {
+   "t": "Você abre o caderno de anotações, a página marcada ‘filtro de água’ ganha vida em tinta azul.",
+   "k": "diary",
+   "title": "Filtro de água",
+   "lines": [
+    "Usar carvão do motorhome",
+    "Misturar com areia",
+    "Filtrar por gravidade"
+   ],
+   "keep": 1,
+   "highlight": 0
+  },
+  {
+   "t": "Reúne pedaços de carvão do filtro de ar, areia fina e um pedaço de pano velho para montar o filtro improvisado.",
+   "k": "itens",
+   "itens": [
+    {
+     "ico": "carvao",
+     "nome": "CARVÃO"
+    },
+    {
+     "ico": "areia",
+     "nome": "AREIA"
+    },
+    {
+     "ico": "pano",
+     "nome": "PANO"
+    }
+   ]
+  },
+  {
+   "t": "Dentro do motorhome, você coloca o filtro sobre a pia, a água da garrafa pinga lentamente, limpando o líquido contaminado.",
+   "k": "dentro",
+   "tipo": "motorhome",
+   "tod": "day",
+   "power": "on",
+   "props": [
+    "galao",
+    "caixas",
+    "enlatados",
+    "kit_medico"
+   ],
+   "perigo": "nenhum",
+   "quem": "heroi"
+  },
+  {
+   "t": "Clara bebe o primeiro copo, o suor escorre, mas o alívio é pequeno, a febre ainda arde.",
+   "k": "face",
+   "who": "clara",
+   "expr": "worried",
+   "mood": "day"
+  },
+  {
+   "t": "Você vasculha a caixa de remédios, encontra um frasco de antitérmico marcado ‘último’.",
+   "k": "card_list",
+   "items": [
+    [
+     "antitérmico",
+     "FRASCO",
+     "1"
+    ]
+   ]
+  },
+  {
+   "t": "A conta aparece na mente: um frasco cura Clara, mas deixa você vulnerável à febre que já ronda seu próprio corpo.",
+   "k": "card_math",
+   "lines": [
+    [
+     "Frasco de antitérmico",
+     "blue"
+    ],
+    [
+     "Usar para Clara ou guardar",
+     "orange"
+    ],
+    [
+     "Conseqüência: vida dela vs sua",
+     "cream"
+    ]
+   ]
+  },
+  {
+   "t": "A temperatura interna sobe, o termômetro improvisado estala, marcando quarenta e dois graus.",
+   "k": "cena",
+   "musica": "triste",
+   "sons": [
+    {
+     "som": "tosse",
+     "em": 0.2,
+     "vol": 0.3
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "Você decide usar o antitérmico, sente o peso da escolha como pedra nas mãos.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "determined",
+   "mood": "day"
+  },
+  {
+   "t": "Aplica o líquido gelado na testa de Clara, a cor vermelha começa a desbotar lentamente.",
+   "k": "dentro",
+   "tipo": "motorhome",
+   "tod": "day",
+   "power": "on",
+   "props": [
+    "kit_medico"
+   ],
+   "perigo": "nenhum",
+   "quem": "heroi"
+  },
+  {
+   "t": "Clara abre os olhos, respira mais fundo, e um sorriso fraco surge entre a dor.",
+   "k": "face",
+   "who": "clara",
+   "expr": "happy",
+   "mood": "day"
+  },
+  {
+   "t": "Mas seu próprio pulso acelera, o calor ainda queima, e você sente o risco de cair enfermo.",
+   "k": "cena",
+   "musica": "triste",
+   "sons": [
+    {
+     "som": "grito",
+     "em": 0.5,
+     "vol": 0.2
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "day"
+  },
+  {
+   "t": "O HUD pisca: água cinquenta e sete litros, comida para vinte e nove dias, coração noventa e nove por cento.",
+   "k": "card_list",
+   "items": [
+    [
+     "water",
+     "L",
+     "57"
+    ],
+    [
+     "food",
+     "dias",
+     "29"
+    ],
+    [
+     "heart",
+     "%",
+     "99"
+    ]
+   ]
+  },
+  {
+   "t": "Clara segura sua mão, agradecendo em silêncio, enquanto você registra a dose usada no caderno, reforçando o padrão para futuros remédios.",
+   "k": "diary",
+   "title": "Dose de antitérmico",
+   "lines": [
+    "Usado para febre alta",
+    "1 ml",
+    "Clara salva"
+   ],
+   "keep": 2,
+   "highlight": 1
+  },
+  {
+   "t": "A noite cai, a brisa fria do deserto traz um alívio temporário, mas a sombra da sua própria doença ainda paira sobre o motorhome.",
+   "k": "cena",
+   "musica": "triste",
+   "sons": [
+    {
+     "som": "vento",
+     "em": 0.1,
+     "vol": 0.3
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "night"
+  },
+  {
+   "t": "A aurora vermelha ilumina o horizonte, a tempestade de areia ruge como um gigante faminto.",
+   "k": "cena",
+   "musica": "terror",
+   "sons": [
+    {
+     "som": "vento",
+     "em": 0.1,
+     "vol": 0.6
+    }
+   ],
+   "tag": "DIA NOVENTA E UM",
+   "scene": 68,
+   "h": [
+    91,
+    0,
+    0,
+    0
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "storm"
+  },
+  {
+   "t": "Você sente o motorhome tremer, a estrutura rangendo, enquanto a areia ameaça engolir cada janela.",
+   "k": "cena",
+   "musica": "terror",
+   "sons": [
+    {
+     "som": "metal_batida",
+     "em": 0.2,
+     "vol": 0.7
+    }
+   ],
+   "sfx": "BIIII!",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "storm"
+  },
+  {
+   "t": "O nível de combustível marca apenas dois litros, a última reserva antes de ficar à mercê da tempestade.",
+   "k": "card_list",
+   "items": [
+    {
+     "ico": "combustivel",
+     "nome": "Combustível"
+    }
+   ],
+   "musica": "tenso"
+  },
+  {
+   "t": "Clara está deitada, febril, a respiração curta, e o medo de perder a amiga aperta seu peito.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "worried",
+   "mood": "night",
+   "sons": [
+    {
+     "som": "tosse",
+     "em": 0.3,
+     "vol": 0.5
+    }
+   ]
+  },
+  {
+   "t": "Você abre o caderno de anotações, as páginas amareladas revelam a fórmula que desenvolveu para a mistura explosiva.",
+   "k": "diary",
+   "title": "Mistura Explosiva",
+   "lines": [
+    "Álcool 40ml + Areia 200g + Sal 30g"
+   ],
+   "keep": 1,
+   "highlight": 0,
+   "musica": "misterio"
+  },
+  {
+   "t": "A ideia surge: usar o combustível restante como gatilho, criando uma explosão controlada que bloqueará a avalanche.",
+   "k": "card_math",
+   "lines": [
+    [
+     "Combustível disponível",
+     "blue"
+    ],
+    [
+     "* 0,5 (litro usado)",
+     "orange"
+    ],
+    [
+     "1 litro de explosivo",
+     "cream"
+    ]
+   ],
+   "musica": "acao"
+  },
+  {
+   "t": "Mas fugir poderia salvar você e Clara, ainda que o motorhome fosse engolido pela areia.",
+   "k": "cena",
+   "musica": "tenso",
+   "sons": [
+    {
+     "som": "passos",
+     "em": 0.4,
+     "vol": 0.4
+    }
+   ],
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "storm"
+  },
+  {
+   "t": "Você pesa o risco, o coração bate como um tambor, a decisão pesa mais que o próprio deserto.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "determined",
+   "mood": "night",
+   "sons": [
+    {
+     "som": "coracao",
+     "em": 0.1,
+     "vol": 0.6
+    }
+   ]
+  },
+  {
+   "t": "Com mãos trêmulas, você mistura álcool, areia e sal, seguindo a fórmula anotada.",
+   "k": "itens",
+   "itens": [
+    {
+     "ico": "alcool",
+     "nome": "Álcool"
+    },
+    {
+     "ico": "areia",
+     "nome": "Areia"
+    },
+    {
+     "ico": "sal",
+     "nome": "Sal"
+    }
+   ],
+   "musica": "leve"
+  },
+  {
+   "t": "A mistura borbulha, o cheiro de combustível invade o interior, Clara segura seu braço, confiando em você.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "sad",
+   "mood": "night",
+   "sons": [
+    {
+     "som": "respiracao",
+     "em": 0.2,
+     "vol": 0.5
+    }
+   ]
+  },
+  {
+   "t": "Você abre a tampa do reservatório, despeja o líquido na mistura, pronto para o detonador improvisado.",
+   "k": "cena",
+   "musica": "acao",
+   "sons": [
+    {
+     "som": "objeto_caindo",
+     "em": 0.3,
+     "vol": 0.7
+    }
+   ],
+   "sfx": "ESTALO",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "storm"
+  },
+  {
+   "t": "O motorhome treme ainda mais forte, a areia avança como ondas, mas a explosão vai mudar tudo.",
+   "k": "cena",
+   "musica": "conquista",
+   "sons": [
+    {
+     "som": "explosao",
+     "em": 0.5,
+     "vol": 1
+    }
+   ],
+   "impacto": true,
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "storm"
+  },
+  {
+   "t": "Você aciona o detonador, a mistura explode, criando uma parede de fogo que empurra a avalanche para trás.",
+   "k": "cena",
+   "musica": "conquista",
+   "sons": [
+    {
+     "som": "explosao",
+     "em": 0.1,
+     "vol": 1
+    }
+   ],
+   "sfx": "BUM!",
+   "lugar": "deserto",
+   "abrigo": "motorhome",
+   "tod": "storm"
+  },
+  {
+   "t": "A areia recua, o motorhome ainda danificado, mas intacto, e Clara respira aliviada, seus olhos brilham de gratidão.",
+   "k": "face",
+   "who": "heroi",
+   "expr": "happy",
+   "mood": "dawn",
+   "sons": [
+    {
+     "som": "risada",
+     "em": 0.2,
+     "vol": 0.4
+    }
+   ]
+  },
+  {
+   "t": "O HUD atualiza: água cinquenta litros, comida para trinta dias, coração noventa e nove por cento.",
+   "k": "card_list",
+   "items": [
+    {
+     "ico": "water",
+     "nome": "Água"
+    },
+    {
+     "ico": "food",
+     "nome": "Comida"
+    },
+    {
+     "ico": "heart",
+     "nome": "Saúde"
+    }
+   ],
+   "musica": "esperanca"
+  },
+  {
+   "t": "E você, leitor, ainda tem que decidir: fugir com o último litro ou sacrificar tudo para proteger o que ama?",
+   "k": "end_card",
+   "question": "E você? No dia cento e cinquenta, você arrisca tudo por quem ama ou salva a própria vida?",
+   "a": "Arriscar por alguém",
+   "b": "Salvar a própria vida"
+  }
+ ]
+}
