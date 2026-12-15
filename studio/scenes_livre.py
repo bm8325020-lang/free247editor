@@ -98,7 +98,7 @@ def montanhas(c, tod, horizon, neve=True):
 CHAO = {'estrada': '#6E7A4A', 'floresta': '#4A5E34', 'deserto': '#D8B070', 'neve': '#E8ECF2', 'praia': '#E2CC92',
         'cidade': '#4A4A50', 'campo': '#7A9A4A', 'montanha': '#6A7060', 'lago': '#5E7A44'}
 
-def fundo(c, lugar, tod, gt, horizon=620):
+def fundo(c, lugar, tod, gt, horizon=620, perspectiva=False, rola=0.0):
     """desenha céu + paisagem; devolve y do chão onde ficam abrigo e personagens"""
     ceu(c, tod, horizon, gt)
     chao = CHAO.get(lugar, CHAO['campo'])
@@ -120,7 +120,27 @@ def fundo(c, lugar, tod, gt, horizon=620):
         ellipse(c, 1300, horizon + 70, 520, 50); fill_tone(c, '#4A7AA0', tod); c.fill()
         for k in range(6):
             c.rectangle(900 + k * 120 + math.sin(gt + k) * 10, horizon + 60 + (k % 3) * 18, 60, 3); col(c, '#FFFFFF', 0.25); c.fill()
-    if lugar in ('estrada', 'deserto', 'cidade'):
+    if lugar in ('estrada', 'deserto', 'cidade') and not perspectiva:
+        # estrada vista de lado (mesmo ângulo dos veículos): faixa horizontal com o veículo em cima
+        y0, y1 = 838, 958
+        c.rectangle(0, y0 - 10, W, 10); fill_tone(c, '#8A7A5A' if lugar == 'deserto' else '#5A5A50', tod); c.fill()   # acostamento
+        c.rectangle(0, y0, W, y1 - y0); fill_tone(c, '#3E3E44', tod); c.fill()
+        c.rectangle(0, y0 + 4, W, 4); col(c, '#D8D8D0', 0.5 * (1 - dk_of(tod) * 0.5)); c.fill()
+        c.rectangle(0, y1 - 8, W, 4); col(c, '#D8D8D0', 0.5 * (1 - dk_of(tod) * 0.5)); c.fill()
+        off = (rola * 900) % 220
+        for k in range(-1, 10):
+            c.rectangle(k * 220 - off, (y0 + y1) / 2 - 3, 120, 7); col(c, '#E8D070', 0.85 * (1 - dk_of(tod) * 0.6)); c.fill()
+        if lugar == 'estrada':
+            for k in range(6):
+                x = 120 + k * 340 - (rola * 300) % 340
+                c.rectangle(x, horizon + 40, 8, 150); fill_tone(c, '#5A4A3A', tod); c.fill()
+                c.rectangle(x - 26, horizon + 52, 60, 6); fill_tone(c, '#5A4A3A', tod); c.fill()
+            c.move_to(0, horizon + 58)
+            for k in range(6):
+                x = 120 + k * 340 - (rola * 300) % 340
+                c.line_to(x + 4, horizon + 58)
+            c.set_line_width(1.5); col(c, '#2A2A2A', 0.5); c.stroke()
+    elif lugar in ('estrada', 'deserto', 'cidade'):
         cx = W / 2
         c.move_to(cx - 60, horizon); c.line_to(cx + 60, horizon); c.line_to(cx + 900, H); c.line_to(cx - 900, H); c.close_path()
         fill_tone(c, '#3E3E44', tod); c.fill()
@@ -406,7 +426,7 @@ def shot_cena(c, sh, lt, d, gt):
     if sh.get('cam') == 'perto' and not sh.get('anda'):   # plano fechado no herói (com o abrigo atrás)
         fx_ = min(max(hx_ + 260, 620), 1300)
         c.translate(fx_, 470); c.scale(1.7, 1.7); c.translate(-fx_, -760)   # rosto do herói (~y 760) vai pra ~y 470
-    base = fundo(c, lugar, tod, gt)
+    base = fundo(c, lugar, tod, gt, rola=0.0)
     ax = {'motorhome': 1180, 'carro': 1250, 'cabana': 1220, 'barraca': 1250, 'casa': 1230, 'bunker': 1200, 'torre': 1300,
           'barco': 1200, 'onibus': 1180, 'caminhao': 1180}.get(tipo, 1200)
     if sh.get('anda') and tipo in ('motorhome', 'carro', 'onibus', 'caminhao'):
@@ -497,7 +517,7 @@ def shot_dentro(c, sh, lt, d, gt):
     escuro = 0.15 if power == 'on' else 0.7
     c.save(); F.cam_push(c, lt, d, 0.04)
     if estilo == 'carro':
-        fundo(c, sh.get('lugar', 'estrada'), tod, gt, horizon=560)
+        fundo(c, sh.get('lugar', 'estrada'), tod, gt, horizon=560, perspectiva=True)
         c.rectangle(0, 0, W, 140); col(c, '#1E1E22'); c.fill()
         c.move_to(0, 140); c.line_to(260, 140); c.line_to(120, 760); c.line_to(0, 760); c.close_path(); col(c, '#1E1E22'); c.fill()
         c.move_to(W, 140); c.line_to(W - 260, 140); c.line_to(W - 120, 760); c.line_to(W, 760); c.close_path(); c.fill()

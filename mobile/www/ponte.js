@@ -25,6 +25,22 @@
     p.res(u8.buffer);
   };
 
+  // WAV PCM 16 bits: mudo se for curto demais ou quase sem energia
+  function silencioso(buf) {
+    try {
+      const dv = new DataView(buf instanceof ArrayBuffer ? buf : buf.buffer);
+      let o = 12, ini = 44, tam = dv.byteLength - 44;
+      while (o + 8 <= dv.byteLength) {
+        const idc = String.fromCharCode(dv.getUint8(o), dv.getUint8(o + 1), dv.getUint8(o + 2), dv.getUint8(o + 3)), n = dv.getUint32(o + 4, true);
+        if (idc === 'data') { ini = o + 8; tam = Math.min(n, dv.byteLength - ini); break; }
+        o += 8 + n + (n % 2);
+      }
+      const amostras = tam >> 1; if (amostras < 4000) return true;
+      let e = 0; for (let k = 0; k < amostras; k += 4) { const v = dv.getInt16(ini + 2 * k, true) / 32768; e += v * v; }
+      return Math.sqrt(e / (amostras / 4)) < 0.004;
+    } catch (e) { return false; }
+  }
+
   const VOZES = { padrao: 'piper-faber', vozes: [{ id: 'piper-faber', nome: 'Faber (masculina, Piper)' }] };
   const JOBS = {};
   function job(fn) {
@@ -245,9 +261,14 @@
     const falas = d.script.map(s => s.t), vz = d.voz && d.voz.startsWith('piper') ? d.voz : VOZES.padrao;
     for (let i = 0; i < falas.length; i++) {
       j.step = `gerando a narração (${i + 1} de ${falas.length})`; j.progress = 0.1 * i / falas.length;
-      const vv = (window.AndroidApp ? 'nativa-' : 'web-') + vz;
+      const vv = (window.AndroidApp ? 'nativa-' : 'web-') + vz + '-v2';
       if (await M('vozOk', { slug, i, texto: falas[i], voz: vv })) continue;   // fala igual: reaproveita
-      const wav = await V(falas[i], vz);
+      let wav = await V(falas[i], vz);
+      if (silencioso(wav) && window.AndroidApp) {   // voz nativa voltou muda: tenta a voz do navegador
+        j.step = `a voz do aparelho saiu muda na fala ${i + 1}, tentando a outra voz`;
+        wav = await new Promise((res, rej) => { const id = ++seq; pend[id] = { res, rej }; voz.postMessage({ id, voz: vz, texto: falas[i] }); });
+      }
+      if (silencioso(wav)) throw new Error(`A narração da fala ${i + 1} saiu sem som. O vídeo não foi feito para não sair mudo. Feche e abra o app e tente de novo.`);
       await M('gravarVoz', { slug, i, wav });
       await M('vozMarca', { slug, i, texto: falas[i], voz: vv });
     }
