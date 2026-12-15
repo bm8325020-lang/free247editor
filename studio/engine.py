@@ -566,7 +566,8 @@ ICONS = {'water': icon_drop, 'can': icon_can, 'diesel': icon_can, 'food': icon_f
 def hud(c, vals, items=None, a=1.0, clock=None):
     if a <= 0:
         return
-    items = items or [['water', 'L'], ['can', 'L'], ['food', 'dias']]
+    so_dia = items == 'dia'
+    items = [] if so_dia else (items or [['water', 'L'], ['can', 'L'], ['food', 'dias']])
     x, y, hh = 40, 30, 58
     parts = [(None, f"DIA {vals[0]}" + (f" · {clock // 60:02d}h{clock % 60:02d}" if clock is not None else " de 100"))] + [(ICONS.get(ic, icon_food), f"{v}{'' if u == '%' else ' '}{u}") for (ic, u), v in zip(items, vals[1:])]
     size = 27

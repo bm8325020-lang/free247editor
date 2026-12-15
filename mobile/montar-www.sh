@@ -56,7 +56,7 @@ mkdir -p "$W/sons/musica"; cp "$ROOT"/studio/sons/musica/*.wav "$W/sons/musica/"
 cp "$ROOT"/studio/sons/*.wav "$W/sons/" 2>/dev/null || echo "AVISO: sem sons .wav — rode python3 studio/sonoteca.py baixar && montar"
 
 # --- motor do estúdio (o mesmo código Python do PC)
-for f in engine fx render mix loud scenes_apoc scenes_farol worlds sonoteca roteirista; do
+for f in engine fx render mix loud scenes_apoc scenes_farol scenes_livre worlds sonoteca roteirista; do
   cp "$ROOT/studio/$f.py" "$W/py/studio/"
 done
 python3 - "$W" <<'EOF'

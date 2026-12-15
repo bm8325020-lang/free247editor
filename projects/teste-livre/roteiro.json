@@ -1,0 +1,218 @@
+{
+ "title": "Teste livre",
+ "world": "livre",
+ "title_card": [
+  "PRESO NUM MOTORHOME",
+  "DO DIA 1 AO DIA 100"
+ ],
+ "hud": [
+  [
+   "diesel",
+   "L"
+  ],
+  [
+   "food",
+   "dias"
+  ],
+  [
+   "battery",
+   "%"
+  ]
+ ],
+ "end_card": {
+  "question": "E VOCÊ?",
+  "a": "FICAVA",
+  "b": "IA"
+ },
+ "estilo": "dopamina",
+ "script": [
+  {
+   "k": "cena",
+   "lugar": "estrada",
+   "tod": "dusk",
+   "abrigo": "motorhome",
+   "anda": true,
+   "h": [
+    1,
+    80,
+    40,
+    100
+   ],
+   "scene": 0,
+   "t": "Dia um. Você pega a estrada com um motorhome velho, oitenta litros de diesel e nenhum plano.",
+   "musica": "tenso"
+  },
+  {
+   "k": "cena",
+   "lugar": "floresta",
+   "tod": "night",
+   "abrigo": "motorhome",
+   "luz": true,
+   "fogueira": true,
+   "who": [
+    "cachorro"
+   ],
+   "pose": "sit",
+   "expr": "worried",
+   "t": "Na primeira noite você estaciona na floresta, acende uma fogueira e escuta tudo."
+  },
+  {
+   "k": "dentro",
+   "tipo": "motorhome",
+   "tod": "night",
+   "props": [
+    "galao",
+    "enlatados",
+    "radio",
+    "kit_medico"
+   ],
+   "pose": "sit",
+   "expr": "worried",
+   "t": "Dentro, você conta o que tem: água, latas, um rádio e um kit de primeiros socorros."
+  },
+  {
+   "k": "cena",
+   "lugar": "floresta",
+   "tod": "night",
+   "abrigo": "motorhome",
+   "perigo": "lobos",
+   "n": 5,
+   "expr": "scared",
+   "t": "Aí os olhos aparecem entre as árvores. Cinco lobos."
+  },
+  {
+   "k": "mapa",
+   "pontos": [
+    [
+     "FLORESTA",
+     260,
+     820
+    ],
+    [
+     "POSTO",
+     900,
+     560
+    ],
+    [
+     "LAGO",
+     1500,
+     300
+    ]
+   ],
+   "t": "O mapa mostra um posto a quarenta quilômetros, e depois o lago."
+  },
+  {
+   "k": "cena",
+   "lugar": "deserto",
+   "tod": "day",
+   "abrigo": "motorhome",
+   "dano": 0.5,
+   "perigo": "saqueadores",
+   "n": 3,
+   "expr": "scared",
+   "t": "No deserto, três estranhos bloqueiam a estrada."
+  },
+  {
+   "k": "dentro",
+   "tipo": "motorhome",
+   "power": "off",
+   "props": [
+    "bateria",
+    "lanterna"
+   ],
+   "expr": "scared",
+   "t": "A bateria morre e tudo fica escuro."
+  },
+  {
+   "k": "cena",
+   "lugar": "neve",
+   "tod": "snow",
+   "abrigo": "cabana",
+   "who": [
+    "idosa"
+   ],
+   "expr": "happy",
+   "t": "Na neve, uma cabana com luz na janela.",
+   "musica": "esperanca"
+  },
+  {
+   "k": "dentro",
+   "tipo": "cabana",
+   "tod": "night",
+   "who": [
+    "idosa"
+   ],
+   "props": [
+    "caixas",
+    "planta"
+   ],
+   "pose": "sit",
+   "expr": "happy",
+   "t": "A dona da cabana te dá sopa e um lugar perto do fogo."
+  },
+  {
+   "k": "cena",
+   "lugar": "cidade",
+   "tod": "storm",
+   "abrigo": "bunker",
+   "perigo": "zumbis",
+   "n": 10,
+   "expr": "determined",
+   "t": "Na cidade, um bunker. E a horda chegando com a tempestade.",
+   "musica": "terror"
+  },
+  {
+   "k": "dentro",
+   "tipo": "carro",
+   "lugar": "estrada",
+   "tod": "dusk",
+   "t": "Você dirige sem olhar para trás."
+  },
+  {
+   "k": "cena",
+   "lugar": "praia",
+   "tod": "dawn",
+   "abrigo": "barco",
+   "who": [
+    "amigo",
+    "cachorro"
+   ],
+   "expr": "happy",
+   "t": "No amanhecer, um barco te espera na praia.",
+   "musica": "conquista"
+  },
+  {
+   "k": "cena",
+   "lugar": "montanha",
+   "tod": "day",
+   "abrigo": "barraca",
+   "expr": "neutral",
+   "t": "Na montanha, uma barraca."
+  },
+  {
+   "k": "cena",
+   "lugar": "campo",
+   "tod": "day",
+   "abrigo": "casa",
+   "tabuas": true,
+   "perigo": "urso",
+   "expr": "surprised",
+   "t": "Um urso perto da casa tapada."
+  },
+  {
+   "k": "cena",
+   "lugar": "lago",
+   "tod": "rainy",
+   "abrigo": "torre",
+   "clima": "chuva",
+   "t": "Uma torre de vigia à beira do lago."
+  },
+  {
+   "k": "face",
+   "who": "heroi",
+   "expr": "determined",
+   "mood": "night",
+   "t": "Você não vai desistir."
+  }
+ ]
+}

@@ -167,9 +167,15 @@
         (k === 0 ? 'Comece pelo gancho, depois um plano k="title" com a frase de voltar pro dia um, e comece o dia um. ' :
                    `Continue exatamente de onde parou. Últimas falas já escritas: "${ult}". HUD atual: ${JSON.stringify(hu ? hu.h : plano.hud_inicial || [1, 0, 0, 0])}. Não repita o gancho nem o título. `) +
         (k === N - 1 ? 'Feche com o clímax que resolve o dilema do gancho e termine com UMA fala em plano k="end_card" com a pergunta ao público. ' : 'NÃO termine a história e NÃO use end_card. ') +
+        'Cada novo dia começa com uma fala que abre com "Dia <número por extenso>." e com h = [dia, recurso1, recurso2, recurso3] atualizado; nos planos cena/dentro preencha sempre lugar, tod e abrigo/tipo nos params. ' +
         `\n\nResponda SOMENTE JSON {"script":[...]} em que cada item segue este esquema: ${itemSchema}`;
       const d = await groqPedir(h, modelo, [sys, { role: 'user', content: u }], j, `IA escrevendo a parte ${k + 1} de ${N} (${k + 2} de ${N + 1})`, 12000);
-      script = script.concat((d.script || []).filter(s => s && s.t && (k === N - 1 || s.k !== 'end_card')));
+      const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+      const vistos = new Set(script.map(s => norm(s.t)));
+      for (const s of d.script || []) {   // o modelo grátis às vezes repete falas da parte anterior
+        if (!s || !s.t || vistos.has(norm(s.t)) || (k < N - 1 && s.k === 'end_card')) continue;
+        vistos.add(norm(s.t)); script.push(s);
+      }
     }
     return { texto: JSON.stringify({ title: plano.title, title_card: plano.title_card, hud: plano.hud, end_card: plano.end_card, script }) };
   }

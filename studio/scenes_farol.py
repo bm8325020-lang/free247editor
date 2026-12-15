@@ -602,14 +602,24 @@ def title_overlay(c, sh, lt):
 def end_overlay(c, sh, lt):
     e = sh.get('meta', {}).get('end_card', {"question": "E VOCÊ?", "a": "A", "b": "B"})
     c.rectangle(0, 0, W, H); col(c, '#000000', 0.5); c.fill()
-    text(c, e['question'], W / 2, 300, 90, '#FFFFFF', 'Inter Black', align='center', stroke=12, a=ease(lt / 0.4))
+    q = str(e['question']); size = 90
+    while size > 56 and text_w(c, q, size, 'Inter Black') > W - 160:
+        size -= 4
+    if text_w(c, q, size, 'Inter Black') > W - 160:   # ainda grande: duas linhas
+        ws = q.split(); meio = len(ws) // 2
+        for k, ln in enumerate((' '.join(ws[:meio]), ' '.join(ws[meio:]))):
+            text(c, ln, W / 2, 250 + k * 80, size, '#FFFFFF', 'Inter Black', align='center', stroke=10, a=ease(lt / 0.4))
+    else:
+        text(c, q, W / 2, 300, size, '#FFFFFF', 'Inter Black', align='center', stroke=12, a=ease(lt / 0.4))
     for i, (s_, hcol) in enumerate(((e['a'], '#FFC93C'), (e['b'], '#6EA8FF'))):
         k = back_out((lt - 0.6 - i * 0.5) / 0.4)
         if k <= 0:
             continue
         c.save(); c.translate(W / 2 + (-420 if i == 0 else 420), 520); c.scale(k, k)
         rrect(c, -380, -90, 760, 180, 30); col(c, '#FFFFFF', 0.12); c.fill_preserve(); c.set_line_width(5); col(c, hcol); c.stroke()
-        size = 56 if len(s_) <= 18 else 44
+        size = 56
+        while size > 30 and text_w(c, s_, size, 'Inter Black') > 700:
+            size -= 3
         text(c, s_, 0, 20, size, hcol, 'Inter Black', align='center')
         c.restore()
     text(c, "COMENTA AÍ", W / 2, 760, 64, '#FFFFFF', 'Inter Black', align='center', stroke=10, a=ease((lt - 2) / 0.5))

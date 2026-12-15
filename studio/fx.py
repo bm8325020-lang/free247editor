@@ -182,9 +182,10 @@ def ico(c, kind, x, y, s):
     elif kind == 'carne':
         ellipse(c, 0, 0, 80, 52); col(c, '#C2463C'); c.fill()
         ellipse(c, -14, -8, 36, 22); col(c, '#E58B7E'); c.fill()
-    else:
-        rrect(c, -60, -60, 120, 120, 14); col(c, '#6A6F80'); c.fill()
-        text(c, '?', 0, 30, 90, '#FFFFFF', FONT, align='center', weight=1)
+    else:   # item que não tem desenho: caixa de suprimentos
+        c.rectangle(-80, -60, 160, 120); col(c, '#B88A50'); c.fill()
+        c.rectangle(-80, -60, 160, 26); col(c, '#A07440'); c.fill()
+        c.rectangle(-12, -60, 24, 120); col(c, '#D8B070', 0.8); c.fill()
     c.restore()
 
 def shot_itens(c, sh, lt, d, gt):

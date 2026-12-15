@@ -80,6 +80,72 @@ def instrucao_json(schema_):
     return ('\n\nResponda SOMENTE com um objeto JSON válido (sem markdown, sem comentários, sem texto antes ou depois) '
             'neste esquema JSON:\n' + json.dumps(schema_, ensure_ascii=False))
 
+LUGAR_PISTAS = [('deserto', r'desert|areia|duna|cacto'), ('neve', r'neve|gelo|congel|nevasca'), ('praia', r'praia|\bmar\b|ondas|litoral'),
+                ('floresta', r'florest|árvore|arvore|mata\b|pinheir|bosque'), ('montanha', r'montanha|serra|pico|penhasco'),
+                ('lago', r'\blago|\brio\b|represa'), ('cidade', r'cidade|prédio|predio|rua\b|avenida|shopping'),
+                ('campo', r'fazenda|campo|pasto|celeiro'), ('estrada', r'estrada|rodovia|asfalto|posto de gasolina')]
+TOD_PISTAS = [('storm', r'tempestade|trovão|trovao|relâmpago|relampago'), ('snow', r'nevasca|nevando'), ('rainy', r'chuva|chove|garoa'),
+              ('night', r'noite|madrugada|escuro|lua\b|estrelas'), ('dawn', r'amanhec|alvorada|nascer do sol|aurora'),
+              ('dusk', r'entardec|pôr do sol|por do sol|crepúsculo|anoitec'), ('day', r'\bsol\b|meio-dia|manhã|manha|tarde\b')]
+
+def _pista(txt, tab):
+    t = txt.lower()
+    for v, rx in tab:
+        if re.search(rx, t):
+            return v
+    return None
+
+NUM = {'um': 1, 'uma': 1, 'dois': 2, 'duas': 2, 'três': 3, 'tres': 3, 'quatro': 4, 'cinco': 5, 'seis': 6, 'sete': 7, 'oito': 8, 'nove': 9,
+       'dez': 10, 'onze': 11, 'doze': 12, 'treze': 13, 'catorze': 14, 'quatorze': 14, 'quinze': 15, 'dezesseis': 16, 'dezessete': 17,
+       'dezoito': 18, 'dezenove': 19, 'vinte': 20, 'trinta': 30, 'quarenta': 40, 'cinquenta': 50, 'sessenta': 60, 'setenta': 70,
+       'oitenta': 80, 'noventa': 90, 'cem': 100}
+
+def dia_do_texto(t):
+    """'Dia quarenta e sete.' -> 47 (só no começo da fala)"""
+    m = re.search(r'(?:^|\bno\s+|[.!?]\s+)dia\s+([0-9]+|[a-zçêé]+(?:\s+e\s+[a-zçêé]+)?)\b', t.lower().strip())
+    if not m:
+        return None
+    w = m.group(1)
+    if w.isdigit():
+        return int(w)
+    tot = 0
+    for p in w.split(' e '):
+        if p.strip() not in NUM:
+            return None
+        tot += NUM[p.strip()]
+    return tot if 1 <= tot <= 1000 else None
+
+def continuidade(script):
+    """Mundo livre: modelos gratuitos esquecem lugar/abrigo/hora. Herda da cena anterior e deduz pelo texto."""
+    cur = {'lugar': 'estrada', 'abrigo': 'motorhome', 'tod': 'day', 'tipo': 'motorhome'}
+    primeiro = next((s for s in script if s.get('k') == 'cena' and s.get('lugar')), None)
+    if primeiro:
+        cur['lugar'] = primeiro['lugar']
+    primeiro_ab = next((s.get('abrigo') for s in script if s.get('k') == 'cena' and s.get('abrigo')), None)
+    if primeiro_ab:
+        cur['abrigo'] = cur['tipo'] = primeiro_ab if primeiro_ab in ('motorhome', 'cabana', 'bunker', 'casa', 'barco', 'onibus') else 'motorhome'
+    for s in script:
+        txt = s.get('t', '') + ' ' + str(s.get('tag', ''))
+        tod = s.get('tod') or _pista(txt, TOD_PISTAS)
+        if tod:
+            cur['tod'] = tod
+        if s.get('k') == 'cena':
+            lg = s.get('lugar') or _pista(txt, LUGAR_PISTAS)
+            if lg:
+                cur['lugar'] = lg
+            if s.get('abrigo'):
+                cur['abrigo'] = s['abrigo']
+            s.setdefault('lugar', cur['lugar']); s.setdefault('abrigo', cur['abrigo']); s.setdefault('tod', cur['tod'])
+        elif s.get('k') == 'dentro':
+            if s.get('tipo'):
+                cur['tipo'] = s['tipo']
+            s.setdefault('tipo', cur['abrigo'] if cur['abrigo'] in ('motorhome', 'cabana', 'bunker', 'casa', 'barco', 'onibus') else cur['tipo'])
+            s.setdefault('tod', cur['tod'])
+            if s['tipo'] == 'carro':
+                s.setdefault('lugar', cur['lugar'])
+        elif s.get('k') == 'face':
+            s.setdefault('mood', {'snow': 'day'}.get(cur['tod'], cur['tod']))
+
 def normalize(raw, world_name):
     W = worlds.get(world_name)
     raw = dict(raw)
@@ -106,12 +172,25 @@ def normalize(raw, world_name):
         if s.get('h') and len(s['h']) == 4:
             d['h'] = s['h']
         script.append(d)
+    prev = None
+    for d in script:   # modelos gratuitos esquecem de mudar o dia no HUD: lê "Dia X." da fala
+        dia = dia_do_texto(d['t']) or dia_do_texto(str(d.get('tag', '')))
+        base = d.get('h') or prev
+        if dia and (not base or base[0] != dia):
+            d['h'] = [dia] + list((base or [1, 0, 0, 0])[1:])
+            d['scene'] = d.get('scene', script.index(d))
+        if d.get('h'):
+            prev = d['h']
     if script and 'h' not in script[0]:
         first = next((x['h'] for x in script if 'h' in x), [1, 0, 0, 0])
         script[0]['h'] = first
     hud = [x[:2] for x in raw.get('hud', []) if len(x) >= 2][:3]
     while len(hud) < 3:
         hud.append(['food', 'dias'])
+    if world_name == 'livre':
+        continuidade(script)
+    if not any(any(v for v in x['h'][1:]) for x in script if x.get('h')):
+        hud = 'dia'   # sem números de recursos: o HUD mostra só dia e hora
     return {"estilo": "dopamina", "title": raw['title'], "world": world_name, "title_card": (raw.get('title_card') or [raw['title'], ''])[:2],
             "hud": hud, "end_card": raw['end_card'], "script": script}
 
