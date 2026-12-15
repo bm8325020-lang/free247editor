@@ -52,10 +52,10 @@
   // ---------- roteiro com IA: Gemini e Groq (planos grátis) ou Claude (pago). A chave fica só neste aparelho ----------
   const PROV = {
     gemini: { nome: 'Gemini (Google) — grátis', dica: 'Pegue de graça em aistudio.google.com/apikey (login Google, sem cartão).' },
-    groq: { nome: 'Groq — grátis (limite apertado)', dica: 'Pegue em console.groq.com/keys. Plano grátis: no máximo 3 minutos de roteiro por vez (limite de tokens por minuto). Para vídeos longos use o Gemini.' },
+    groq: { nome: 'Groq — grátis (limite apertado)', dica: 'Pegue em console.groq.com/keys. Plano grátis: vídeos longos são escritos em partes, com pausas para respeitar o limite; 10 minutos levam uns 5 a 8 minutos. Deixe o app aberto.' },
     claude: { nome: 'Claude (Anthropic) — pago', dica: 'Chave da API do Claude (centavos por roteiro, melhor qualidade).' },
   };
-  const provedor = () => localStorage.getItem('provedor_ia') || 'gemini';
+  const provedor = () => localStorage.getItem('provedor_ia') || (localStorage.getItem('chave_groq') && !localStorage.getItem('chave_gemini') ? 'groq' : 'gemini');
   const chaveDe = p => localStorage.getItem('chave_' + p);
 
   async function lerSSE(r, aoDado) {
@@ -108,26 +108,70 @@
     return { texto, cortado: parada === 'MAX_TOKENS', recusou: parada === 'SAFETY' || parada === 'PROHIBITED_CONTENT' };
   }
 
-  async function viaGroq(chave, req, j) {
+  // Groq grátis: 8 mil tokens por minuto. Vídeo longo = plano + partes de ~2 min, esperando o limite liberar entre elas.
+  const soJSON = t => { const i = t.indexOf('{'), f = t.lastIndexOf('}'); if (i < 0 || f < i) throw new Error('resposta sem JSON'); return JSON.parse(t.slice(i, f + 1)); };
+  const dormir = ms => new Promise(z => setTimeout(z, ms));
+  async function groqPedir(h, modelo, msgs, j, rotulo, maxTok) {
+    for (let t = 0; t < 10; t++) {
+      j.step = rotulo;
+      const corpo = { model: modelo, temperature: 0.9, max_tokens: maxTok, response_format: { type: 'json_object' }, messages: msgs };
+      if (modelo.startsWith('openai/gpt-oss')) corpo.reasoning_effort = 'low';
+      let r;
+      try { r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: h, body: JSON.stringify(corpo) }); }
+      catch (e) { j.step = rotulo + ' — sem internet, tentando de novo'; await dormir(5000); continue; }
+      if (r.status === 429 || r.status === 503) {
+        const txt = await r.text();
+        if (/per day|\(TPD\)|\(RPD\)/i.test(txt)) throw new Error('Groq: o limite DIÁRIO do plano grátis acabou. Tente amanhã ou use o Gemini.');
+        const m = txt.match(/try again in (?:(\d+)m)?([\d.]+)s/);
+        let s = m ? (+(m[1] || 0)) * 60 + +m[2] : (+(r.headers.get('retry-after') || 0) || 20);
+        for (let k = Math.ceil(s) + 2; k > 0; k--) { j.step = `${rotulo} — esperando o limite grátis do Groq (${k} s)`; await dormir(1000); }
+        continue;
+      }
+      if (!r.ok) throw await erroHTTP('Groq', r);
+      const c = (await r.json()).choices[0];
+      if (c.finish_reason === 'length') { j.step = rotulo + ' — resposta cortada, tentando de novo'; continue; }
+      try { return soJSON(c.message.content || ''); } catch (e) { j.step = rotulo + ' — resposta ilegível, tentando de novo'; }
+    }
+    throw new Error('Groq: não consegui uma resposta válida depois de várias tentativas. Tente de novo em 1 minuto.');
+  }
+
+  async function viaGroq(chave, req, j, b) {
     const h = { 'content-type': 'application/json', authorization: 'Bearer ' + chave };
     const rm = await fetch('https://api.groq.com/openai/v1/models', { headers: h });
     if (!rm.ok) throw await erroHTTP('Groq', rm);
     const ids = ((await rm.json()).data || []).map(m => m.id);
     const modelo = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'].find(m => ids.includes(m));
     if (!modelo) throw new Error('Nenhum modelo bom do Groq liberado para essa chave.');
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: h,
-      body: JSON.stringify({ model: modelo, stream: true, temperature: 0.9, max_tokens: 30000, response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: req.system }, { role: 'user', content: req.user_json }] }) });
-    if (!r.ok) throw await erroHTTP('Groq', r);
-    let texto = '', parada = null;
-    await lerSSE(r, d => {
-      if (d.error) throw new Error('Groq: ' + d.error.message);
-      const c = (d.choices || [])[0]; if (!c) return;
-      if (c.delta && c.delta.content) texto += c.delta.content;
-      if (c.finish_reason) parada = c.finish_reason;
-      j.step = `IA escrevendo o roteiro (${texto.length} caracteres)`;
-    });
-    return { texto, cortado: parada === 'length' };
+    const min = Math.max(1, +b.minutos || 10), N = Math.max(1, Math.round(min / 2)), palavras = Math.round(min * 140 / N);
+    const sys = { role: 'system', content: req.system };
+    if (N === 1) {
+      const d = await groqPedir(h, modelo, [sys, { role: 'user', content: req.user_json }], j, 'IA escrevendo o roteiro', 16000);
+      return { texto: JSON.stringify(d) };
+    }
+    const plano = await groqPedir(h, modelo, [sys, { role: 'user', content: req.user +
+      `\n\nANTES das falas, faça o PLANO do vídeo inteiro dividido em ${N} partes de duração igual (uns ${Math.round(min / N * 10) / 10} min cada). ` +
+      'Responda SOMENTE JSON: {"title":"...","title_card":["linha 1","linha 2"],"hud":[["icone","unidade"],["icone","unidade"],["icone","unidade"]],' +
+      '"hud_inicial":[1,0,0,0],"end_card":{"question":"...","a":"...","b":"..."},"partes":[{"resumo":"o que acontece nesta parte, com dias, números e a virada","clima":"..."}]}. ' +
+      'A parte 1 tem o gancho (um dia perto do clímax, com o dilema) e a volta pro dia um. A última parte tem o clímax que resolve o dilema do gancho, com um custo real. ' +
+      'Cada parte do meio: um problema concreto, uma solução engenhosa e uma consequência. Um elemento que volta e paga no final.' }], j, `IA planejando o roteiro (1 de ${N + 1})`, 8000);
+    const partes = (plano.partes || []).slice(0, N);
+    while (partes.length < N) partes.push({ resumo: 'continue a história rumo ao clímax' });
+    const itemSchema = JSON.stringify(req.schema.properties.script.items);
+    let script = [];
+    for (let k = 0; k < N; k++) {
+      j.progress = (k + 1) / (N + 1);
+      const ult = script.slice(-4).map(s => s.t).join(' / ');
+      const hu = [...script].reverse().find(s => Array.isArray(s.h) && s.h.length === 4);
+      const u = req.user + `\n\n(IGNORE a duração total acima: você está escrevendo uma parte só.)\nPLANO DO VÍDEO (siga à risca): ${JSON.stringify(plano)}\n\n` +
+        `Escreva SOMENTE a parte ${k + 1} de ${N}: ${partes[k].resumo}. Cerca de ${palavras} palavras de narração (${Math.round(palavras / 20)} a ${Math.round(palavras / 13)} falas). ` +
+        (k === 0 ? 'Comece pelo gancho, depois um plano k="title" com a frase de voltar pro dia um, e comece o dia um. ' :
+                   `Continue exatamente de onde parou. Últimas falas já escritas: "${ult}". HUD atual: ${JSON.stringify(hu ? hu.h : plano.hud_inicial || [1, 0, 0, 0])}. Não repita o gancho nem o título. `) +
+        (k === N - 1 ? 'Feche com o clímax que resolve o dilema do gancho e termine com UMA fala em plano k="end_card" com a pergunta ao público. ' : 'NÃO termine a história e NÃO use end_card. ') +
+        `\n\nResponda SOMENTE JSON {"script":[...]} em que cada item segue este esquema: ${itemSchema}`;
+      const d = await groqPedir(h, modelo, [sys, { role: 'user', content: u }], j, `IA escrevendo a parte ${k + 1} de ${N} (${k + 2} de ${N + 1})`, 12000);
+      script = script.concat((d.script || []).filter(s => s && s.t && (k === N - 1 || s.k !== 'end_card')));
+    }
+    return { texto: JSON.stringify({ title: plano.title, title_card: plano.title_card, hud: plano.hud, end_card: plano.end_card, script }) };
   }
 
   async function viaClaude(chave, req, j) {
@@ -152,11 +196,10 @@
   async function roteiroIA(j, b) {
     const p = provedor(), chave = chaveDe(p);
     if (!chave) throw new Error(`Falta a chave do ${PROV[p].nome.split(' ')[0]}. Coloque em "Configurações" (no fim da página). ${PROV[p].dica}`);
-    if (p === 'groq' && (b.minutos || 10) > 3) throw new Error('O plano grátis do Groq só aguenta roteiros de até 3 minutos (limite de 8 mil tokens por minuto). Ponha a duração em 3, ou use o Gemini para vídeos longos.');
     const slug = await M('novoSlug', { nome: b.nome || b.premissa || 'video' });
     const req = await M('pedidoIA', { mundo: b.mundo, premissa: b.premissa, minutos: b.minutos || 10 });
     j.step = 'IA escrevendo o roteiro (1 a 3 minutos)';
-    const r = await { gemini: viaGemini, groq: viaGroq, claude: viaClaude }[p](chave, req, j);
+    const r = await { gemini: viaGemini, groq: viaGroq, claude: viaClaude }[p](chave, req, j, b);
     if (r.recusou) throw new Error('A IA recusou essa premissa. Tente reformular.');
     if (r.cortado) throw new Error('O roteiro ficou longo demais e foi cortado. Peça uma duração menor.');
     let n;

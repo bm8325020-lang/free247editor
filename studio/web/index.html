@@ -158,7 +158,7 @@ async function watch(id, box) {
     if (box === $('jobBox')) { stepEl.textContent = j.step + (j.status === 'rodando' ? '…' : ''); barEl.style.width = Math.round(j.progress * 100) + '%'; }
     else box.innerHTML = `<p class="muted">${esc(j.step)}…</p>`;
     if (j.status === 'pronto') return j.result;
-    if (j.status === 'erro' || j.status === 'desconhecido') { if (errEl) errEl.textContent = j.log; else box.innerHTML = `<p class="err">${esc(j.log)}</p>`; throw new Error('falhou'); }
+    if (j.status === 'erro' || j.status === 'desconhecido') { if (errEl) errEl.textContent = j.log; else box.innerHTML = `<p class="err">${esc(j.log)}</p>`; throw new Error(j.log || 'falhou'); }
     await new Promise(r => setTimeout(r, 1500));
   }
 }
