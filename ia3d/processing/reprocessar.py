@@ -38,7 +38,7 @@ def reprocessar(pasta: str, faces: int | None = None, altura: float | None = Non
     ip = os.path.join(pasta, "info.json")
     if os.path.exists(ip):
         info = json.load(open(ip))
-    pers = info.get("categoria") in ("criatura", "personagem")
+    pers = info.get("categoria") in ("criatura", "personagem", "fantasia")
     altura = altura or info.get("altura_m") or 1.0
     faces = faces or (30000 if pers else 10000)
     malha, bruta = carregar_forma(pasta)

@@ -86,3 +86,12 @@ Remoção de fundo: **U²-Net** (Apache 2.0). O padrão novo do `rembg` é o BRI
 
 Gerar um objeto NOVO, do zero, continua precisando da IA de imagem e do TripoSG. Isso não roda no
 celular. Na GPU leva minutos; na CPU do Kaggle, bem mais.
+
+## Versão 0.3: rosto e acabamento
+- **Detalhador de rosto** (`processing/rosto.py`): numa figura de corpo inteiro a cabeça tinha ~60 px e nada depois recuperava olho ou boca. Agora a cabeça é achada (detector de rosto do OpenCV ou, em criatura, a linha dos ombros), ampliada, **redesenhada em alta resolução** pelo SDXL-Turbo em imagem→imagem (mesmos pesos, sem baixar nada) e colada sem costura numa referência 2x maior. Vale para criatura, personagem, animal e fantasia. Desliga com `Gerenciador().detalhar_rosto = False`.
+- **Categoria fantasia** e vocabulário de jogo (golem, dragão, guerreiro, cavaleiro, mago, orc, titã, musgo, armadura, olhos brilhantes...). O estilo de terror de "monstro/criatura" continua igual.
+- **Acabamento** (`processing/acabamento.py`): tira espinhos e lascas da malha, contraste local (CLAHE), vibrância e nitidez na textura com a paleta cheia (só o estilo PS1 reduz cores), sombra de cavidade nas dobras e brilho nas quinas pintados na textura, e limite de 19.500 triângulos para MeshPart do Roblox (`Gerenciador().destino = "livre"` tira o limite).
+- **Render de conferência** (`preview.render_texturizado`): textura amostrada por pixel; a miniatura antiga pintava 1 cor por triângulo e apagava o rosto.
+- Limites: o rosto é pintura com relevo leve (TripoSR); as costas continuam inventadas.
+
+![detalhador de rosto](progresso/detalhador_rosto.png)

@@ -79,7 +79,7 @@ def _imagens(pedidos, saida):
             os.makedirs(pasta, exist_ok=True)
             spec = interpretar(p["texto"], p.get("estilo", "realista"), p.get("altura"))
             p["_spec"] = spec
-            alto = spec.categoria in ("criatura", "personagem") or spec.altura_m >= 1.6
+            alto = spec.categoria in ("criatura", "personagem", "fantasia") or spec.altura_m >= 1.6
             lh = (832, 1216) if alto else (1024, 1024)
             semente = int(p.get("semente", 3))
             n = int(p.get("candidatas", 4 if DEV == "cuda" else 1))
@@ -164,7 +164,7 @@ def _formas(pedidos, saida):
             except Exception:
                 traceback.print_exc()
             malha = mesh_repair.consertar(malha)
-            pers = spec.categoria in ("criatura", "personagem")
+            pers = spec.categoria in ("criatura", "personagem", "fantasia")
             malha = optimization.reduzir(malha, int(p.get("faces") or (30000 if pers else 10000)))
             malha = texture.orientar_e_escalar(malha, spec.altura_m, -90.0)
             malha = texture.textura_frontal(malha, p["_rgba"], "+x", tam=2048 if pers else 1024)

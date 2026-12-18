@@ -9,6 +9,10 @@ from dataclasses import dataclass, field, asdict
 
 # categoria -> (palavras-chave em pt, altura padrao em metros, enquadramento)
 CATEGORIAS = {
+    # fantasia vem antes de criatura: "golem", "dragao" e "guerreiro" sao de jogo, nao de terror
+    "fantasia": (["golem", "dragao", "orc", "goblin", "tita", "titan", "elemental", "cavaleiro", "guerreiro", "mago",
+                  "feiticeiro", "guardiao", "espirito", "samurai", "ninja", "heroi", "vilao", "chefe", "fera", "lobisomem"],
+                 2.0, "full body shot from head to feet, whole figure small in frame, standing, front view"),
     "criatura": (["monstro", "criatura", "demonio", "fantasma", "zumbi", "esqueleto", "coisa", "bicho", "monster", "creature", "ghoul", "demon"], 2.0, "full body shot from head to feet, whole figure small in frame, standing, front view"),
     "personagem": (["homem", "mulher", "menino", "menina", "garoto", "pessoa", "policial", "padre", "velha", "velho", "crianca", "woman", "man", "girl", "boy"], 1.7, "full body shot from head to feet, whole figure small in frame, standing, front view, arms down"),
     "animal": (["cachorro", "gato", "cavalo", "rato", "passaro", "corvo", "aranha", "cobra"], 0.6, "full body, side three-quarter view"),
@@ -18,6 +22,14 @@ CATEGORIAS = {
 }
 
 DICIONARIO = {
+    "golem": "golem", "dragao": "dragon", "orc": "orc", "goblin": "goblin", "tita": "titan",
+    "elemental": "elemental", "cavaleiro": "knight", "guerreiro": "warrior", "mago": "wizard",
+    "feiticeiro": "sorcerer", "guardiao": "guardian", "espirito": "spirit", "heroi": "hero",
+    "vilao": "villain", "chefe": "boss monster", "fera": "beast", "lobisomem": "werewolf",
+    "musgo": "moss", "armadura": "armor", "espada": "sword", "escudo": "shield", "cristal": "crystal",
+    "fogo": "fire", "gelo": "ice", "raio": "lightning", "sombra": "shadow", "chifre": "horn",
+    "chifres": "horns", "asas": "wings", "olhos": "eyes", "brilhantes": "glowing", "capa": "cape",
+    "runas": "runes", "rachado": "cracked", "antigo": "ancient", "gigante": "giant",
     "cadeira": "chair", "mesa": "table", "sofa": "sofa", "cama": "bed", "armario": "cabinet",
     "guarda-roupa": "wardrobe", "estante": "bookshelf", "banco": "bench", "poltrona": "armchair",
     "comoda": "dresser", "beliche": "bunk bed", "monstro": "monster", "criatura": "creature",
@@ -122,12 +134,13 @@ ADJETIVOS = {"old", "broken", "rusty", "dirty", "red", "black", "white", "blue",
 # o que pedir a mais por categoria (detalhe e cor). Sem isso o gerador de imagem faz
 # "escultura de catalogo": tudo bege, liso, sem dente nem olho direito.
 DETALHE = {
+    "fantasia": "anime fantasy game character, expressive detailed face with clear glowing eyes, detailed materials, vivid colors",
     # medo de verdade vem do "quase humano": gente comum com UMA coisa errada (braco longo
     # demais, sorriso largo demais, olho vazio). Monstro de filme com dente e gosma fica
     # generico e nao combina com caso real. Dente/gosma so se o pedido falar.
     "criatura": "uncanny humanlike figure, realistic human skin and body, subtly wrong proportions, pale, full color",
-    "personagem": "detailed face and hands, realistic skin and clothes colors",
-    "animal": "detailed fur, natural colors",
+    "personagem": "expressive detailed face with clear eyes, detailed hands, realistic skin and clothes colors",
+    "animal": "detailed face with clear eyes, detailed fur, natural colors",
     "movel": "detailed, worn, realistic colors, 1970s",
     "veiculo": "detailed, worn paint, realistic colors",
     "objeto": "detailed, worn, realistic colors",
@@ -209,7 +222,7 @@ def interpretar(texto: str, estilo: str = "realista", altura_m: float | None = N
         if vista not in enquadramento:
             enquadramento += ", " + vista
     detalhe = DETALHE.get(categoria, "") if estilo != "ps1" else ""
-    foto = "full color photograph" if categoria in ("criatura", "personagem", "animal") else "product photo"
+    foto = "full color photograph" if categoria in ("criatura", "personagem", "animal") else ("game character render" if categoria == "fantasia" else "product photo")
     # o CLIP le so ~77 tokens: o que importa para o 3D (inteiro, isolado no branco) vem antes do detalhe
     prompt = (f"a single {descricao}, {enquadramento}, isolated on plain white background, "
               f"{detalhe + ', ' if detalhe else ''}{ESTILOS.get(estilo, estilo)}, centered, soft studio lighting, {foto}")

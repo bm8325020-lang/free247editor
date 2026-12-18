@@ -7,6 +7,7 @@ Dois modelos da Stability AI, os dois com 1 passo e rodando em CPU:
 Licenca dos dois: Stability AI Community License (LICENSE.md de 05/07/2024). Uso comercial
 gratis abaixo de US$ 1 mi/ano, com registro obrigatorio em stability.ai/community-license."""
 from PIL import Image
+import numpy as np
 
 MODELOS = {
     "sdxl-turbo": ("stabilityai/sdxl-turbo", "fp16"),
@@ -34,3 +35,15 @@ class TextoParaImagem:
         g = torch.Generator("cpu").manual_seed(semente)
         return pipe(prompt=prompt, num_inference_steps=1, guidance_scale=0.0, generator=g,
                     width=largura, height=altura).images[0]
+
+    def refinar(self, img: Image.Image, prompt: str, semente: int = 0, forca: float = 0.5,
+                passos: int = 2) -> Image.Image:
+        """Imagem -> imagem (mesmos pesos do texto->imagem, sem carregar nada a mais).
+        Turbo: passos * forca precisa dar >= 1 (2 passos com 0.5 = 1 passo de verdade)."""
+        import torch
+        from diffusers import AutoPipelineForImage2Image
+        pipe = AutoPipelineForImage2Image.from_pipe(self._carregar())
+        g = torch.Generator("cpu").manual_seed(semente)
+        return pipe(prompt=prompt, image=img.convert("RGB"), strength=forca,
+                    num_inference_steps=max(passos, int(np.ceil(1 / forca))), guidance_scale=0.0,
+                    generator=g).images[0]

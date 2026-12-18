@@ -12,7 +12,7 @@ import trimesh
 from backend import banco
 from backend.prompt_parser import interpretar
 from engines.base import MotorIndisponivel
-from processing import mesh_repair, optimization, preview, texture
+from processing import acabamento, mesh_repair, optimization, preview, texture
 from processing.imagem import cortada as _cortada, nota_isolamento as _nota_isolamento, \
     preparar_imagem as _preparar_imagem, quadrar as _quadrar
 
@@ -45,6 +45,8 @@ class Gerenciador:
         self._fila: queue.Queue = queue.Queue()
         self._motores: dict = {}
         self._texto_imagem = None
+        self.detalhar_rosto = True   # criatura/personagem/animal: cabeca redesenhada em alta resolucao
+        self.destino = "roblox"      # limita a 20 mil triangulos (MeshPart); "livre" tira o limite
         threading.Thread(target=self._trabalhar, daemon=True).start()
 
     def pedir(self, texto: str, motor: str = "triposr", estilo: str = "realista",
@@ -101,7 +103,7 @@ class Gerenciador:
             # fundo liso, objeto inteiro no meio. Imagem ruim aqui = modelo 3D ruim.
             # coisa alta (gente, criatura, poste) em quadro retrato: no quadrado o gerador
             # corta cabeca e pe. Depois completa com branco ate ficar quadrado.
-            alto = spec.categoria in ("criatura", "personagem") or spec.altura_m >= 1.6
+            alto = spec.categoria in ("criatura", "personagem", "fantasia") or spec.altura_m >= 1.6
             lh = (512, 768) if alto else (512, 512)
             candidatas = [_quadrar(self._texto_imagem.gerar(spec.prompt_imagem, semente * 100 + k, *lh))
                           for k in range(CANDIDATAS)]
@@ -115,6 +117,12 @@ class Gerenciador:
             for k, c in enumerate(candidatas):
                 c.save(pasta / f"candidata{k}.png")
             img = candidatas[max(range(len(candidatas)), key=lambda k: notas[k])]
+            if spec.categoria in ("criatura", "personagem", "animal", "fantasia") and self.detalhar_rosto:
+                # rosto: redesenha a cabeca em alta resolucao antes de virar 3D
+                banco.atualizar(id_, status="detalhando o rosto")
+                img.save(pasta / "referencia_sem_rosto.png")
+                from processing.rosto import detalhar_rosto
+                img = detalhar_rosto(img, self._texto_imagem, spec.prompt_imagem.split(",")[0], semente, pasta=pasta)
             img.save(pasta / "referencia.png")
             if getattr(motor, "pesado", False):
                 self._texto_imagem = None      # libera a RAM do texto->imagem antes do motor pesado
@@ -136,17 +144,21 @@ class Gerenciador:
         # 4. pos-processamento
         banco.atualizar(id_, status="pos-processando")
         malha = mesh_repair.consertar(malha)
-        if faces == 6000 and spec.categoria in ("criatura", "personagem"):
+        organico = spec.categoria in ("criatura", "personagem", "fantasia")
+        malha = acabamento.limpar_malha(malha, organico)       # espinhos e lascas
+        if faces == 6000 and organico:
             faces = 20000     # personagem precisa de mais forma (rosto, maos)
-        malha = optimization.reduzir(malha, faces)
+        malha = optimization.reduzir(malha, acabamento.limite_faces(faces, self.destino))
         malha = texture.orientar_e_escalar(malha, spec.altura_m,
                                            0 if getattr(motor, "y_para_cima", False) else -90.0)
         if spec.estilo == "ps1":
             malha = texture.estilo_ps1(malha)
         elif not getattr(motor, "y_para_cima", False):
             # TripoSR: troca a cor por vertice (borrada) pela imagem projetada como textura
-            tam = 1024 if spec.categoria in ("criatura", "personagem") else 512
+            tam = 1024 if spec.categoria in ("criatura", "personagem", "fantasia") else 512
             malha = texture.textura_frontal(malha, img_rgba, "+x", tam=tam)
+        if spec.estilo != "ps1":
+            malha = acabamento.finalizar_cor(malha)            # paleta cheia, contraste, sombra nas dobras
         final = pasta / "modelo.glb"
         malha.export(final)
         try:
