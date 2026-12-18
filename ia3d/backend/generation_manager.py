@@ -12,7 +12,7 @@ import trimesh
 from backend import banco
 from backend.prompt_parser import interpretar
 from engines.base import MotorIndisponivel
-from processing import acabamento, mesh_repair, optimization, preview, texture
+from processing import acabamento, cartoon, mesh_repair, optimization, preview, texture
 from processing.imagem import cortada as _cortada, nota_isolamento as _nota_isolamento, \
     preparar_imagem as _preparar_imagem, quadrar as _quadrar
 
@@ -148,16 +148,24 @@ class Gerenciador:
         malha = acabamento.limpar_malha(malha, organico)       # espinhos e lascas
         if faces == 6000 and organico:
             faces = 20000     # personagem precisa de mais forma (rosto, maos)
+        # estilo do jogo em coisa nao organica: pintura cartoon chapada (processing/cartoon.py)
+        chapado = spec.estilo == "jogo" and not organico and spec.categoria != "animal"
+        if chapado:
+            if faces == 6000:
+                faces = 19500  # limite do MeshPart no Roblox: forma de casa precisa da resolucao
+            malha = cartoon.alisar(malha, 10)      # tira o degrau do marching cubes
         malha = optimization.reduzir(malha, acabamento.limite_faces(faces, self.destino))
         malha = texture.orientar_e_escalar(malha, spec.altura_m,
                                            0 if getattr(motor, "y_para_cima", False) else -90.0)
         if spec.estilo == "ps1":
             malha = texture.estilo_ps1(malha)
+        elif chapado:
+            malha = cartoon.pintar(malha, img_rgba, "+x")
         elif not getattr(motor, "y_para_cima", False):
             # TripoSR: troca a cor por vertice (borrada) pela imagem projetada como textura
             tam = 1024 if spec.categoria in ("criatura", "personagem", "fantasia") else 512
             malha = texture.textura_frontal(malha, img_rgba, "+x", tam=tam)
-        if spec.estilo != "ps1":
+        if spec.estilo != "ps1" and not chapado:
             malha = acabamento.finalizar_cor(malha)            # paleta cheia, contraste, sombra nas dobras
         final = pasta / "modelo.glb"
         malha.export(final)

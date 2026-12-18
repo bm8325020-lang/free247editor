@@ -19,12 +19,22 @@ CATEGORIAS = {
     "criatura": (["monstro", "criatura", "demonio", "fantasma", "zumbi", "esqueleto", "coisa", "bicho", "monster", "creature", "ghoul", "demon"], 2.0, "full body shot from head to feet, whole figure small in frame, standing, front view"),
     "personagem": (["homem", "mulher", "menino", "menina", "garoto", "pessoa", "policial", "padre", "velha", "velho", "crianca", "woman", "man", "girl", "boy"], 1.7, "full body shot from head to feet, whole figure small in frame, standing, front view, arms down"),
     "animal": (["cachorro", "gato", "cavalo", "rato", "passaro", "corvo", "aranha", "cobra"], 0.6, "full body, side three-quarter view"),
+    # construcao: de FRENTE e reta (a pintura cartoon projeta de frente) e parede lisa
+    # (pedra desenhada uma a uma vira camuflagem no 3D)
+    "construcao": (["casa", "cabana", "torre", "loja", "taverna", "moinho", "celeiro", "ferraria", "barraca",
+                    "poco", "templo", "santuario", "portao", "farol", "mercado", "estabulo", "igreja", "castelo"],
+                   6.0, "front view"),
     "movel": (["cadeira", "mesa", "sofa", "cama", "armario", "guarda-roupa", "estante", "banco", "poltrona", "comoda", "beliche", "pia", "fogao", "geladeira", "privada"], 1.0, "whole object, three-quarter view"),
     "veiculo": (["carro", "fusca", "moto", "bicicleta", "caminhao", "onibus", "kombi"], 1.5, "whole vehicle, three-quarter view"),
     "objeto": ([], 0.4, "whole object, three-quarter view"),
 }
 
 DICIONARIO = {
+    "casa": "house", "cabana": "hut", "torre": "tower", "loja": "shop", "taverna": "tavern",
+    "moinho": "windmill", "celeiro": "barn", "ferraria": "blacksmith forge", "barraca": "tent",
+    "poco": "water well", "santuario": "shrine", "portao": "gate", "farol": "lighthouse",
+    "mercado": "market stall", "estabulo": "stable", "igreja": "chapel", "castelo": "castle",
+    "telhado": "roof", "telha": "roof tiles", "laranja": "orange", "toldo": "awning", "listrado": "striped",
     "golem": "golem", "dragao": "dragon", "orc": "orc", "goblin": "goblin", "tita": "titan",
     "elemental": "elemental", "cavaleiro": "knight", "guerreiro": "warrior", "mago": "wizard",
     "feiticeiro": "sorcerer", "guardiao": "guardian", "espirito": "spirit", "heroi": "hero",
@@ -172,6 +182,7 @@ DETALHE = {
 
 # no estilo do jogo, o detalhe da categoria nao fala de cor nem de "realista" (quem manda na cor e o estilo)
 DETALHE_JOGO = {
+    "construcao": "smooth plaster walls, flat colors, chunky shapes",
     "fantasia": "expressive detailed face with clear glowing eyes, detailed materials",
     "criatura": "uncanny humanlike figure, subtly wrong proportions",
     "personagem": "expressive detailed face with clear eyes, detailed hands",
@@ -306,6 +317,12 @@ def interpretar(texto: str, estilo: str = ESTILO_PADRAO, altura_m: float | None 
         # Se passar de 77 tokens, o que corta e o detalhe do fim, nao o estilo.
         prompt = (f"game asset, a single {descricao}, {enquadramento}, {texto_estilo(estilo)}, "
                   f"white background{', ' + detalhe if detalhe else ''}")
+        if categoria == "construcao":
+            # testado (5 sementes x 3 formas): "game asset/isometric" traz arvore, grama e
+            # paisagem junto (o recorte leva tudo para o 3D). "toy model ... on a white table"
+            # sai SO a construcao, cor chapada e forma grossa: exatamente o que o 3D precisa.
+            prompt = (f"toy model of a {descricao} on a white table, white background, "
+                      f"stylized cartoon, bright flat colors, chunky simple shapes, {enquadramento}")
     else:
         prompt = (f"a single {descricao}, {enquadramento}, isolated on plain white background, "
                   f"{detalhe + ', ' if detalhe else ''}{texto_estilo(estilo)}, centered, soft studio lighting, {foto}")
