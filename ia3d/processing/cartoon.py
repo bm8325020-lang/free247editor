@@ -39,6 +39,22 @@ def paleta(img_rgba, k: int = 8):
         amostra = amostra[np.random.default_rng(0).choice(len(amostra), 60000, replace=False)]
     crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 40, 0.5)
     _, _, centros = cv2.kmeans(amostra, k, None, crit, 4, cv2.KMEANS_PP_CENTERS)
+    # junta cores parecidas (sombra da mesma parede vira a mesma cor): delta E < 30 no Lab do OpenCV
+    centros = centros.copy()
+    vivos = list(range(len(centros)))
+    mudou = True
+    while mudou:
+        mudou = False
+        for a in vivos:
+            for b in vivos:
+                if a < b and np.linalg.norm(centros[a] - centros[b]) < 30:
+                    centros[a] = (centros[a] + centros[b]) / 2
+                    centros[b] = centros[a]
+                    vivos.remove(b)
+                    mudou = True
+                    break
+            if mudou:
+                break
     d = ((lab.reshape(-1, 1, 3) - centros[None]) ** 2).sum(2)
     rot = d.argmin(1).reshape(alfa.shape).astype(np.int32)
     # fundo: rotulo do pixel opaco mais proximo (a borda do modelo nao pega o branco)
@@ -86,6 +102,21 @@ def pintar(malha: trimesh.Trimesh, img_rgba, frente: str = "+x", k: int = 6,
     px = np.clip(np.round(x0 + horiz * (x1 - x0)).astype(int), 0, rot.shape[1] - 1)
     py = np.clip(np.round(y0 + vert * (y1 - y0)).astype(int), 0, rot.shape[0] - 1)
     rf = rot[py, px]
+    # a referencia quase nunca e de frente pura (o gerador gosta de 3/4): a projecao manda cor
+    # de telhado para a parede. Regra pela geometria: face virada para cima fica com a cor
+    # que domina as faces de cima; face vertical nunca recebe essa cor (vira a cor da parede).
+    ny = malha.face_normals[:, 1]
+    area0 = malha.area_faces
+    cima = ny > 0.45
+    lado = np.abs(ny) < 0.35
+    if cima.sum() > 20 and lado.sum() > 20:
+        cor_cima = np.bincount(rf[cima], weights=area0[cima], minlength=k).argmax()
+        pesos_lado = np.bincount(rf[lado], weights=area0[lado], minlength=k)
+        pesos_lado[cor_cima] = 0
+        cor_parede = pesos_lado.argmax()
+        rf = rf.copy()
+        rf[cima] = cor_cima
+        rf[lado & (rf == cor_cima)] = cor_parede
     # voto de maioria entre vizinhos (pesado pela area): regioes limpas
     adj = malha.face_adjacency
     area = malha.area_faces
