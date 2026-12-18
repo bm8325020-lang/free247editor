@@ -47,7 +47,7 @@ def _fotos(pedidos, saida):
         try:
             pasta = os.path.join(saida, p["nome"])
             os.makedirs(pasta, exist_ok=True)
-            spec = interpretar(p.get("texto") or "objeto", p.get("estilo", "realista"), p.get("altura"))
+            spec = interpretar(p.get("texto") or "objeto", p.get("estilo", "jogo"), p.get("altura"))
             p["_spec"] = spec
             foto = ImageOps.exif_transpose(Image.open(io.BytesIO(base64.b64decode(p["imagem"])))).convert("RGB")
             foto = imagem.quadrar(foto)
@@ -77,7 +77,7 @@ def _imagens(pedidos, saida):
         try:
             pasta = os.path.join(saida, p["nome"])
             os.makedirs(pasta, exist_ok=True)
-            spec = interpretar(p["texto"], p.get("estilo", "realista"), p.get("altura"))
+            spec = interpretar(p["texto"], p.get("estilo", "jogo"), p.get("altura"))
             p["_spec"] = spec
             alto = spec.categoria in ("criatura", "personagem", "fantasia") or spec.altura_m >= 1.6
             lh = (832, 1216) if alto else (1024, 1024)

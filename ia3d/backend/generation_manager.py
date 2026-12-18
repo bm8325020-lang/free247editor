@@ -49,7 +49,7 @@ class Gerenciador:
         self.destino = "roblox"      # limita a 20 mil triangulos (MeshPart); "livre" tira o limite
         threading.Thread(target=self._trabalhar, daemon=True).start()
 
-    def pedir(self, texto: str, motor: str = "triposr", estilo: str = "realista",
+    def pedir(self, texto: str, motor: str = "triposr", estilo: str = "jogo",
               faces: int = 6000, altura_m: float | None = None, semente: int = 0,
               imagem: str | None = None) -> int:
         """imagem: caminho de uma foto/imagem pronta; pula o texto->imagem."""

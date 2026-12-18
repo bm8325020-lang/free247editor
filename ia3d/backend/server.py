@@ -44,7 +44,7 @@ class Tratador(BaseHTTPRequestHandler):
             assert texto
         except Exception:
             return self._json({"erro": "mande {\"texto\": \"...\"}"}, 400)
-        id_ = _ger.pedir(texto, motor=dados.get("motor", "triposr"), estilo=dados.get("estilo", "realista"),
+        id_ = _ger.pedir(texto, motor=dados.get("motor", "triposr"), estilo=dados.get("estilo", "jogo"),
                          faces=int(dados.get("faces", 6000)), semente=int(dados.get("semente", 0)))
         self._json({"id": id_})
 

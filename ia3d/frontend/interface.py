@@ -11,7 +11,7 @@ def main():
     p = argparse.ArgumentParser(description="Gera um modelo 3D (GLB) a partir de texto.")
     p.add_argument("texto", nargs="?")
     p.add_argument("--motor", default="triposr", choices=["triposr", "triposg", "trellis", "trellis2", "hunyuan3d"])
-    p.add_argument("--estilo", default="realista", choices=["realista", "ps1", "cartoon"])
+    p.add_argument("--estilo", default="jogo", choices=["jogo", "realista", "ps1", "cartoon"])
     p.add_argument("--faces", type=int, default=6000)
     p.add_argument("--altura", type=float, default=None, help="altura final em metros")
     p.add_argument("--semente", type=int, default=0)

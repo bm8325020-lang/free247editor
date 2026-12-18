@@ -1,0 +1,6 @@
+{
+  "_leia": "Estilo fixo do jogo. Vale para todo pedido com estilo 'jogo' (o padrão). Para trocar o visual do jogo inteiro, mude 'texto'. Curto: o gerador de imagem só lê ~77 tokens e a descrição do pedido vem antes.",
+  "nome": "O Céu Partido",
+  "texto": "dark anime fantasy style, cel shaded, muted colors, glowing accents",
+  "ativo": true
+}
