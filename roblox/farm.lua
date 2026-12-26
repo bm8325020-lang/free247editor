@@ -176,6 +176,53 @@ local function otherPlayerNearby()
 	return false
 end
 
+-- Procura no Workspace a pasta com mais Models que têm Humanoid + HumanoidRootPart
+-- e não são personagens de jogadores. Mostra os candidatos no console (F9) para conferência.
+local lastAutoDetect = 0
+local function autoDetectEnemyFolder()
+	if os.clock() - lastAutoDetect < 5 then
+		return nil
+	end
+	lastAutoDetect = os.clock()
+	local playerChars = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			playerChars[p.Character] = true
+		end
+	end
+	local candidates = {}
+	for _, child in ipairs(game:GetService("Workspace"):GetChildren()) do
+		if child:IsA("Folder") or child:IsA("Model") then
+			local count, names = 0, {}
+			for i, m in ipairs(child:GetChildren()) do
+				if i > 400 then
+					break
+				end
+				if m:IsA("Model") and not playerChars[m] and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart") then
+					count += 1
+					names[m.Name] = true
+				end
+			end
+			if count >= 3 then
+				table.insert(candidates, { Folder = child, Count = count, Names = names })
+			end
+		end
+	end
+	table.sort(candidates, function(a, b) return a.Count > b.Count end)
+	for i = 1, math.min(3, #candidates) do
+		local c = candidates[i]
+		local list = {}
+		for n in pairs(c.Names) do
+			table.insert(list, n)
+		end
+		print(("[FarmBase] candidato %d: Workspace.%s (%d mobs): %s"):format(i, c.Folder.Name, c.Count, table.concat(list, ", ")))
+	end
+	if candidates[1] then
+		return { "Workspace", candidates[1].Folder.Name }
+	end
+	return nil
+end
+
 local function findTarget(enemyName)
 	local folder = resolvePath(CONFIG.EnemyFolderPath)
 	local _, root = getCharacterParts()
@@ -310,8 +357,13 @@ local function farmStep()
 		return
 	end
 	if not CONFIG.EnemyFolderPath then
-		setStatus("BLOQUEADO: EnemyFolderPath não definido")
-		return
+		local detected = autoDetectEnemyFolder()
+		if not detected then
+			setStatus("procurando pasta de mobs (auto)")
+			return
+		end
+		CONFIG.EnemyFolderPath = detected
+		warn("[FarmBase] pasta de mobs detectada: Workspace." .. detected[2] .. " (confira no F9)")
 	end
 	if otherPlayerNearby() then
 		cancelTween()
