@@ -136,6 +136,7 @@ function Brain.engage(self: Brain, target: Senses.Target)
 	self.lastSeen = os.clock()
 	self.awareness = 1
 	if self.state ~= "Chase" and self.state ~= "Attack" and self.state ~= "Door" then
+		self:setState("Chase") -- before alerting the pack: two Listeners would otherwise wake each other forever
 		Net.get("Effect"):FireAllClients("sound", { name = if self.kind.Vision <= 0 then "Listener" else "ZombieAlert", position = self.head.Position })
 		-- its growl pulls in the rest of the pack
 		for _, mate in self.group.members do
@@ -143,7 +144,6 @@ function Brain.engage(self: Brain, target: Senses.Target)
 				mate:hear(target.root.Position, 90, target.player)
 			end
 		end
-		self:setState("Chase")
 	end
 end
 
@@ -210,7 +210,7 @@ end
 -- If a closed door is what stops us, pound on it.
 function Brain.tryDoor(self: Brain): boolean
 	local part = self.nav:obstacleAhead(4.5)
-	local door = part and Doors.get(part)
+	local door = (part and Doors.get(part)) or (if self.nav.stuck > 0 then Doors.near(self.root.Position, 6) else nil)
 	if not door then
 		return false
 	end

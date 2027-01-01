@@ -76,12 +76,13 @@ Config.Loot = {
 
 Config.Objective = {
 	SiegeDuration = 95,
-	SiegeZombies = 26,
+	SiegeZombies = 20,
+	SiegePerExtraPlayer = 6,
 	ExtractionHold = 6,
 	RestartDelay = 75,
 }
 
 Config.DayLength = 32 * 60 -- real seconds per in-game day
-Config.StartClock = 15
+Config.StartClock = 13.2
 
 return Config

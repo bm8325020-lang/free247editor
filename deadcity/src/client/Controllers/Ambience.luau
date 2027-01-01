@@ -39,7 +39,7 @@ local function flickerLamps()
 		task.spawn(function()
 			local base = (lamp :: any).Brightness
 			while lamp.Parent do
-				(lamp :: any).Brightness = base
+				(lamp :: any).Brightness = base * (0.3 + 0.7 * darkness(Lighting.ClockTime)) -- lamps barely read in daylight
 				task.wait(0.5 + math.random() * 5)
 				for _ = 1, math.random(2, 6) do
 					(lamp :: any).Brightness = base * math.random() * 0.5
@@ -97,8 +97,8 @@ function Ambience.start()
 		interior.Volume = 0.3 * inside
 		tension.Volume = 0.5 * math.clamp(threat, 0, 1)
 
-		Lighting.Ambient = Color3.fromRGB(98, 98, 100):Lerp(Color3.fromRGB(34, 40, 58), dark):Lerp(Color3.fromRGB(62, 62, 66):Lerp(Color3.fromRGB(26, 28, 36), dark), inside * 0.85)
-		Lighting.OutdoorAmbient = Color3.fromRGB(150, 146, 140):Lerp(Color3.fromRGB(54, 64, 92), dark)
+		Lighting.Ambient = Color3.fromRGB(98, 98, 100):Lerp(Color3.fromRGB(50, 58, 80), dark):Lerp(Color3.fromRGB(84, 82, 80):Lerp(Color3.fromRGB(38, 41, 52), dark), inside * 0.85)
+		Lighting.OutdoorAmbient = Color3.fromRGB(150, 146, 140):Lerp(Color3.fromRGB(78, 92, 126), dark)
 		Lighting.ExposureCompensation = 0.35 + inside * 0.2 + dark * 0.35
 		if atmosphere then
 			atmosphere.Density = 0.36 + dark * 0.06 - inside * 0.08

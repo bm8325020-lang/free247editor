@@ -8,6 +8,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Combat = require(script.Parent.Combat)
 local Loot = require(script.Parent.Loot)
 local Objective = require(script.Parent.Objective)
+local Outfit = require(script.Parent.Outfit)
 local PlayerData = require(script.Parent.PlayerData)
 local Survival = require(script.Parent.Survival)
 
@@ -18,7 +19,7 @@ local store: DataStore? = nil
 local function summary(player: Player)
 	local profile = PlayerData.get(player)
 	local seconds = if profile then math.floor(os.clock() - profile.startedAt) else 0
-	return { seconds = seconds, kills = if profile then profile.kills else 0, best = player:GetAttribute("BestTime") or 0, escapes = player:GetAttribute("Escapes") or 0 }
+	return { seconds = seconds, kills = if profile then profile.kills else 0, best = math.max((player:GetAttribute("BestTime") :: number?) or 0, seconds), escapes = player:GetAttribute("Escapes") or 0 }
 end
 
 local function saveRecord(player: Player, seconds: number, escaped: boolean)
@@ -57,6 +58,7 @@ local function spawnPlayer(player: Player)
 	local root = new:WaitForChild("HumanoidRootPart") :: BasePart
 	task.wait()
 	new:PivotTo(point.CFrame + Vector3.new(0, 3.2, 0))
+	Outfit.dress(new)
 	PlayerData.add(player, "Bandage", 1)
 	PlayerData.add(player, "Water", 1)
 	Combat.equip(player, "Fists")

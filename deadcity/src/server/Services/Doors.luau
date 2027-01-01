@@ -31,7 +31,8 @@ local function setOpen(door: Door, open: boolean, awayFrom: Vector3?)
 	door.prompt.ActionText = if open then "Fechar" else "Abrir"
 	Net.get("Effect"):FireAllClients("sound", { name = "Door", position = door.panel.Position })
 	task.delay(0.5, function()
-		door.panel.CanCollide = true
+		-- an open leaf stays walk-through: it would pinch the doorway for agents and trap players behind it
+		door.panel.CanCollide = not open
 		door.moving = false
 	end)
 end
@@ -40,6 +41,27 @@ function Doors.get(part: Instance): Door?
 	local door = doors[part]
 	return if door and not door.open and door.health > 0 then door else nil
 end
+
+-- Closest closed door an agent at `position` could be stuck on.
+function Doors.near(position: Vector3, reach: number): Door?
+	local best, bestDistance = nil, reach
+	for panel, door in doors do
+		if not door.open and door.health > 0 then
+			local offset = (panel :: BasePart).Position - position
+			if math.abs(offset.Y) < 5 then
+				local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+				if distance < bestDistance then
+					best, bestDistance = door, distance
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- Doorways stay known after the door is gone, so routes can be centred on them.
+export type Opening = { center: Vector3, normal: Vector3, half: number }
+Doors.openings = {} :: { Opening }
 
 -- Zombies pound on closed doors until they give in.
 function Doors.hit(door: Door, damage: number)
@@ -83,6 +105,8 @@ local function register(model: Instance)
 		prompt = prompt,
 	}
 	doors[panel] = door
+	local normal = panel.CFrame.LookVector
+	table.insert(Doors.openings, { center = panel.Position, normal = Vector3.new(normal.X, 0, normal.Z).Unit, half = panel.Size.X / 2 })
 	prompt.Triggered:Connect(function(player)
 		local character = player.Character
 		local root = character and character.PrimaryPart

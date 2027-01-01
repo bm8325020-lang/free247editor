@@ -59,6 +59,7 @@ function Screens.start()
 
 	-- end of run (death or escape)
 	local ending = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, gui)
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.38, ZIndex = 0 }, ending)
 	local headline = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, -210), Size = UDim2.fromOffset(900, 110), FontFace = Theme.Display, TextSize = 92, Text = "" }, ending)
 	Theme.shadow(headline)
 	local line = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, -96), Size = UDim2.fromOffset(900, 30), TextSize = 21, TextColor3 = Theme.Text, Text = "" }, ending)

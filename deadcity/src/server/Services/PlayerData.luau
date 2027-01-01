@@ -20,6 +20,8 @@ export type Profile = {
 	startedAt: number,
 }
 
+local Outfit = require(script.Parent.Outfit)
+
 local PlayerData = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -80,6 +82,9 @@ function PlayerData.add(player: Player, id: string, amount: number): number
 			return amount
 		end
 		profile.capacity = Config.Player.BackpackSlots
+		if player.Character then
+			Outfit.backpack(player.Character)
+		end
 		player:SetAttribute("Backpack", true)
 		PlayerData.sync(player)
 		return 0

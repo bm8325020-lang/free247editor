@@ -73,7 +73,7 @@ local function launchSiege()
 	for wave = 1, waves do
 		task.delay((wave - 1) * O.SiegeDuration / waves, function()
 			if Objective.phase == "siege" then
-				Zombies.siege(radio.Position, math.ceil(O.SiegeZombies / waves))
+				Zombies.siege(radio.Position, math.ceil((O.SiegeZombies + O.SiegePerExtraPlayer * (#Players:GetPlayers() - 1)) / waves))
 				Noise.emit(radio.Position, 220, nil)
 			end
 		end)

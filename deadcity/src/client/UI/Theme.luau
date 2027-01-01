@@ -1,5 +1,6 @@
 --!strict
 -- One palette, two fonts and the few builders every screen uses.
+local UserInputService = game:GetService("UserInputService")
 local Theme = {}
 
 Theme.Ink = Color3.fromRGB(14, 15, 16)
@@ -9,6 +10,7 @@ Theme.Text = Color3.fromRGB(233, 230, 220)
 Theme.Muted = Color3.fromRGB(158, 156, 147)
 Theme.Amber = Color3.fromRGB(222, 164, 74)
 Theme.Red = Color3.fromRGB(196, 58, 46)
+Theme.Alert = Color3.fromRGB(255, 142, 122) -- red that stays readable over blood and night
 Theme.Green = Color3.fromRGB(126, 158, 104)
 Theme.Blue = Color3.fromRGB(104, 146, 166)
 Theme.Display = Font.fromEnum(Enum.Font.Oswald)
@@ -45,6 +47,11 @@ end
 function Theme.shadow(label: any)
 	label.TextStrokeColor3 = Theme.Ink
 	label.TextStrokeTransparency = 0.55
+end
+
+-- Phones and tablets, not laptops with a touch screen.
+function Theme.isTouch(): boolean
+	return UserInputService.TouchEnabled and not (UserInputService.KeyboardEnabled and UserInputService.MouseEnabled)
 end
 
 -- Scales a whole screen with the viewport so phones and monitors share one layout.

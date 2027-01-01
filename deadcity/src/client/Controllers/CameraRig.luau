@@ -13,7 +13,7 @@ local player = Players.LocalPlayer
 local yaw, pitch = 0, -0.1
 local recoil, recoilTarget = 0, 0
 local shakePower = 0
-local distance, shoulder, height, fov = 7.5, 1.9, 2.1, 70
+local distance, shoulder, height, fov = 7.8, 2.5, 2.2, 70
 local focus: Vector3? = nil
 local lookTouch: InputObject? = nil
 local lastTouch = Vector2.zero
@@ -113,7 +113,7 @@ local function step(dt: number)
 	local ease = math.min(1, dt * 11)
 	local sprinting = player:GetAttribute("Stance") == "sprint" and humanoid.MoveDirection.Magnitude > 0.1
 	distance += ((if data.aiming then 4.1 else 7.6) - distance) * ease
-	shoulder += ((if data.aiming then 1.75 else 1.9) - shoulder) * ease
+	shoulder += ((if data.aiming then 2 else 2.5) - shoulder) * ease
 	height += ((if data.crouching then 0.9 else 2.1) - height) * ease
 	fov += ((if data.aiming then 50 elseif sprinting then 76 else 70) - fov) * ease
 

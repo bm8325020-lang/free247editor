@@ -90,17 +90,19 @@ end
 
 ---------------------------------------------------------------- compass
 local COMPASS_SPAN = 110 -- degrees visible
-type Mark = { label: TextLabel, angle: number?, position: (() -> Vector3?)?, text: string }
+type Mark = { label: TextLabel, angle: number?, position: (() -> Vector3?)?, text: string, rank: number, diff: number, distance: number, shown: number }
 local marks: { Mark } = {}
 local strip: Frame
 
 local function addMark(text: string, color: Color3, size: number, angle: number?, position: (() -> Vector3?)?)
 	local label = new("TextLabel", { Text = text, TextSize = size, TextColor3 = color, FontFace = Theme.Display, Size = UDim2.fromOffset(120, 20), AnchorPoint = Vector2.new(0.5, 0), RichText = true }, strip)
 	Theme.shadow(label)
-	table.insert(marks, { label = label, angle = angle, position = position, text = text })
+	table.insert(marks, { label = label, angle = angle, position = position, text = text, rank = if color == Theme.Muted and position then 1 else 0, diff = 0, distance = 0, shown = -1 })
 end
 
 local function buildCompass(parent: Instance)
+	local back = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(560, 56), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35 }, parent)
+	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.25), NumberSequenceKeypoint.new(0.75, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, back)
 	strip = new("Frame", { Name = "Compass", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 20), Size = UDim2.fromOffset(520, 46), BackgroundTransparency = 1, ClipsDescendants = true }, parent)
 	new("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.fromOffset(0, 24), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.6 }, strip)
 	new("Frame", { Size = UDim2.fromOffset(2, 9), Position = UDim2.new(0.5, -1, 0, 20), BackgroundColor3 = Theme.Amber }, strip)
@@ -109,28 +111,31 @@ local function buildCompass(parent: Instance)
 	end
 	for _, place in CollectionService:GetTagged("Landmark") do
 		if place:IsA("BasePart") then
-			addMark(place.Name, Theme.Muted, 12, nil, function()
+			addMark(place.Name, Theme.Muted, 14, nil, function()
 				return place.Position
 			end)
 		end
 	end
-	addMark("TRANSMISSOR", Theme.Amber, 13, nil, function()
+	addMark("TRANSMISSOR", Theme.Amber, 15, nil, function()
 		local radio = CollectionService:GetTagged("Radio")[1] :: BasePart?
 		return if radio and State.data.objective.phase ~= "extraction" then radio.Position else nil
 	end)
-	addMark("RESGATE", Theme.Green, 14, nil, function()
+	addMark("RESGATE", Theme.Green, 15, nil, function()
 		local zone = CollectionService:GetTagged("Extraction")[1] :: BasePart?
 		return if zone and State.data.objective.phase == "extraction" then zone.Position else nil
 	end)
 end
 
+-- Places compete for the same line: the objective wins, then whatever is closest. Losers hide instead of overlapping.
+local LABEL_GAP = 21 -- degrees taken by one place label
+local places: { Mark } = {}
 local function updateCompass(camera: Camera)
 	local look = camera.CFrame.LookVector
 	local heading = math.deg(math.atan2(look.X, -look.Z))
 	local origin = camera.CFrame.Position
+	table.clear(places)
 	for _, mark in marks do
 		local angle = mark.angle
-		local distance = 0
 		if mark.position then
 			local target = mark.position()
 			if not target then
@@ -138,16 +143,39 @@ local function updateCompass(camera: Camera)
 				continue
 			end
 			local delta = target - origin
-			distance = Vector2.new(delta.X, delta.Z).Magnitude
+			mark.distance = Vector2.new(delta.X, delta.Z).Magnitude
 			angle = math.deg(math.atan2(delta.X, -delta.Z))
-			mark.label.Text = `{mark.text} <font transparency="0.35">{math.floor(distance * 0.28)} m</font>`
 		end
-		local diff = ((angle :: number) - heading + 180) % 360 - 180
-		local visible = math.abs(diff) < COMPASS_SPAN / 2 and (distance == 0 or distance > 30)
-		mark.label.Visible = visible
-		if visible then
-			mark.label.Position = UDim2.new(0.5 + diff / COMPASS_SPAN, 0, 0, if mark.position then 27 else 1)
-			mark.label.TextTransparency = math.clamp((math.abs(diff) / (COMPASS_SPAN / 2) - 0.7) / 0.3, 0, 1)
+		mark.diff = ((angle :: number) - heading + 180) % 360 - 180
+		local visible = math.abs(mark.diff) < COMPASS_SPAN / 2 and (not mark.position or mark.distance > 30)
+		if visible and mark.position then
+			table.insert(places, mark)
+		else
+			mark.label.Visible = visible
+		end
+	end
+	table.sort(places, function(a, b)
+		return if a.rank ~= b.rank then a.rank < b.rank else a.distance < b.distance
+	end)
+	for index, mark in places do
+		local free = true
+		for other = 1, index - 1 do
+			if places[other].label.Visible and math.abs(places[other].diff - mark.diff) < LABEL_GAP then
+				free = false
+				break
+			end
+		end
+		mark.label.Visible = free
+		local meters = math.floor(mark.distance * 0.28)
+		if free and meters ~= mark.shown then
+			mark.shown = meters
+			mark.label.Text = `{mark.text} <font transparency="0.35">{meters} m</font>`
+		end
+	end
+	for _, mark in marks do
+		if mark.label.Visible then
+			mark.label.Position = UDim2.new(0.5 + mark.diff / COMPASS_SPAN, 0, 0, if mark.position then 27 else 1)
+			mark.label.TextTransparency = math.clamp((math.abs(mark.diff) / (COMPASS_SPAN / 2) - 0.7) / 0.3, 0, 1)
 		end
 	end
 end
@@ -163,7 +191,7 @@ function Hud.start()
 	for index, rotation in { 90, -90, 0, 180 } do
 		local vertical = index <= 2
 		local edge = new("Frame", {
-			Size = if vertical then UDim2.fromScale(2, 0.34) else UDim2.fromScale(0.26, 2), BackgroundColor3 = Theme.Red, BackgroundTransparency = 1, ZIndex = 0,
+			Size = if vertical then UDim2.fromScale(2, 0.26) else UDim2.fromScale(0.18, 2), BackgroundColor3 = Color3.fromRGB(120, 18, 14), BackgroundTransparency = 1, ZIndex = 0,
 			AnchorPoint = ({ Vector2.new(0, 0), Vector2.new(0, 1), Vector2.new(0, 0), Vector2.new(1, 0) })[index],
 			Position = ({ UDim2.new(), UDim2.fromScale(0, 1), UDim2.new(), UDim2.fromScale(1, 0) })[index],
 		}, gui)
@@ -173,7 +201,7 @@ function Hud.start()
 
 	local vitals = new("Frame", { Name = "Vitals", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -30), Size = UDim2.fromOffset(290, 130), BackgroundTransparency = 1 }, gui)
 	new("UIListLayout", { Padding = UDim.new(0, 2), VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, vitals)
-	local status = new("TextLabel", { Text = "", Size = UDim2.fromOffset(290, 22), LayoutOrder = 0, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Theme.Red, FontFace = Theme.Display, TextSize = 17 }, vitals)
+	local status = new("TextLabel", { Text = "", Size = UDim2.fromOffset(290, 22), LayoutOrder = 0, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Theme.Alert, FontFace = Theme.Display, TextSize = 18 }, vitals)
 	Theme.shadow(status)
 	local health = bar(vitals, "VIDA", Theme.Text, 1, true)
 	local hunger = bar(vitals, "FOME", Theme.Amber, 2, false)
@@ -200,6 +228,16 @@ function Hud.start()
 
 	feed = new("Frame", { Name = "Feed", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -32, 0, 84), Size = UDim2.fromOffset(330, 260), BackgroundTransparency = 1 }, gui)
 	new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, feed)
+
+	if Theme.isTouch() then
+		-- thumbs own both bottom corners: vitals go under the objective, ammo to the bottom centre
+		vitals.AnchorPoint, vitals.Position = Vector2.zero, UDim2.fromOffset(32, 190)
+		vitals.UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+		status.LayoutOrder = 9
+		weaponBox.AnchorPoint, weaponBox.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18)
+		ammo.TextXAlignment, weaponName.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
+		feed.Position = UDim2.new(1, -32, 0, 24)
+	end
 
 	-- crosshair: four ticks that open with spread, plus an X for hits
 	local cross = new("Frame", { Name = "Crosshair", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1 }, gui)
@@ -253,7 +291,7 @@ function Hud.start()
 		end
 		local siege = state.phase == "siege"
 		title.Text = if siege then "SOBREVIVA AO CERCO  " .. Theme.clock(state.timeLeft) else "RESGATE NO HELIPONTO"
-		title.TextColor3 = if siege then Theme.Red else Theme.Green
+		title.TextColor3 = if siege then Theme.Alert else Theme.Green
 		lines[1].Text = if siege then "O barulho atraiu a horda até a torre." else "Entre na área marcada e espere a decolagem."
 		lines[1].TextColor3 = Theme.Muted
 		lines[2].Text, lines[3].Text = "", ""
@@ -288,7 +326,7 @@ function Hud.start()
 		local low = math.clamp((0.4 - ratio) / 0.4, 0, 1) * (0.75 + math.sin(now * 4) * 0.12)
 		local flash = math.max(0, 1 - (now - hurtAt) / 0.7)
 		for _, edge in edges do
-			edge.BackgroundTransparency = 1 - math.clamp(low * 0.55 + flash * 0.6, 0, 0.9)
+			edge.BackgroundTransparency = 1 - math.clamp(low * 0.5 + flash * 0.35, 0, 0.7)
 		end
 
 		local equipped = (player:GetAttribute("Equipped") :: string?) or "Fists"
@@ -296,7 +334,7 @@ function Hud.start()
 		local isGun = mag >= 0
 		weaponName.Text = (if equipped == "Fists" then "Punhos" else Items[equipped].name) .. (if player:GetAttribute("Reloading") then "  ·  recarregando" else "")
 		ammo.Text = if isGun then `{mag}<font size="24" color="#9E9C93">  /  {attribute("Reserve", 0)}</font>` else ""
-		ammo.TextColor3 = if mag == 0 then Theme.Red else Theme.Text
+		ammo.TextColor3 = if mag == 0 then Theme.Alert else Theme.Text
 
 		local aiming = State.data.aiming
 		local speed = if humanoid and humanoid.RootPart then humanoid.RootPart.AssemblyLinearVelocity.Magnitude else 0
@@ -316,7 +354,7 @@ function Hud.start()
 
 		local level = attribute("Threat", 0)
 		threat.Text = if level >= 0.6 then "PERSEGUIDO" elseif level >= 0.15 then "ALGO TE PERCEBEU" elseif State.data.crouching then "FURTIVO" else ""
-		threat.TextColor3 = if level >= 0.6 then Theme.Red elseif level >= 0.15 then Theme.Amber else Theme.Muted
+		threat.TextColor3 = if level >= 0.6 then Theme.Alert elseif level >= 0.15 then Theme.Amber else Theme.Muted
 
 		local extracting = attribute("Extracting", 0)
 		local progress = if extracting > 0 then extracting elseif actionFor > 0 then (now - actionStart) / actionFor else 2

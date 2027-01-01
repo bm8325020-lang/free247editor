@@ -290,6 +290,10 @@ local function ivy(cf, w, h) -- flat leaf sheets hung on a wall; cf faces outwar
 end
 local function tree(x, z, scale, y)
 	local m = place("Forest/MapleLeafTreeVar01", C(x, (y or 0) - 0.6, z) * A(0, R(0, 6.28), 0), { scale = scale })
+	-- full canopy shadows turn whole blocks black and are expensive, so only some crowns cast them
+	if m and R(0, 1) < 0.65 then
+		for _, d in (if m:IsA("BasePart") then { m } else m:GetDescendants()) do if d:IsA("BasePart") and d.Size.Y > 4 then d.CastShadow = false end end
+	end
 	if m then part(V(20 * scale, 2.6 * scale, 2.6 * scale), C(x, 10 * scale, z) * A(0, 0, rad(90)), rgb(80, 64, 48), M.Wood, { cyl = true, alpha = 1, shadow = false, through = true, name = "Trunk" }) end
 end
 local function plant(path, x, z, y, a, b)
@@ -341,7 +345,7 @@ local function car(kind, x, z, rot, opts)
 				return
 			end
 			if burnt then
-				d.Color, d.Material = CHAR:Lerp(RUSTY, R(0, 0.5)), M.CorrodedMetal
+				d.Color, d.Material = CHAR:Lerp(rgb(104, 62, 42), R(0.1, 0.7)), M.Metal
 				if d:IsA("MeshPart") then d.TextureID = "" end
 			else
 				local bright = (d.Color.R + d.Color.G + d.Color.B) / 3
@@ -398,13 +402,13 @@ local function crate(x, z, rot, s, y, loot)
 	end
 end
 local function fireBarrel(x, z, y)
-	part(V(3.8, 2.6, 2.6), C(x, (y or 0.9) + 1.9, z) * A(0, 0, rad(90)), rgb(92, 62, 48), M.Metal, { cyl = true, name = "Barrel" })
+	part(V(3.8, 2.6, 2.6), C(x, (y or 0.9) + 1.9, z) * A(0, 0, rad(90)), rgb(66, 54, 48), M.Metal, { cyl = true, name = "Barrel" })
 	for _, h in { 0.5, 1.9, 3.3 } do part(V(0.2, 2.75, 2.75), C(x, (y or 0.9) + h, z) * A(0, 0, rad(90)), rgb(66, 48, 40), M.Metal, { cyl = true, ghost = true, shadow = false }) end
 	local p = part(V(1.6, 0.3, 1.6), C(x, (y or 0.9) + 3.9, z), rgb(255, 130, 50), M.Neon, { ghost = true, alpha = 0.4, shadow = false })
 	local f = Instance.new("Fire")
 	f.Size, f.Heat, f.Color, f.SecondaryColor, f.Parent = 4, 7, rgb(255, 150, 60), rgb(120, 40, 20), p
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = rgb(255, 150, 70), 34, 2.4, true, p
+	l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = rgb(255, 168, 96), 26, 1.5, true, p
 	l:AddTag("Flicker")
 end
 local function streetLight(x, z, rot, lit)

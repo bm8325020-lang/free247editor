@@ -5,6 +5,8 @@ local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local Doors = require(script.Parent.Parent.Services.Doors)
+
 local Navigator = {}
 Navigator.__index = Navigator
 
@@ -26,7 +28,7 @@ export type Navigator = typeof(setmetatable(
 		model: Model,
 		humanoid: Humanoid,
 		root: BasePart,
-		path: { PathWaypoint }?,
+		path: { Vector3 }?,
 		index: number,
 		goal: Vector3?,
 		pathGoal: Vector3?,
@@ -94,7 +96,7 @@ end
 
 -- First map part straight ahead, used to find a door panel blocking the way.
 function Navigator.obstacleAhead(self: Navigator, reach: number): BasePart?
-	local target = self.path and self.path[self.index] and self.path[self.index].Position or self.goal
+	local target = self.path and self.path[self.index] and self.path[self.index] or self.goal
 	local dir = if target then flat(target - self.root.Position) else flat(self.root.CFrame.LookVector)
 	if dir.Magnitude < 0.1 then
 		dir = flat(self.root.CFrame.LookVector)
@@ -106,6 +108,31 @@ function Navigator.obstacleAhead(self: Navigator, reach: number): BasePart?
 		end
 	end
 	return nil
+end
+
+-- Route points, with every doorway crossed through its middle instead of along the frame.
+local function centred(waypoints: { PathWaypoint }): { Vector3 }
+	local points: { Vector3 } = {}
+	for index, waypoint in waypoints do
+		local to = waypoint.Position
+		local from = if index > 1 then waypoints[index - 1].Position else to
+		for _, opening in Doors.openings do
+			if math.abs(opening.center.Y - to.Y) < 6 and flat(opening.center - to).Magnitude < 12 then
+				local a, b = flat(from - opening.center):Dot(opening.normal), flat(to - opening.center):Dot(opening.normal)
+				if a * b < 0 or (a ~= 0 and b == 0) then
+					local crossing = from:Lerp(to, a / (a - b))
+					if flat(crossing - opening.center).Magnitude < opening.half + 2.5 then
+						local side = opening.normal * (if a > 0 then 2.6 else -2.6)
+						local middle = Vector3.new(opening.center.X, to.Y, opening.center.Z)
+						table.insert(points, middle + side)
+						table.insert(points, middle - side)
+					end
+				end
+			end
+		end
+		table.insert(points, to)
+	end
+	return points
 end
 
 function Navigator.compute(self: Navigator, goal: Vector3)
@@ -132,7 +159,7 @@ function Navigator.compute(self: Navigator, goal: Vector3)
 			return
 		end
 		if ok and path.Status == Enum.PathStatus.Success then
-			self.path = path:GetWaypoints()
+			self.path = centred(path:GetWaypoints())
 			self.index = 2
 			self.pathGoal = goal
 			self.failures = 0
@@ -207,7 +234,7 @@ function Navigator.goTo(self: Navigator, goal: Vector3, arriveDistance: number):
 		return "moving"
 	end
 	local waypoint = path[self.index]
-	while waypoint and flat(waypoint.Position - position).Magnitude < 2.4 do
+	while waypoint and flat(waypoint - position).Magnitude < 2.4 do
 		self.index += 1
 		waypoint = path[self.index]
 	end
@@ -215,7 +242,7 @@ function Navigator.goTo(self: Navigator, goal: Vector3, arriveDistance: number):
 		self.path = nil
 		return "moving"
 	end
-	self.humanoid:MoveTo(waypoint.Position)
+	self.humanoid:MoveTo(waypoint)
 	return "moving"
 end
 

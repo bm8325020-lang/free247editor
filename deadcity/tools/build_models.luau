@@ -259,7 +259,7 @@ do
 	beam.Parent = hull
 	local red = p("Beacon", V(0.6, 0.6, 0.6), C(0, 6.3, 25.6), rgb(255, 60, 40), M.Neon, "Ball")
 	local glow = Instance.new("PointLight")
-	glow.Color, glow.Range, glow.Brightness = rgb(255, 60, 40), 30, 4
+	glow.Color, glow.Range, glow.Brightness = rgb(255, 60, 40), 18, 1
 	glow.Parent = red
 	m.PrimaryPart = hull
 	hull.PivotOffset = hull.CFrame:Inverse()

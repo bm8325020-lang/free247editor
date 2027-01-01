@@ -264,7 +264,8 @@ bx, bz = block(1, 4)
 S = home(bx + 40, 249 + 11 + 48, 0, 1, { zombies = 1 })
 for _ = 1, 30 do
 	local x, z = R(-436, -282), R(345, 436)
-	if (V(x, 0, z) - V(-340, 0, 392)).Magnitude > 24 then tree(x, z, R(0.75, 1.25)) end
+	-- keep the camp clear and leave an opening towards the city
+	if (V(x, 0, z) - V(-340, 0, 392)).Magnitude > 32 and not (z < 392 and math.abs(x + 332) < 22) then tree(x, z, R(0.75, 1.25)) end
 end
 for _ = 1, 40 do bush(R(-436, -284), R(262, 436), R(0.35, 0.8)) end
 for _ = 1, 40 do weeds(R(-430, -290), R(262, 430), R(-430, -290), R(262, 430), 2, 0) end
@@ -307,14 +308,14 @@ do -- transmitter console
 	part(V(3, 1.6, 0.2), c * C(2.4, 5, -0.15), rgb(28, 30, 30), M.Glass, { ghost = true, shadow = false })
 	marker("Radio", V(2, 2, 2), c * C(0, 4, -1), {})
 	local glow = Instance.new("PointLight")
-	glow.Color, glow.Range, glow.Brightness, glow.Parent = rgb(120, 220, 170), 16, 1.2, base
+	glow.Color, glow.Range, glow.Brightness, glow.Parent = rgb(150, 210, 180), 11, 0.7, base
 end
 desk(S, -10, -7, 0, "Office", true)
 cabinet(S, -11, 10.6, 0, "Office", "Armário de ferramentas", rgb(112, 60, 48))
 S:loot(-10, 3, -7, "PistolAmmo", 10)
 S:loot(11, 0, 4, "Medkit")
 S:loot(12, 0, 8, "Shells", 6)
-S:lamp(0, 11.7, 0, rgb(210, 230, 210), 26, true)
+S:lamp(0, 11.7, 0, rgb(255, 226, 186), 24, true)
 fence(bx - 74, bz - 74, bx + 74, bz - 74, 8)
 fence(bx - 74, bz - 74, bx - 74, bz + 74, 8)
 fence(bx + 74, bz - 74, bx + 74, bz + 10, 8)
@@ -662,15 +663,15 @@ for i = 0, 5 do
 end
 do -- playground
 	local x, z = bx + 52, bz - 46
-	for _, s in { -7, 7 } do for _, k in { -1, 1 } do part(V(0.5, 11, 0.5), C(x + s, 5, z + k * 2.4) * A(rad(k * -24), 0, 0), rgb(120, 60, 44), M.CorrodedMetal) end end
-	part(V(16, 0.5, 0.5), C(x, 10, z), rgb(120, 60, 44), M.CorrodedMetal)
+	for _, s in { -7, 7 } do for _, k in { -1, 1 } do part(V(0.5, 11, 0.5), C(x + s, 5, z + k * 2.4) * A(rad(k * -24), 0, 0), rgb(120, 60, 44), M.Metal) end end
+	part(V(16, 0.5, 0.5), C(x, 10, z), rgb(120, 60, 44), M.Metal)
 	for _, s in { -3, 3 } do
 		part(V(2, 0.25, 1), C(x + s, 2.4, z) * A(rad(s * 4), 0, 0), rgb(60, 56, 50), M.Rubber, { ghost = true })
 		for _, k in { -0.8, 0.8 } do part(V(0.1, 7.5, 0.1), C(x + s + k, 6.2, z), rgb(90, 90, 86), M.Metal, { ghost = true, shadow = false }) end
 	end
-	part(V(3, 0.3, 14), C(x + 20, 4.4, z) * A(rad(34), 0, 0), rgb(146, 110, 48), M.CorrodedMetal)
-	part(V(4, 0.4, 4), C(x + 20, 8.2, z - 7.4), rgb(104, 62, 48), M.CorrodedMetal)
-	for _, a in { { -1.8, -1.8 }, { 1.8, -1.8 }, { -1.8, 1.8 }, { 1.8, 1.8 } } do part(V(0.4, 8, 0.4), C(x + 20 + a[1], 4, z - 7.4 + a[2]), rgb(104, 62, 48), M.CorrodedMetal, { ghost = true }) end
+	part(V(3, 0.3, 14), C(x + 20, 4.4, z) * A(rad(34), 0, 0), rgb(146, 110, 48), M.Metal)
+	part(V(4, 0.4, 4), C(x + 20, 8.2, z - 7.4), rgb(104, 62, 48), M.Metal)
+	for _, a in { { -1.8, -1.8 }, { 1.8, -1.8 }, { -1.8, 1.8 }, { 1.8, 1.8 } } do part(V(0.4, 8, 0.4), C(x + 20 + a[1], 4, z - 7.4 + a[2]), rgb(104, 62, 48), M.Metal, { ghost = true }) end
 end
 for i = 0, 11 do -- mass graves: the part of the park nobody mows
 	local x, z = bx - 76 + i % 6 * 8, bz + 44 + math.floor(i / 6) * 13
@@ -744,7 +745,7 @@ for _, x in { -80, 80 } do -- watchtowers
 	for _, a in { { -3, -3 }, { 3, -3 }, { -3, 3 }, { 3, 3 } } do S:box(a[1], 9, a[2], 0.7, 18, 0.7, rgb(96, 80, 60), M.Wood) end
 	S:box(0, 17, 0, 9, 0.6, 9, rgb(104, 88, 66), M.WoodPlanks)
 	S:box(0, 19, -4.3, 9, 3, 0.3, rgb(104, 88, 66), M.WoodPlanks)
-	S:box(0, 24.5, 0, 10.5, 0.5, 10.5, rgb(74, 76, 70), M.CorrodedMetal)
+	S:box(0, 24.5, 0, 10.5, 0.5, 10.5, rgb(74, 76, 70), M.Metal)
 	for _, a in { { -4, -4 }, { 4, 4 }, { -4, 4 }, { 4, -4 } } do S:box(a[1], 21, a[2], 0.4, 7, 0.4, rgb(96, 80, 60), M.Wood, { ghost = true }) end
 end
 text(part(V(18, 7, 0.3), C(bx - 34, 6, bz + 71) * A(0, rad(180), 0), rgb(150, 142, 116), M.Metal), Enum.NormalId.Front, "ZONA DE QUARENTENA\nMANTENHA DISTÂNCIA", rgb(130, 30, 24))
@@ -773,7 +774,7 @@ for f = 0, 3 do
 		for iz = -1, 0 do if R(0, 1) < 0.7 then S:box(-42, y + 4.5, iz * 33 + 16.5, 0.8, 7, 30, rgb(122, 84, 66), M.Brick) end end
 	end
 end
-for i = 0, 11 do S:box(-40 + i * 7.5, 43, R(-32, 32), 0.3, 7, 0.3, rgb(104, 74, 56), M.CorrodedMetal, { ghost = true, shadow = false }) end
+for i = 0, 11 do S:box(-40 + i * 7.5, 43, R(-32, 32), 0.3, 7, 0.3, rgb(104, 74, 56), M.Metal, { ghost = true, shadow = false }) end
 S:interior(0, 0, 90, 72, 11)
 S:put("CityProps/StreeBarrel_01_A", -30, -20, 0, { solid = 0.9 })
 shelf(S, -36, 26, 90, "Trunk", "Material de obra", 9, 8)
@@ -883,9 +884,9 @@ do
 		shelf(S, -40 + i * 12, 6 + j * 16, 90, if i == 2 then "Military" else "Trunk", "Prateleira", 11, 8)
 	end end
 	for _, c in { { 24, 20, 0, rgb(112, 58, 44) }, { 36, 16, 8, rgb(52, 78, 88) }, { 24, 2, 90, rgb(128, 104, 50) } } do
-		S:box(c[1], 5.6, c[2], 9, 9, 22, c[4], M.CorrodedMetal, { rot = A(0, rad(c[3]), 0) })
+		S:box(c[1], 5.6, c[2], 9, 9, 22, c[4], M.Metal, { rot = A(0, rad(c[3]), 0) })
 	end
-	S:box(24, 14.6, 20, 9, 9, 22, rgb(70, 88, 70), M.CorrodedMetal, { rot = A(0, 0.1, 0) })
+	S:box(24, 14.6, 20, 9, 9, 22, rgb(70, 88, 70), M.Metal, { rot = A(0, 0.1, 0) })
 	for i = 1, 8 do crate((S.cf * V(R(-48, 10), 0, 0)).X, (S.cf * V(0, 0, R(-28, -6))).Z, R(0, 90), R(2.4, 3.6), 1, if i % 3 == 0 then "Trunk" else nil) end
 	S:quest(48, 0.4, 28, "Battery")
 	S:quest(-50, 0.4, 30, "Antenna")
@@ -898,7 +899,7 @@ do
 end
 for i = 0, 2 do
 	local c = pick({ rgb(112, 58, 44), rgb(52, 78, 88), rgb(128, 104, 50), rgb(70, 88, 70) })
-	part(V(9, 9, 24), C(bx - 72 + i * 11, 5.1, bz + 66), c, M.CorrodedMetal)
+	part(V(9, 9, 24), C(bx - 72 + i * 11, 5.1, bz + 66), c, M.Metal)
 end
 car(7, bx + 20, bz + 64, 92, { y = 0.6 })
 car(8, bx - 30, bz - 66, 176, { y = 0.6 })
@@ -939,11 +940,11 @@ end
 ------------------------------------------------------------------ edge of the world: blocked exits, hills, skyline
 section("Border")
 for _, a in AVENUES do for _, s in { -1, 1 } do
-	for i = -1, 1 do part(V(9, 9, 22), C(a[1] + i * 12, 4.8, s * 447) * A(0, rad(90 + R(-8, 8)), 0), pick({ rgb(112, 58, 44), rgb(52, 78, 88), rgb(70, 88, 70), rgb(96, 92, 84) }), M.CorrodedMetal) end
-	part(V(9, 9, 24), C(a[1] + 4, 13.9, s * 447) * A(0, rad(86), 0), rgb(104, 76, 58), M.CorrodedMetal)
+	for i = -1, 1 do part(V(9, 9, 22), C(a[1] + i * 12, 4.8, s * 447) * A(0, rad(90 + R(-8, 8)), 0), pick({ rgb(112, 58, 44), rgb(52, 78, 88), rgb(70, 88, 70), rgb(96, 92, 84) }), M.Metal) end
+	part(V(9, 9, 24), C(a[1] + 4, 13.9, s * 447) * A(0, rad(86), 0), rgb(104, 76, 58), M.Metal)
 end end
 for _, b in STREETS do for _, s in { -1, 1 } do
-	for i = -1, 1 do part(V(9, 9, 22), C(s * 447, 4.8, b[1] + i * 13) * A(0, rad(R(-8, 8)), 0), pick({ rgb(112, 58, 44), rgb(52, 78, 88), rgb(70, 88, 70), rgb(96, 92, 84) }), M.CorrodedMetal) end
+	for i = -1, 1 do part(V(9, 9, 22), C(s * 447, 4.8, b[1] + i * 13) * A(0, rad(R(-8, 8)), 0), pick({ rgb(112, 58, 44), rgb(52, 78, 88), rgb(70, 88, 70), rgb(96, 92, 84) }), M.Metal) end
 end end
 for _, e in { { 0, -452, 920, 2 }, { 0, 452, 920, 2 }, { -452, 0, 2, 920 }, { 452, 0, 2, 920 } } do
 	local w = part(V(e[3], 200, e[4]), C(e[1], 90, e[2]), rgb(0, 0, 0), M.SmoothPlastic, { alpha = 1, shadow = false, name = "Boundary" })
@@ -978,6 +979,81 @@ marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(-20, 5, 62), V(14, 12, -120)), {}
 marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(-196, 9, 66), V(-90, 6, 130)), {}, "2")
 marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(310, 7, -28), V(366, 20, -120)), {}, "3")
 marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(-296, 6, 20), V(-380, 26, -300)), {}, "4")
+
+------------------------------------------------------------------ interior dressing: signs of people who left in a hurry
+section("Dressing")
+local solid = RaycastParams.new()
+solid.FilterType, solid.FilterDescendantsInstances, solid.RespectCanCollide = Enum.RaycastFilterType.Include, { Map }, true
+local NOTES = { "PROCURA-SE\nMARINA, 9 ANOS", "TOQUE DE RECOLHER\n20H", "FERVA A ÁGUA", "EVACUAÇÃO\nPONTE NORTE", "NÃO ABRA\nA PORTA", "FIQUE EM\nSILÊNCIO", "VACINAÇÃO\nSUSPENSA" }
+local WRITINGS = { "ELES OUVEM", "FOMOS PRO NORTE", "DIA 17", "NÃO FAÇA BARULHO", "PERDÃO", "TEM UM NO QUARTO", "89.7 FM" }
+local PAPER, CARD, STAIN = rgb(206, 200, 180), rgb(146, 116, 80), rgb(74, 62, 50)
+local function dressWall(cf) -- cf: on the wall, -Z pointing into the room
+	local kind = R(0, 1)
+	if kind < 0.24 then
+		local n = part(V(R(1.6, 2.1), R(2.1, 2.7), 0.04), cf * A(0, 0, rad(R(-5, 5))), PAPER, M.SmoothPlastic, { ghost = true, shadow = false, name = "Notice" })
+		text(n, Enum.NormalId.Front, pick(NOTES), rgb(50, 44, 40))
+	elseif kind < 0.34 then
+		graffiti(cf * C(0, 0.6, -0.03), 9, 2.2, pick(WRITINGS), rgb(126, 30, 26))
+	elseif kind < 0.5 then -- crooked frame
+		local f = cf * C(0, 0.8, -0.05) * A(0, 0, rad(R(-14, 14)))
+		local w, h = R(1.6, 3), R(1.4, 2.4)
+		part(V(w, h, 0.14), f, rgb(72, 52, 38), M.Wood, { ghost = true, shadow = false })
+		part(V(w - 0.35, h - 0.35, 0.18), f, pick({ rgb(96, 110, 104), rgb(130, 112, 84), rgb(84, 92, 112) }), M.SmoothPlastic, { ghost = true, shadow = false })
+	elseif kind < 0.72 then -- damp running down from the ceiling
+		for _ = 1, RI(2, 4) do
+			local h = R(2, 6)
+			part(V(R(0.3, 1.5), h, 0.03), cf * C(R(-2.5, 2.5), 5 - h / 2, -0.01), STAIN, M.SmoothPlastic, { ghost = true, alpha = R(0.72, 0.86), shadow = false })
+		end
+	elseif kind < 0.86 then -- plaster gone, brick showing
+		for _ = 1, RI(2, 3) do part(V(R(1.2, 3), R(0.8, 2.2), 0.04), cf * C(R(-1.6, 1.6), R(-1.5, 1.5), -0.01), rgb(118, 78, 62), M.Brick, { ghost = true, shadow = false }) end
+	else -- bloody hand marks
+		for _ = 1, RI(2, 5) do part(V(0.34, R(0.5, 1.8), 0.03), cf * C(R(-1, 1), R(-1.6, 0.6), -0.02) * A(0, 0, rad(R(-25, 25))), rgb(96, 20, 18), M.SmoothPlastic, { ghost = true, alpha = 0.25, shadow = false }) end
+	end
+end
+local function dressFloor(x, y, z)
+	local kind = R(0, 1)
+	local turn = A(0, R(0, 6.28), 0)
+	if kind < 0.45 then
+		for _ = 1, RI(3, 6) do part(V(0.75, 0.03, 1), C(x + R(-2.4, 2.4), y + R(0.02, 0.05), z + R(-2.4, 2.4)) * A(0, R(0, 6.28), 0), PAPER:Lerp(STAIN, R(0, 0.4)), M.SmoothPlastic, { ghost = true, shadow = false }) end
+	elseif kind < 0.65 then
+		for i = 1, RI(1, 3) do local k = R(1.1, 1.9) part(V(k, k * 0.8, k), C(x + R(-1.2, 1.2), y + k * 0.4, z + R(-1.2, 1.2)) * A(0, R(0, 6.28), 0), CARD:Lerp(STAIN, R(0, 0.3)), M.Cardboard, { ghost = true, shadow = false }) end
+	elseif kind < 0.8 then -- overturned chair
+		local c = C(x, y + 1, z) * turn * A(rad(88), 0, rad(R(-8, 8)))
+		part(V(1.9, 0.2, 1.9), c, rgb(104, 76, 54), M.Wood, { ghost = true })
+		part(V(1.9, 2, 0.2), c * C(0, 1, 0.85), rgb(104, 76, 54), M.Wood, { ghost = true })
+		for _, o in { V(-0.8, -0.95, -0.8), V(0.8, -0.95, -0.8), V(-0.8, -0.95, 0.8), V(0.8, -0.95, 0.8) } do part(V(0.2, 1.8, 0.2), c * C(o), rgb(88, 64, 46), M.Wood, { ghost = true, shadow = false }) end
+	elseif kind < 0.92 then -- rubble
+		for _ = 1, RI(3, 7) do local k = R(0.3, 1) part(V(k, k * 0.7, k), C(x + R(-1.8, 1.8), y + k * 0.25, z + R(-1.8, 1.8)) * A(R(0, 3), R(0, 3), 0), rgb(132, 126, 118), M.Concrete, { ghost = true, shadow = false }) end
+	else
+		part(V(0.04, R(3, 5), R(2.4, 4)), C(x, y + 0.03, z) * turn * A(0, 0, rad(90)), rgb(78, 16, 15), M.SmoothPlastic, { ghost = true, alpha = 0.3, cyl = true, shadow = false })
+	end
+end
+for _, room in CS:GetTagged("Interior") do
+	if room.Parent.Name ~= "Construction" then
+		local size = room.Size
+		for _ = 1, math.clamp(math.floor(size.X * size.Z / 75), 10, 46) do
+			local from = (room.CFrame * C(R(-0.46, 0.46) * size.X, 0, R(-0.46, 0.46) * size.Z)).Position
+			if size.Y > 20 and R(0, 1) < 0.5 then from = V(from.X, room.Position.Y + 5, from.Z) else from = V(from.X, room.Position.Y - size.Y / 2 + 5, from.Z) end
+			local ground = workspace:Raycast(from, V(0, -7, 0), solid)
+			if ground and ground.Normal.Y > 0.9 then
+				if R(0, 1) < 0.5 then dressFloor(from.X, ground.Position.Y, from.Z) end
+				local turn = RI(0, 3) * math.pi / 2
+				local direction = (A(0, turn, 0) * V(0, 0, 1))
+				local hit = workspace:Raycast(from, direction * 30, solid)
+				-- only on real walls: wide enough on both sides, no glass, no doors
+				if hit and math.abs(hit.Normal.Y) < 0.1 and hit.Instance.Name ~= "Panel" and hit.Instance.Transparency == 0 then
+					local cf = CFrame.lookAlong(hit.Position + hit.Normal * 0.03, hit.Normal)
+					local flat = true
+					for _, o in { V(-2.6, 2, -1), V(2.6, 2, -1), V(-2.6, -2, -1), V(2.6, -2, -1) } do
+						local probe = workspace:Raycast(cf * o, -hit.Normal * 1.4, solid)
+						if not probe or probe.Instance.Name == "Panel" or (probe.Position - hit.Position):Dot(hit.Normal) > 0.1 then flat = false break end
+					end
+					if flat then dressWall(cf) end
+				end
+			end
+		end
+	end
+end
 
 ------------------------------------------------------------------ light, sky, air
 for _, c in Lighting:GetChildren() do c:Destroy() end
