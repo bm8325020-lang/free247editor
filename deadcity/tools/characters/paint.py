@@ -46,7 +46,7 @@ def skin(meshes, N, src, eye, mouth, zombie=0, seed=1, tint=(.80, .86, .78), wou
     h = (c.mean(2) - .5) * 1.2; r = np.full((N, N), .52) + n2 * .03; rng = np.random.default_rng(seed)
     head = np.nan_to_num(P[..., 1], nan=0) > mouth[1] - .35
     for e in eye: # shadow in the sockets, darker and bruised on the dead
-        c = over(c, (.20, .11, .12) if zombie else (.36, .22, .17), smooth(-dist(P, e + [0, .0, -.02], (1, 1.3, 1)), -.165, -.05) * (.82 * zombie + .22 * (1 - zombie)))
+        c = over(c, (.27, .15, .15) if zombie else (.36, .22, .17), smooth(-dist(P, e + [0, .012, -.02], (1, 1.5, 1)), -.15, -.03) * (.52 * zombie + .22 * (1 - zombie)))
     if stubble:
         jaw = smooth(-dist(P, mouth + [0, -.10, .12], (1, 1.25, .8)), -.44, -.24) * head; jaw = jaw * smooth(-np.nan_to_num(P[..., 1], nan=9), -mouth[1] - .10, -mouth[1] + .0) * smooth(np.nan_to_num(P[..., 1], nan=0), mouth[1] - .42, mouth[1] - .30)
         grain = .62 + .38 * smooth(fbm(N, seed + 7, .2, 120), -1, 1); c = c * (1 - (1 - np.array([.44, .42, .44])) * (jaw * grain * stubble)[..., None])
@@ -68,7 +68,7 @@ def skin(meshes, N, src, eye, mouth, zombie=0, seed=1, tint=(.80, .86, .78), wou
     hidden = np.isnan(P[..., 0]); flat = np.median(c[~hidden], 0); c[hidden] = flat; h[hidden] = 0; r[hidden] = .6
     # eyes and teeth live in unused corners of the sheet
     k = N // 8; E = img(f'{MH}eyes/materials/{eyecol}_eye.png', k)
-    if zombie: g = grey(E); yy, xx = np.mgrid[0:k, 0:k] / k - .5; E = (g * .55 + .32) * np.array([.92, .90, .72]); E = over(E, (.5, .12, .1), smooth(np.abs(fbm(k, seed, 1.2, 2)) * -1, -.12, 0) * .5)
+    if zombie: g = grey(E); yy, xx = np.mgrid[0:k, 0:k] / k - .5; E = (g * .62 + .12) * np.array([.92, .88, .70]); E = over(E, (.5, .12, .1), smooth(np.abs(fbm(k, seed, 1.2, 2)) * -1, -.12, 0) * .5)
     c[-k:, -k:] = np.clip(E * (.95 if not zombie else 1), 0, 1); r[-k:, -k:] = .12; h[-k:, -k:] = 0
     tp = glob.glob(f'{MH}teeth/materials/*.png'); T = img(tp[0], k) if tp else np.ones((k, k, 3)) * .8
     if zombie: T = T * np.array([.62, .5, .32]); T = over(T, (.25, .03, .03), smooth(fbm(k, seed + 9, 1.5), -.3, .8) * .7)
@@ -76,7 +76,7 @@ def skin(meshes, N, src, eye, mouth, zombie=0, seed=1, tint=(.80, .86, .78), wou
     for m in meshes: # move the proxies' UVs into those corners
         if m.get('kind'):
             ox = 7 / 8 if 'eyes' in m['kind'] else 6 / 8; m['uv'] = m['uv'] % 1.0001 / 8 * .98 + np.array([ox + .001, .001])
-    return np.clip(c, 0, 1), normal_from(h, 1.5 if not zombie else 2.6), r
+    return np.clip(c * (.84 if zombie else .95), 0, 1), normal_from(h, 1.5 if not zombie else 2.6), r
 
 def cloth(meshes, names, N, chest, zombie=0, seed=1, hue=None, dirt=.5, blood=1.0, logo=False, gain=1.0):
     """suit in the left 2/3 of the sheet, shoes on the right; merged so a body costs one draw call"""
@@ -87,7 +87,7 @@ def cloth(meshes, names, N, chest, zombie=0, seed=1, hue=None, dirt=.5, blood=1.
         c = img(f('diffuse'), S); P = bake([m], S); n1, n2 = fbm(S, seed + k * 5), fbm(S, seed + 1 + k * 5, 1.3, 6)
         nm = img(f('normal'), S) * 2 - 1 if f('normal') else np.dstack([np.zeros((S, S)), np.zeros((S, S)), np.ones((S, S))])
         if logo and not shoe: # the stock print goes: fill it with the surrounding cloth
-            mark = smooth(-dist(P, chest, (1, 1, .6)), -.55, -.42) * np.nan_to_num(P[..., 2] < chest[2] + .5); ring = (dist(P, chest, (1, 1, .6)) > .56) & (dist(P, chest, (1, 1, .6)) < .75) & (np.nan_to_num(P[..., 2], nan=9) < chest[2] + .4)
+            mark = smooth(-dist(P, chest - [0, .14, 0], (1, 1, .6)), -.66, -.52) * np.nan_to_num(P[..., 2] < chest[2] + .5); ring = (dist(P, chest - [0, .14, 0], (1, 1, .6)) > .68) & (dist(P, chest - [0, .14, 0], (1, 1, .6)) < .85) & (np.nan_to_num(P[..., 2], nan=9) < chest[2] + .4)
             fill = np.median(c[ring], 0) if ring.any() else c.mean((0, 1)); c = c * (1 - mark[..., None]) + (fill * (1 + n2[..., None] * .05)) * mark[..., None]
         if f('ao'): c *= (.35 + .65 * img(f('ao'), S, 'L'))[..., None]
         if hue is not None and not shoe: # recolour only the upper garment
@@ -100,9 +100,11 @@ def cloth(meshes, names, N, chest, zombie=0, seed=1, hue=None, dirt=.5, blood=1.
             b = smooth(-(dist(P, chest + [0, .25, 0], (1, .62, .5)) / .62 + n1 * .42 + n2 * .2), -1.05, -.35)
             sp = smooth(n1 * .5 + fbm(S, seed + 4, 1.1, 5) * .8, 1.55, 1.95) * .8; b = np.clip(b + sp, 0, 1) * blood; c = stain(c, b * .9, (.25, .045, .035), (.045, .006, .005)); r = r * (1 - b) + .5 * b
             rng = np.random.default_rng(seed); pts = P[~np.isnan(P[..., 0])]
-            for _ in range(7): # slashed cloth with the wound showing through
+            for _ in range(3): # torn cloth, dark inside
                 p = pts[rng.integers(len(pts))]; a = rng.uniform(-.7, .7); q = np.nan_to_num(P - p, nan=9); u = q[..., 0] * np.cos(a) + q[..., 1] * np.sin(a); w = -q[..., 0] * np.sin(a) + q[..., 1] * np.cos(a)
-                L = rng.uniform(.18, .42); t = smooth(-(np.abs(w + n2 * .012) / (.035 * np.clip(1 - (u / L) ** 2, .01, 1)) + np.abs(q[..., 2]) * 1.5), -1.3, -.7) * (np.abs(u) < L); c = over(c, (.10, .02, .02), t); h -= t * 1.5; r = r * (1 - t) + .3 * t
+                L = rng.uniform(.18, .42); t = smooth(-(np.abs(w + n2 * .012) / (.035 * np.clip(1 - (u / L) ** 2, .01, 1)) + np.abs(q[..., 2]) * 1.5), -1.3, -.7) * (np.abs(u) < L); c = over(c, (.09, .055, .05), t * .8); h -= t * 1.5; r = r * (1 - t) + .3 * t
+        # six weeks outdoors: dye fades towards one dusty range, so no white shirt glows and no black suit is a hole
+        k = (.64 if zombie else .72) / (grey(c) + .36); c = c * k; g = grey(c); c = g + (c - g) * (.62 if zombie else .85); c = c * (np.array([1, .97, .90]) if zombie else 1)
         nh = normal_from(h, 2.0); nm = nm.copy(); nm[..., :2] += nh[..., :2]; nm /= np.linalg.norm(nm, axis=2, keepdims=True)
         x0, y0 = (N * 3 // 4, N * 3 // 4) if shoe else (0, N // 4)  # both boxes touch the bottom of the sheet
         C[y0:y0 + S, x0:x0 + S], Nn[y0:y0 + S, x0:x0 + S], R[y0:y0 + S, x0:x0 + S] = np.clip(c, 0, 1), nm, r

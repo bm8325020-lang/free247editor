@@ -67,7 +67,7 @@ local function melee(player: Player)
 	combo[player] = if now - (lastAttack[player] or 0) < COMBO_WINDOW then (combo[player] or 0) % 3 + 1 else 1
 	local heavy = combo[player] == 3
 	lastAttack[player] = now
-	character:SetAttribute("SwingHeavy", heavy)
+	character:SetAttribute("SwingStep", combo[player])
 	character:SetAttribute("SwingId", ((character:GetAttribute("SwingId") :: number?) or 0) + 1)
 	Net.get("Effect"):FireAllClients("swing", { player = player, position = root.Position, heavy = heavy })
 	task.delay(weapon.windup, function()

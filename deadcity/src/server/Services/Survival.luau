@@ -1,6 +1,7 @@
 --!strict
 -- Hunger, thirst, stamina, bleeding, stance (walk / sprint / crouch / aim), using consumables, damage.
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -90,7 +91,10 @@ local function useItem(player: Player, id: any)
 	local useTime = item.useTime :: number
 	profile.busyUntil = os.clock() + useTime
 	Net.get("Progress"):FireClient(player, item.name, useTime)
-	local character = player.Character
+	local character = player.Character :: Model
+	character:SetAttribute("UseKind", if item.kind == "medical" and id ~= "Painkillers" then "wrap" elseif item.kind == "drink" then "drink" else "eat")
+	character:SetAttribute("UseFor", useTime)
+	character:SetAttribute("UseId", ((character:GetAttribute("UseId") :: number?) or 0) + 1) -- last: clients start on this
 	local root = humanoid.RootPart
 	if root and item.sound then
 		Net.get("Effect"):FireAllClients("sound", { name = item.sound, position = root.Position })
@@ -166,7 +170,29 @@ local function step(player: Player, v: Vitals, dt: number)
 	publish(player, v)
 end
 
+-- Everyone sees the hand go out, and the knees bend when the thing is on the floor.
+local function reach(prompt: ProximityPrompt, player: Player, duration: number)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local holder = prompt.Parent
+	if not character or not root or not root:IsA("BasePart") or not holder then
+		return
+	end
+	local at = if holder:IsA("Attachment") then holder.WorldPosition elseif holder:IsA("BasePart") then holder.Position else root.Position
+	character:SetAttribute("ReachLow", math.clamp((root.Position.Y - at.Y - 0.6) / 1.6, 0, 1))
+	character:SetAttribute("ReachFor", duration)
+	character:SetAttribute("ReachId", ((character:GetAttribute("ReachId") :: number?) or 0) + 1)
+end
+
 function Survival.start()
+	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt, player)
+		reach(prompt, player, prompt.HoldDuration + 0.25)
+	end)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+		if prompt.HoldDuration <= 0 then
+			reach(prompt, player, 0.65)
+		end
+	end)
 	Net.get("Stance").OnServerEvent:Connect(function(player, want, look)
 		local v = vitals[player]
 		if v and type(want) == "string" and STANCES[want] then

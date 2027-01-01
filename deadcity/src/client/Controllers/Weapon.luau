@@ -191,7 +191,7 @@ local function attack()
 		if prey and prey.distance > 3.2 then
 			root.AssemblyLinearVelocity += prey.direction * math.min(16, (prey.distance - 2.4) * 6)
 		end
-		RigAnimator.swing(heavy)
+		RigAnimator.swing(comboStep)
 		CameraRig.jolt(if heavy then 1.6 else 0.3, if heavy then 0 else -side * 1.1, 0)
 		SoundPlayer.at("Swing", root.Position, if heavy then 1.25 else 1)
 		Net.get("Melee"):FireServer()

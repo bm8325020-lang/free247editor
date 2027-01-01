@@ -23,4 +23,6 @@ core = core.replace("--@DISTRICTS@", open(f"{here}/build_districts.luau").read()
 call("run_luau", code=core, target="edit", timeout=300)
 call("run_luau", code='game.ServerStorage.Packs:Destroy() for _, d in game:GetDescendants() do if d.Name=="Packs" then d:Destroy() end end', target="edit", timeout=60)
 call("run_luau", code=open(f"{here}/build_materials.luau").read().replace("@VISUAL@", open(f"{here}/visual_assets.json").read()), target="edit", timeout=60)
+bodies = os.environ.get("BODIES")  # optional: JSON with the ids of the character meshes and textures
+if bodies: call("run_luau", code=open(f"{here}/build_bodies.luau").read().replace("@BODIES@", open(bodies).read()), target="edit", timeout=60)
 call("save_place", file=out)

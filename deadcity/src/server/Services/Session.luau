@@ -59,6 +59,7 @@ local function spawnPlayer(player: Player)
 	task.wait()
 	new:PivotTo(point.CFrame + Vector3.new(0, 3.2, 0))
 	Outfit.dress(new)
+	newHumanoid.BreakJointsOnDeath = false -- the fall is animated, not a heap of parts
 	PlayerData.add(player, "Bandage", 1)
 	PlayerData.add(player, "Water", 1)
 	PlayerData.add(player, "ChairLeg", 1)
@@ -70,6 +71,9 @@ local function spawnPlayer(player: Player)
 	spawning[player] = nil
 
 	newHumanoid.Died:Once(function()
+		task.delay(if newHumanoid.FloorMaterial == Enum.Material.Air then 0.8 else 0, function()
+			root.Anchored = true
+		end)
 		local profile = PlayerData.get(player)
 		if not profile or not profile.alive then
 			return

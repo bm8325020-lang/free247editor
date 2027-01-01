@@ -15,7 +15,7 @@ CAST = {
     'trucker': z(['male_casualsuit03', 'shoes01'], 'young_darkskinned_male', 71, ['afro01'], gender='male', race='african', muscle='average', age='young', weight='average', tint=(1.25, 1.2, 1.12), gain=1.2),
     'cook': z(['male_casualsuit06', 'shoes04'], 'middleage_lightskinned_male', 88, ['short03'], logo=True, dirt=.9, muscle='min', age='middle', weight='max', tint=(.86, .82, .70)),
     'widow': z(['male_casualsuit01', 'shoes04'], 'old_lightskinned_male', 93, [], muscle='min', age='old', weight='min', tint=(.74, .80, .76), gore=1.2),
-    'jogger': z(['female_sportsuit01', 'shoes06'], 'young_lightskinned_female2', 104, ['ponytail01'], (.42, .20, .17), gender='female', muscle='max', age='young', weight='min', tint=(.80, .82, .76)),
+    'jogger': z(['female_casualsuit02', 'shoes06'], 'young_lightskinned_female2', 104, ['ponytail01'], (.42, .20, .17), logo=True, gender='female', muscle='max', age='young', weight='min', tint=(.80, .82, .76)),
     'skater': z(['male_casualsuit02', 'shoes05'], 'young_lightskinned_male2', 117, ['short03'], (.22, .29, .24), True, muscle='average', age='young', weight='min', htint=(.7, .6, .5)),
     'brute': z(['male_worksuit01', 'shoes01'], 'middleage_darkskinned_male', 125, [], muscle='max', age='middle', weight='max', height=.9, blood=1.3, gore=1.4, dirt=1., tint=(1.15, 1.05, .98), gain=.72, mouth=.8),
     'listener': z(['male_casualsuit04', 'shoes03'], 'old_lightskinned_male', 138, [], (.25, .25, .24), True, muscle='min', age='old', weight='min', height=.5, tint=(1.12, 1.14, 1.10), gore=.8, mouth=1.0, blood=.9),

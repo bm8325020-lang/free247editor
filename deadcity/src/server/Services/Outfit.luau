@@ -43,7 +43,23 @@ function Outfit.backpack(character: Model)
 	attach(character, "UpperTorso", "PackRoll", Vector3.new(1.8, 0.55, 0.55), CFrame.new(0, 1.05, 0.9), Color3.fromRGB(124, 126, 102), Enum.PartType.Cylinder)
 end
 
+-- Realistic cycles instead of the cartoon default ones. Same published Roblox animations any avatar can wear.
+local CYCLES = { idle = 2510196951, walk = 2510202577, run = 2510198475 }
+local function walkCycles(character: Model)
+	local animate = character:FindFirstChild("Animate")
+	for name, id in CYCLES do
+		local set = animate and animate:FindFirstChild(name)
+		for _, animation in if set then set:GetChildren() else {} do
+			if animation:IsA("Animation") then
+				animation.AnimationId = "rbxassetid://" .. id
+			end
+		end
+	end
+end
+
 function Outfit.dress(character: Model)
+	character:SetAttribute("Body", "survivor")
+	walkCycles(character)
 	if character:FindFirstChildOfClass("Shirt") or character:FindFirstChildOfClass("Pants") then
 		return
 	end
