@@ -62,8 +62,8 @@ local DUSK: Grade = {
 	density = 0.4, haze = 4.6, air = Color3.fromRGB(150, 108, 78), decay = Color3.fromRGB(84, 50, 38), tint = Color3.fromRGB(255, 238, 224), glare = 0.35,
 }
 local NIGHT: Grade = {
-	ambient = Color3.fromRGB(96, 108, 134), outdoor = Color3.fromRGB(130, 148, 184), sun = Color3.fromRGB(150, 176, 226), brightness = 2, exposure = 0.9, skylight = 0.5,
-	density = 0.42, haze = 3, air = Color3.fromRGB(52, 64, 84), decay = Color3.fromRGB(22, 28, 42), tint = Color3.fromRGB(226, 234, 255), glare = 0,
+	ambient = Color3.fromRGB(104, 108, 122), outdoor = Color3.fromRGB(128, 136, 158), sun = Color3.fromRGB(170, 188, 226), brightness = 2, exposure = 0.7, skylight = 0.4,
+	density = 0.46, haze = 3, air = Color3.fromRGB(64, 74, 92), decay = Color3.fromRGB(30, 36, 50), tint = Color3.fromRGB(226, 234, 255), glare = 0,
 }
 local function blend(a: Grade, b: Grade, k: number): Grade
 	local out = {}

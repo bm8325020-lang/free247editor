@@ -10,6 +10,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local CameraRig = require(script.Parent.CameraRig)
 local Debris3D = require(script.Parent.Debris3D)
 local RigAnimator = require(script.Parent.RigAnimator)
+local Viewmodel = require(script.Parent.Viewmodel)
 local SoundPlayer = require(script.Parent.SoundPlayer)
 local State = require(script.Parent.State)
 local Visuals = require(script.Parent.Visuals)
@@ -132,6 +133,9 @@ local function burst(name: string, position: Vector3, direction: Vector3, count:
 end
 
 local function muzzleOf(character: Model): Vector3?
+	if character == Players.LocalPlayer.Character and Viewmodel.muzzle() then
+		return Viewmodel.muzzle()
+	end
 	local held = character:FindFirstChild("HeldWeapon")
 	local muzzle = held and held:FindFirstChild("Muzzle", true)
 	if muzzle and muzzle:IsA("Attachment") then
@@ -342,6 +346,9 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	reload = function(data)
 		RigAnimator.reload(data.player, data.duration)
+		if data.player == Players.LocalPlayer then
+			Viewmodel.reload(data.duration)
+		end
 		local character = data.player.Character
 		if character and character.PrimaryPart then
 			SoundPlayer.at(data.name, character.PrimaryPart.Position)

@@ -1,13 +1,13 @@
 --!strict
--- Over-the-shoulder camera with collision, recoil and shake. Also drives the menu and death shots,
--- and turns the character towards the camera while fighting.
+-- First-person camera with head bob, recoil and shake; the arms hang from it (see Viewmodel).
+-- Also drives the menu and death shots and keeps the body turned to where the player looks.
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local Ambience = require(script.Parent.Ambience)
 local State = require(script.Parent.State)
+local Viewmodel = require(script.Parent.Viewmodel)
 
 local CameraRig = {}
 local player = Players.LocalPlayer
@@ -16,7 +16,7 @@ local recoil, recoilTarget = 0, 0
 local shakePower = 0
 local jolt, joltTarget = Vector3.zero, Vector3.zero -- pitch, yaw, roll pushed by blows
 local fovPunch = 0
-local distance, shoulder, height, fov = 7.8, 2.5, 2.2, 70
+local height, fov = 1.75, 72
 local focus: Vector3? = nil
 local lookTouch: InputObject? = nil
 local lastTouch = Vector2.zero
@@ -76,6 +76,28 @@ local function menuCamera(camera: Camera, now: number)
 	camera.CFrame = shot.CFrame * CFrame.new((t - 0.5) * 5, 0, -t * 7) * CFrame.Angles(0, (0.5 - t) * 0.1, 0)
 end
 
+local hidden = -1
+local hiddenBody: Model? = nil
+local hiddenCheck = 0
+local function showBody(character: Model, transparency: number)
+	hiddenCheck += 1
+	if hidden == transparency and hiddenBody == character and hiddenCheck % 20 ~= 0 then
+		return
+	end
+	hidden, hiddenBody = transparency, character
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and part.LocalTransparencyModifier ~= transparency then
+			part.LocalTransparencyModifier = transparency
+		end
+	end
+	local head = character:FindFirstChild("Head")
+	local lamp = head and head:FindFirstChild("Flashlight")
+	if lamp and lamp:IsA("SpotLight") then
+		lamp.Range = if transparency > 0 then 0 else 60 -- on this screen the torch in the hand does the lighting
+	end
+end
+
+local stride, walking = 0, 0
 local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -99,12 +121,15 @@ local function step(dt: number)
 	local root = humanoid and humanoid.RootPart
 	if not data.playing and not data.dead or not character or not humanoid or not root then
 		focus = nil
+		Viewmodel.hide()
 		menuCamera(camera, now)
 		return
 	end
 	if data.dead then
 		-- slow overhead orbit of the body
-		local center = focus or root.Position
+		Viewmodel.hide()
+		showBody(character, 0)
+		local center = root.Position
 		local angle = now * 0.08
 		camera.CFrame = CFrame.lookAt(center + Vector3.new(math.cos(angle) * 9, 7, math.sin(angle) * 9), center)
 		return
@@ -130,58 +155,52 @@ local function step(dt: number)
 	fovPunch *= math.max(0, 1 - dt * 9)
 
 	local ease = math.min(1, dt * 11)
+	local velocity = root.AssemblyLinearVelocity
+	local speed = Vector2.new(velocity.X, velocity.Z).Magnitude
+	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
 	local sprinting = player:GetAttribute("Stance") == "sprint" and humanoid.MoveDirection.Magnitude > 0.1
-	-- rooms are small: stay close so that walls do not fill the screen
-	local indoors = Ambience.indoors
-	distance += ((if data.aiming then 4.1 elseif indoors then 5.4 else 7.6) - distance) * ease
-	shoulder += ((if data.aiming then 1.9 elseif indoors then 2.7 else 3) - shoulder) * ease
-	height += ((if data.crouching then 1.2 elseif data.aiming then 2.1 else 2.8) - height) * ease
-	fov += ((if data.aiming then 50 elseif sprinting then 76 else 70) - fov) * ease
+	height += ((if data.crouching then 0.35 else 1.75) - height) * ease
+	fov += ((if data.aiming then 50 elseif sprinting then 80 else 72) - fov) * ease
 
-	local base = root.Position + Vector3.new(0, height, 0)
-	local previous = focus
-	-- follow vertically with a little lag so stairs do not jolt the view
-	local follow = if previous and (previous - base).Magnitude < 12
-		then Vector3.new(base.X, previous.Y + (base.Y - previous.Y) * math.min(1, dt * 14), base.Z)
-		else base
-	focus = follow
-
-	local rotation = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch + recoil, 0, 0)
-	local map = workspace:FindFirstChild("Map")
-	params.FilterDescendantsInstances = if map then { map, workspace.Terrain } else { workspace.Terrain }
-	-- focus -> shoulder -> back, each step shortened by whatever is in the way
-	local right = rotation.RightVector * shoulder
-	local side = workspace:Spherecast(follow, 0.45, right, params)
-	local shoulderPoint = follow + (if side then right.Unit * math.max(0, side.Distance - 0.1) else right)
-	local back = -rotation.LookVector * distance
-	local wall = workspace:Spherecast(shoulderPoint, 0.45, back, params)
-	local position = shoulderPoint + (if wall then back.Unit * math.max(0.4, wall.Distance - 0.15) else back)
-
-	camera.FieldOfView = fov + fovPunch
-	camera.CFrame = CFrame.new(position) * rotation * CFrame.Angles(jolt.X, jolt.Y, jolt.Z) * shakeOffset(now)
-	camera.Focus = CFrame.new(follow)
-	data.cameraYaw = yaw
-
-	-- hide our own body when the camera is pushed into it
-	local near = math.clamp((3 - (position - follow).Magnitude) / 1.4, 0, 1)
-	for _, part in character:GetDescendants() do
-		if part:IsA("BasePart") and part.LocalTransparencyModifier ~= near then
-			part.LocalTransparencyModifier = near
+	-- thumbs turn slowly: a swing carries the view to whoever it is meant for
+	local prey = data.meleeTarget
+	if prey and now < data.faceCameraUntil and not data.aiming and prey.Parent then
+		local offset = prey.Position - root.Position
+		local wanted = math.atan2(-offset.X, -offset.Z)
+		local gap = (wanted - yaw + math.pi) % (2 * math.pi) - math.pi
+		if offset.Magnitude > 1 then
+			yaw += gap * math.min(1, dt * (if data.touch then 11 else 3.5))
 		end
 	end
 
-	local facing = data.aiming or now < data.faceCameraUntil
-	humanoid.AutoRotate = not facing
-	if facing and humanoid.Health > 0 then
-		-- melee turns towards the picked target, guns always follow the crosshair
-		local heading = yaw
-		local prey = data.meleeTarget
-		if prey and prey.Parent and not data.aiming then
-			local offset = prey.Position - root.Position
-			heading = math.atan2(-offset.X, -offset.Z)
-		end
-		local target = CFrame.new(root.Position) * CFrame.Angles(0, heading, 0)
-		root.CFrame = root.CFrame:Lerp(target, math.min(1, dt * 18))
+	-- follow vertically with a little lag so stairs do not jolt the view
+	local base = root.Position + Vector3.new(0, height, 0)
+	local previous = focus
+	local follow = if previous and (previous - base).Magnitude < 6 then Vector3.new(base.X, previous.Y + (base.Y - previous.Y) * math.min(1, dt * 16), base.Z) else base
+	focus = follow
+	stride = stride + dt * (if sprinting then 11.5 else 8) * math.clamp(speed / 9, 0, 1.4)
+	walking += ((if grounded then math.clamp(speed / 12, 0, 1.4) else 0) - walking) * math.min(1, dt * 8)
+	local bob = Vector3.new(math.cos(stride) * 0.05, -math.abs(math.sin(stride)) * 0.11, 0) * walking * (if data.aiming then 0.3 else 1)
+
+	local heading = CFrame.Angles(0, yaw, 0)
+	local rotation = heading * CFrame.Angles(pitch + recoil, 0, 0)
+	local eye = CFrame.new(follow + heading:VectorToWorldSpace(bob + Vector3.new(0, 0, -0.25))) * rotation * CFrame.Angles(jolt.X, jolt.Y, jolt.Z + math.cos(stride) * 0.006 * walking)
+	camera.FieldOfView = fov + fovPunch
+	camera.CFrame = eye * shakeOffset(now)
+	camera.Focus = CFrame.new(follow)
+	data.cameraYaw = yaw
+
+	local map = workspace:FindFirstChild("Map")
+	params.FilterDescendantsInstances = { map :: any }
+	local ahead = workspace:Raycast(eye.Position, eye.LookVector * 2.6, params)
+	local wall = if ahead and ahead.Instance.CanCollide then 1 - ahead.Distance / 2.6 else 0
+	showBody(character, 1)
+	Viewmodel.update(character, eye, speed, grounded, wall, dt)
+
+	-- the body always faces where the eyes do
+	humanoid.AutoRotate = false
+	if humanoid.Health > 0 and not root.Anchored then
+		root.CFrame = CFrame.new(root.Position) * heading
 	end
 end
 

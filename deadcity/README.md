@@ -1,15 +1,8 @@
 # Último Sinal
 
-Sobrevivência zumbi em terceira pessoa para Roblox. Saia da casa sitiada, chegue ao abrigo, resgate três sobreviventes, conserte a torre de rádio, aguente o cerco e embarque no helicóptero.
+Sobrevivência zumbi em primeira pessoa, numa cidade à noite, para Roblox. Saia da casa sitiada, chegue ao abrigo, resgate três sobreviventes, conserte a torre de rádio, aguente o cerco e embarque no helicóptero.
 
-![Casa sitiada](docs/casa.jpg)
-
-| | |
-|---|---|
-| ![Abrigo 89](docs/acampamento.jpg) | ![Rua](docs/rua.jpg) |
-| ![Cerco](docs/cerco.jpg) | ![Noite no celular](docs/noite.jpg) |
-
-As fotos são do próprio jogo, só com materiais padrão da Roblox.
+![Rua principal](docs/v3.jpg)
 
 ## Jogar
 
@@ -37,29 +30,19 @@ No celular os botões aparecem sozinhos. Há suporte a controle, não testado.
 5. **A torre**: instale as peças e segure 95 segundos, em cinco ondas. Não se tranque na estação: recue, circule e atire.
 6. **O helicóptero**: corra até o heliponto militar.
 
-No **Abrigo 89** zumbi não entra e a vida volta aos poucos. Matar, vasculhar e cumprir capítulos rende sucata, que compra comida, armas, munição e duas melhorias. Cada pessoa resgatada abre uma banca. Ao morrer você volta ao abrigo, a campanha continua, a mochila fica onde você caiu e 15% da sucata se perde. Quem joga junto divide os capítulos.
+No **Abrigo 89** zumbi não entra e a vida volta aos poucos. Matar, vasculhar e cumprir capítulos rende sucata, que compra comida, armas, munição e duas melhorias. Cada pessoa resgatada abre uma banca. Ao morrer você volta sozinho em 8 segundos (ou no botão) ao abrigo, a campanha continua, a mochila fica onde você caiu e 15% da sucata se perde. Quem joga junto divide os capítulos.
 
 ## Zumbis e animação
 
-- `tools/build_models.luau` monta os 14 zumbis só com peças: nenhuma imagem para enviar. São 8 comuns, 3 corredores, 2 brutos e 1 ouvinte.
+- Zumbis, sobreviventes e os braços em primeira pessoa usam corpos humanos com textura, guardados como texto dentro do próprio arquivo (`ReplicatedStorage.Bodies`) e montados na tela de cada jogador por `src/client/Controllers/Bodies.luau`. Nada precisa ser enviado para a conta Roblox. Se o aparelho não conseguir montar, aparece o corpo padrão da Roblox.
 - `src/client/Controllers/Motion.luau` guarda os movimentos: jeitos de andar e correr, ataques, poses de espera, susto, procura, e o conjunto do jogador. Os ciclos de base são animações publicadas pela Roblox.
 - Cada zumbi recebe um número fixo (`Seed`) ao nascer, que define como ele anda. Todos os jogadores veem o mesmo.
 
 ## Visual
 
-Nenhuma imagem é enviada: só materiais, céu e nuvens padrão da Roblox. `tools/visual_assets.json` é apenas o registro de imagens antigas, que o jogo não usa mais.
-
-| Recurso | Como está |
-|---|---|
-| Sombras suaves, oclusão de ambiente, dispersão de luz, partículas, correção de cor | Nativos da Roblox |
-| Mapas de normais e rugosidade | Nativos, dentro dos materiais padrão |
-| Luz volumétrica | Raios de sol nativos, mais feixes desenhados à mão |
-| Ruído procedural | Nas formas do cenário, na tremida da câmera e nas luzes que piscam |
-| Desfoque de movimento | Imitado: a tela inteira borra ao girar rápido |
-| Reflexo planar | Imitado: cópia espelhada embaixo da poça da rua principal |
-| Céu HDRI | Não tem. É o céu padrão da Roblox |
-
-Para pesar menos, `src/client/Controllers/Culling.luau` tira do mundo, só na tela de quem joga, o que está longe. No celular ficam de 4,3 mil a 6,6 mil peças visíveis, contra 16,1 mil antes.
+- Fachadas, asfalto, calçada, tijolo e reboco são fotos de domínio público, também guardadas como texto (`ReplicatedStorage.Pictures`) e montadas por `Pictures.luau`.
+- Noite com neblina, lanterna, postes e fogo. Sombras dinâmicas, desfoque e brilho ficam desligados para o celular.
+- O mapa tem cerca de 3,2 mil peças (o anterior passava de 16 mil). `Culling.luau` tira do mundo, só na tela de quem joga, o que está longe.
 
 ## Onde mexer
 

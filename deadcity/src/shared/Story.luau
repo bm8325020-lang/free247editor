@@ -34,19 +34,19 @@ Story.People = {
 Story.Missions = {
 	{
 		part = "Battery", who = "Neto", title = "A OFICINA", place = "POSTO", brief = "Neto foi buscar a bateria na oficina do posto e não voltou.",
-		area = Vector3.new(-110, 2, 160), partAt = { Vector3.new(-142, 2, 157), Vector3.new(-51, 2, 177) }, whoAt = Vector3.new(-91, 2, 187),
+		area = Vector3.new(-62, 2, 62), partAt = { Vector3.new(-42, 2, 77) }, whoAt = Vector3.new(-74, 2, 77),
 		plea = { { "Neto", "Fala baixo! Eles estão do lado de fora. Se eu sair daqui, eles vêm." } },
 		thanks = { { "Neto", "Achei que ia morrer aqui dentro. A bateria ainda está na oficina, pega ela." }, { "Neto", "Vou pro acampamento com as ferramentas. Lá eu reforço a sua arma." } },
 	},
 	{
 		part = "Antenna", who = "Rocha", title = "A DELEGACIA", place = "DELEGACIA", brief = "O sargento Rocha parou de responder. O módulo de antena está com ele.",
-		area = Vector3.new(119, 2, -130), partAt = { Vector3.new(95, 2, -167) }, whoAt = Vector3.new(155, 2, -121),
+		area = Vector3.new(-146, 2, -50), partAt = { Vector3.new(-163, 2, -68) }, whoAt = Vector3.new(-133, 2, -62),
 		plea = { { "Rocha", "Não sou um deles. Me cobre que eu abro caminho. Estão vindo!" } },
 		thanks = { { "Rocha", "Doze anos neste prédio. Hoje saio pela última vez." }, { "Rocha", "O módulo de antena ficou nos fundos. Te espero no acampamento com o que sobrou do arsenal." } },
 	},
 	{
 		part = "Fuse", who = "Livia", title = "O HOSPITAL", place = "HOSPITAL", brief = "Alguém pisca uma lanterna no hospital. O gerador de lá tem o fusível.",
-		area = Vector3.new(361, 2, -150), partAt = { Vector3.new(415, 2, -153) }, whoAt = Vector3.new(305, 2, -171),
+		area = Vector3.new(82, 2, -60), partAt = { Vector3.new(52, 2, -77) }, whoAt = Vector3.new(106, 2, -74),
 		plea = { { "Livia", "Você está ferido? Não? Então fica na porta. O barulho acordou a ala inteira." } },
 		thanks = { { "Livia", "Fiquei até o último paciente. Não tem mais ninguém para tratar aqui." }, { "Livia", "O fusível é do gerador, na outra ala. No acampamento eu cuido de vocês." } },
 	},
@@ -63,7 +63,7 @@ Story.Lines = {
 	ready = { { "Radio", "Gerador ligado. Transmissor pronto. Só ligue quando estiver preparado." } },
 	siege = { { "Pilot", "89.7, recebido. Estou a noventa segundos. Segurem a torre." }, { "Celia", "Eles estão subindo o morro. Não deixa entrar!" } },
 	failed = { { "Celia", "A torre caiu, mas o transmissor está inteiro. Dá para tentar de novo." } },
-	extraction = { { "Pilot", "Vejo vocês. Vou pousar no heliponto militar. Corram, não posso esperar muito." } },
+	extraction = { { "Pilot", "Vejo vocês. Vou pousar no heliponto, no fim da rua principal. Corram, não posso esperar muito." } },
 } :: { [string]: { Line } }
 
 return Story

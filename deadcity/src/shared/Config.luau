@@ -18,9 +18,9 @@ Config.Player = {
 	RegenPerSecond = 0.7,
 	RegenNeedsAbove = 55,
 	BleedDamage = 1.1,
-	GraceTime = 180, -- seconds of a life during which zombies hit softer, back to full strength over the next GraceFade
+	GraceTime = 300, -- seconds of a life during which zombies hit softer, back to full strength over the next GraceFade
 	GraceFade = 120,
-	GraceScale = 0.6,
+	GraceScale = 0.45,
 	PackHitWindow = 0.7, -- a hit this soon after another one only does PackHitScale of its damage
 	PackHitScale = 0.35,
 	BaseSlots = 12,
@@ -41,13 +41,13 @@ Config.Noise = {
 }
 
 Config.Zombies = {
-	MaxActive = 34,
-	MaxPerPlayer = 22,
-	SpawnMin = 75,
-	SpawnMax = 210,
-	UnseenDistance = 120, -- beyond this a spawn may happen inside the view cone
-	DespawnDistance = 300,
-	GroupCooldown = 260, -- seconds before a cleared group may come back
+	MaxActive = 24,
+	MaxPerPlayer = 14,
+	SpawnMin = 62,
+	SpawnMax = 150,
+	UnseenDistance = 95, -- beyond this a spawn may happen inside the view cone
+	DespawnDistance = 210,
+	GroupCooldown = 200, -- seconds before a cleared group may come back
 	SpawnInterval = 1.2,
 	CorpseTime = 14,
 	AgentRadius = 1.5,
@@ -101,9 +101,8 @@ Config.Scrap = { Kill = { Walker = 5, Runner = 8, Listener = 10, Brute = 30 }, S
 Config.Upgrade = { Edge = 0.2, Vigor = 20 }
 Config.Rescue = { Zombies = 4, PerExtraPlayer = 2, MaxTime = 50 }
 
-Config.DayLength = 32 * 60 -- real seconds per in-game day
-Config.StartClock = 16.3 -- a run opens in low golden light
-Config.GoldenRate = 0.35 -- clock speed between 16h and 18.2h, so that light lasts as long as the old afternoon did
+Config.NightLength, Config.NightHours = 45 * 60, 7 -- real seconds for the hours between the start and the first grey light
+Config.StartClock = 21.5 -- the whole run happens in one night
 
 Config.Shove = { Cooldown = 1.05, Stamina = 11, Range = 6.2, Arc = 110, MaxTargets = 3, Knockback = 34, Stagger = 0.9, Floor = 0.35 }
 

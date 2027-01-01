@@ -181,6 +181,8 @@ function Hud.start()
 	Theme.scale(gui, 0.52, 0.68)
 
 	-- damage vignette: four gradient edges
+	local pain = Theme.screen("Pain", 1) -- covers the notch and the rounded corners too
+	pain.ScreenInsets = Enum.ScreenInsets.None
 	local edges = {}
 	for index, rotation in { 90, -90, 0, 180 } do
 		local vertical = index <= 2
@@ -188,7 +190,7 @@ function Hud.start()
 			Size = if vertical then UDim2.fromScale(2, 0.26) else UDim2.fromScale(0.18, 2), BackgroundColor3 = Color3.fromRGB(120, 18, 14), BackgroundTransparency = 1, ZIndex = 0,
 			AnchorPoint = ({ Vector2.new(0, 0), Vector2.new(0, 1), Vector2.new(0, 0), Vector2.new(1, 0) })[index],
 			Position = ({ UDim2.new(), UDim2.fromScale(0, 1), UDim2.new(), UDim2.fromScale(1, 0) })[index],
-		}, gui)
+		}, pain)
 		new("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new(0, 1) }, edge)
 		edges[index] = edge
 	end
@@ -261,7 +263,17 @@ function Hud.start()
 		weaponBox.AnchorPoint, weaponBox.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18)
 		ammo.TextXAlignment, weaponName.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
 		feed.Position = UDim2.new(1, -32, 0, 24)
-		vitalsBack.AnchorPoint, vitalsBack.Position, weaponBack.Visible = Vector2.zero, UDim2.fromOffset(20, 196), false
+		weaponBack.Visible = false
+		-- a compact block that always starts where the objective text ends
+		vitalsBack.AnchorPoint, vitalsBack.Size = Vector2.zero, UDim2.fromOffset(250, 104)
+		local function follow()
+			local scale = gui:FindFirstChildOfClass("UIScale") :: UIScale?
+			local bottom = 64 + objective.AbsoluteSize.Y / (if scale then scale.Scale else 1)
+			vitals.Position, vitalsBack.Position = UDim2.fromOffset(32, bottom + 10), UDim2.fromOffset(20, bottom + 4)
+		end
+		objective.Position = UDim2.fromOffset(20, 64)
+		objective:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow)
+		follow()
 	end
 
 	-- crosshair: four ticks that open with spread, plus an X for hits

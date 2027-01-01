@@ -15,11 +15,12 @@ function World.start()
 	Lighting.ClockTime = Config.StartClock
 	task.spawn(function()
 		while true do
-			local dt = task.wait(0.5)
-			-- nights pass 1.6x faster so nobody waits in the dark for too long
-			local clock = Lighting.ClockTime
-			local rate = if clock < 5.5 or clock > 19 then 1.6 elseif clock > 16 and clock < 18.2 then Config.GoldenRate else 1
-			Lighting.ClockTime = (clock + dt * 24 / Config.DayLength * rate) % 24
+			local dt = task.wait(1)
+			-- one long night: it creeps towards dawn and waits there until the helicopter comes
+			local hours = (Lighting.ClockTime - Config.StartClock) % 24
+			if hours < Config.NightHours then
+				Lighting.ClockTime = (Lighting.ClockTime + dt * Config.NightHours / Config.NightLength) % 24
+			end
 		end
 	end)
 end

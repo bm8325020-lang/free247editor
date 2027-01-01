@@ -97,7 +97,7 @@ function Screens.start()
 			previous = nil -- already alive: nothing new will come, use this one
 		end
 		Net.get("Spawn"):FireServer()
-		local deadline = os.clock() + 12
+		local deadline, asked = os.clock() + 20, os.clock()
 		local function ready(): boolean
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -105,6 +105,10 @@ function Screens.start()
 		end
 		while not ready() and os.clock() < deadline do
 			task.wait(0.05)
+			if os.clock() - asked > 4 then
+				asked = os.clock()
+				Net.get("Spawn"):FireServer() -- the request or the answer got lost: ask again
+			end
 		end
 		starting = false
 		if not ready() then
@@ -127,6 +131,46 @@ function Screens.start()
 		ending.Visible = true
 	end
 
+	-- nobody stays on the ground: the way back opens by itself
+	local fallenAt = 0
+	local function died(result: any)
+		if State.data.dead and ending.Visible then
+			return
+		end
+		State.data.dead = true
+		again.Text = if result.camp then "VOLTAR AO ABRIGO" else "TENTAR DE NOVO"
+		finish("VOCÊ CAIU", Theme.Red, if result.camp then `A missão continua. Sua mochila ficou onde você caiu{if (result.lost or 0) > 0 then ` e {result.lost} de sucata se perdeu` else ""}.` else "A casa não aguentou. Tente outra vez.", result)
+		fallenAt += 1
+		local id = fallenAt
+		local label = again.Text
+		task.spawn(function()
+			for left = 8, 1, -1 do
+				if id ~= fallenAt or not ending.Visible or not State.data.dead then
+					return
+				end
+				again.Text = `{label} ({left})`
+				task.wait(1)
+			end
+			if id == fallenAt and ending.Visible and State.data.dead then
+				begin()
+			end
+		end)
+	end
+	task.spawn(function()
+		local down = 0
+		while true do
+			task.wait(0.25)
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local alive = humanoid ~= nil and humanoid.Health > 0 and (character :: Model).Parent ~= nil
+			down = if State.data.playing and not alive then down + 0.25 else 0
+			if down >= 1.5 then
+				down = 0
+				died({ seconds = 0, kills = player:GetAttribute("Kills") or 0, best = player:GetAttribute("BestTime") or 0, camp = player:GetAttribute("Stage") == "main" })
+			end
+		end
+	end)
+
 	play.Activated:Connect(begin)
 	again.Activated:Connect(begin)
 	toMenu.Activated:Connect(showMenu)
@@ -136,11 +180,7 @@ function Screens.start()
 	back.Activated:Connect(function()
 		helpPanel.Visible, menu.Visible = false, true
 	end)
-	Net.get("Death").OnClientEvent:Connect(function(result)
-		State.data.dead = true
-		again.Text = if result.camp then "VOLTAR AO ABRIGO" else "TENTAR DE NOVO"
-		finish("VOCÊ CAIU", Theme.Red, if result.camp then `A missão continua. Sua mochila ficou onde você caiu{if (result.lost or 0) > 0 then ` e {result.lost} de sucata se perdeu` else ""}.` else "A casa não aguentou. Tente outra vez.", result)
-	end)
+	Net.get("Death").OnClientEvent:Connect(died)
 	Net.get("Victory").OnClientEvent:Connect(function(result)
 		fade(0, 0.5)
 		task.wait(0.6)

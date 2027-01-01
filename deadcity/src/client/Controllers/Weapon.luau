@@ -12,6 +12,7 @@ local Effects = require(script.Parent.Effects)
 local RigAnimator = require(script.Parent.RigAnimator)
 local SoundPlayer = require(script.Parent.SoundPlayer)
 local State = require(script.Parent.State)
+local Viewmodel = require(script.Parent.Viewmodel)
 local Visuals = require(script.Parent.Visuals)
 
 local Weapon = {}
@@ -122,6 +123,7 @@ local function shoot(id: string, character: Model)
 		points[index] = { point = point, part = part, normal = normal }
 	end
 	Net.get("Fire"):FireServer(center - head.Position, pellets)
+	Viewmodel.shot()
 	Effects.localShot(id, points)
 	CameraRig.kick((weapon.recoil :: number) * (if State.data.aiming then 0.75 else 1))
 	CameraRig.shake(if id == "Shotgun" then 0.7 else 0.34)
@@ -140,6 +142,7 @@ local function contact(id: string, root: BasePart, heavy: boolean, side: number)
 			local target = prey[index]
 			Effects.meleeHit(target.root.Position + Vector3.new(0, if heavy then 1.7 else 1.1, 0) - target.direction * 0.7, target.direction, id, heavy)
 		end
+		Viewmodel.hitStop(if heavy then 0.1 else 0.06)
 		RigAnimator.hitStop(if heavy then 0.11 elseif id == "Fists" then 0.035 else 0.065)
 		CameraRig.jolt(if heavy then -3.4 else -0.9, if heavy then 0 else side * 2.2, if heavy then 0 else side * 1.6, if heavy then -4 else -2)
 		CameraRig.shake(if heavy then 0.62 else 0.38)
@@ -186,12 +189,13 @@ local function attack()
 		-- turn to whoever is closest to where the camera looks, and lean into the blow
 		local yaw = CameraRig.yaw()
 		local heading = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-		local prey = inReach(root, heading, weapon.range + 2.5, if State.data.touch then 360 else 130)[1] -- thumbs are slow to turn the camera: on phones the body finds the target
+		local prey = inReach(root, heading, weapon.range + 2.5, if State.data.touch then 200 else 90)[1] -- thumbs are slow to turn the camera: on phones the body finds the target
 		State.data.meleeTarget = if prey then prey.root else nil
 		if prey and prey.distance > 3.2 then
 			root.AssemblyLinearVelocity += prey.direction * math.min(16, (prey.distance - 2.4) * 6)
 		end
 		RigAnimator.swing(comboStep)
+		Viewmodel.swing(comboStep, math.min(0.62, weapon.cooldown * 0.95))
 		CameraRig.jolt(if heavy then 1.6 else 0.3, if heavy then 0 else -side * 1.1, 0)
 		SoundPlayer.at("Swing", root.Position, if heavy then 1.25 else 1)
 		Net.get("Melee"):FireServer()
@@ -226,10 +230,11 @@ function Weapon.shove()
 	nextAttack = math.max(nextAttack, now + 0.35)
 	local yaw = CameraRig.yaw()
 	local heading = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-	local prey = inReach(root, heading, Config.Shove.Range + 1, if State.data.touch then 360 else 140)[1]
+	local prey = inReach(root, heading, Config.Shove.Range + 1, if State.data.touch then 200 else 100)[1]
 	State.data.meleeTarget = if prey then prey.root else nil
 	State.data.faceCameraUntil = now + 0.45
 	RigAnimator.shove()
+	Viewmodel.shove()
 	SoundPlayer.at("Swing", root.Position, 0.7)
 	Net.get("Shove"):FireServer()
 	task.delay(0.14, function()

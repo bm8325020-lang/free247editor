@@ -43,10 +43,6 @@ local sky = Instance.new("Sky")
 sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 10, 9, 2200
 sky.Parent = LightingService
 for _, old in workspace.Terrain:GetChildren() do if old:IsA("Clouds") then old:Destroy() end end
-local clouds = Instance.new("Clouds")
-clouds.Cover, clouds.Density, clouds.Color = 0.62, 0.55, rgb(232, 214, 196)
-clouds.Parent = workspace.Terrain
-sky.SunAngularSize = 6
 if not LightingService:FindFirstChildOfClass("Atmosphere") then Instance.new("Atmosphere", LightingService) end
 
 ------------------------------------------------------------------ weight: shadows only where they shape the picture, clutter sorted into cells

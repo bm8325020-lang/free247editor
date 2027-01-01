@@ -450,101 +450,44 @@ local function woodFence(x1, z1, x2, z2)
 end
 local function street(tag, x, z, size, roam, kinds, dormant) marker("ZombieSpawn", V(2, 1, 2), C(x, 2, z), { Size = size, Roam = roam or 45, Kinds = kinds, Dormant = dormant or false }, tag) end
 
------------------------------------------------------------------- ground, streets, sidewalks
-local EDGE = 450
-local AVENUES = { { -250, 36 }, { 0, 52 }, { 250, 36 } } -- north-south: x, width
-local STREETS = { { -230, 38 }, { 0, 46 }, { 230, 38 } } -- east-west: z, width
-section("Streets")
--- Play area uses parts (exact heights); terrain only forms the hills outside it.
-part(V(EDGE * 2 + 20, 4, EDGE * 2 + 20), C(0, -2.35, 0), rgb(84, 76, 58), M.Ground, { name = "Earth" })
-for _, e in { { 0, -560, 1600, 200 }, { 0, 560, 1600, 200 }, { -560, 0, 200, 920 }, { 560, 0, 200, 920 } } do
-	T:FillBlock(C(e[1], -12, e[2]), V(e[3], 16, e[4]), M.Grass)
+--@KIT@
+--@TOWN@
+------------------------------------------------------------------ light, sky, air (the client grades it from here, see Ambience)
+for _, c in Lighting:GetChildren() do c:Destroy() end
+Lighting.ClockTime, Lighting.GeographicLatitude = 22, -24
+Lighting.Brightness, Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 2, 0.4, 0
+Lighting.GlobalShadows = false -- phones: no shadow pass at all, the fog and the lamps give the depth
+Lighting.Ambient, Lighting.OutdoorAmbient = rgb(84, 94, 116), rgb(108, 122, 150)
+pcall(function() Lighting.Technology = Enum.Technology.Voxel end)
+local function fx(class, props, name)
+	local i = Instance.new(class)
+	for k, v in props do i[k] = v end
+	i.Name = name or class
+	i.Parent = Lighting
 end
-local ASPHALT, PAINT, YELLOW = rgb(68, 68, 70), rgb(170, 168, 158), rgb(164, 130, 56)
-for _, a in AVENUES do part(V(a[2], 1, EDGE * 2), C(a[1], -0.2, 0), ASPHALT, M.Asphalt, { name = "Road" }) end
-for _, s in STREETS do
-	local x = -EDGE
-	for _, a in { AVENUES[1], AVENUES[2], AVENUES[3], { EDGE + 0.01, 0 } } do
-		local stop = a[1] - a[2] / 2
-		part(V(stop - x, 1, s[2]), C((x + stop) / 2, -0.2, s[1]), ASPHALT, M.Asphalt, { name = "Road" })
-		x = a[1] + a[2] / 2
-	end
+fx("Atmosphere", { Density = 0.5, Offset = 0, Color = rgb(52, 64, 84), Decay = rgb(22, 28, 42), Glare = 0, Haze = 3 })
+fx("ColorCorrectionEffect", { Saturation = -0.06, Contrast = 0.1, TintColor = rgb(232, 238, 255) })
+local clouds = T:FindFirstChildOfClass("Clouds")
+if clouds then clouds:Destroy() end -- the HDRI sky already has them
+
+local players, sp = game:GetService("Players"), game:GetService("StarterPlayer")
+players.CharacterAutoLoads, players.RespawnTime = false, 3
+sp.CharacterUseJumpPower, sp.CharacterJumpHeight, sp.CharacterWalkSpeed = false, 4.6, 11
+sp.CameraMaxZoomDistance, sp.EnableMouseLockOption = 12, false
+workspace.StreamingEnabled = false
+
+-- decals that could not be loaded while testing are dropped, so the shipped look is the tested look
+local lost = {}
+for id in string.gmatch([[@BAD_DECALS@]], "%d+") do lost[id] = true end
+for _, d in Map:GetDescendants() do
+	if d:IsA("Decal") and lost[d.Texture:match("%d+") or ""] then d:Destroy() end
 end
-local function nearCross(list, v, pad)
-	for _, s in list do if math.abs(v - s[1]) < s[2] / 2 + pad then return true end end
-	return false
+-- small pieces never cast: their shadows are invisible at play distance and cost a draw each
+for _, d in Map:GetDescendants() do
+	if d:IsA("BasePart") and d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 3.5 then d.CastShadow = false end
 end
-local function paint(size, cf, color) part(size, cf, color, M.Concrete, { ghost = true, shadow = false, alpha = R(0.25, 0.55), name = "Paint" }) end
-for _, a in AVENUES do
-	for z = -EDGE + 10, EDGE - 10, 22 do
-		if not nearCross(STREETS, z, 12) and R(0, 1) < 0.85 then
-			paint(V(0.5, 0.04, 9), C(a[1], 0.32, z), YELLOW)
-			if a[2] > 40 then paint(V(0.5, 0.04, 9), C(a[1] - 13, 0.32, z), PAINT) paint(V(0.5, 0.04, 9), C(a[1] + 13, 0.32, z), PAINT) end
-		end
-	end
-end
-for _, s in STREETS do
-	for x = -EDGE + 10, EDGE - 10, 22 do
-		if not nearCross(AVENUES, x, 12) and R(0, 1) < 0.85 then paint(V(9, 0.04, 0.5), C(x, 0.32, s[1]), YELLOW) end
-	end
-end
-for _, a in AVENUES do for _, s in STREETS do -- zebra crossings on two sides of every junction
-	for i = -a[2] / 2 + 3, a[2] / 2 - 3, 4 do paint(V(1.8, 0.04, 8), C(a[1] + i, 0.32, s[1] + s[2] / 2 + 7), PAINT) end
-	for i = -s[2] / 2 + 3, s[2] / 2 - 3, 4 do paint(V(8, 0.04, 1.8), C(a[1] - a[2] / 2 - 7, 0.32, s[1] + i), PAINT) end
-end end
-for _ = 1, 60 do -- patches, stains, puddles
-	local alongX = R(0, 1) < 0.5
-	local r = pick(if alongX then STREETS else AVENUES)
-	local off, run = R(-r[2] / 2 + 5, r[2] / 2 - 5), R(-EDGE + 20, EDGE - 20)
-	local x, z = if alongX then run else r[1] + off, if alongX then r[1] + off else run
-	local k = RI(1, 6)
-	if k <= 2 then part(V(R(6, 18), 0.05, R(5, 12)), C(x, 0.31, z) * A(0, R(-0.1, 0.1), 0), ASPHALT:Lerp(rgb(36, 36, 38), R(0.3, 0.9)), M.Asphalt, { ghost = true, shadow = false })
-	elseif k == 3 then decal("CityRoad/Manhole_Roblox_01_A", x, z, 0.3, 0.7)
-	elseif k == 4 then part(V(R(3, 9), 0.05, R(0.3, 0.6)), C(x, 0.31, z) * A(0, R(0, 3), 0), rgb(34, 33, 34), M.Asphalt, { ghost = true, shadow = false, name = "Crack" })
-	else litter(x - 6, z - 6, x + 6, z + 6, 3, 0.3) end
-end
-local COLS = { { -450, -268 }, { -232, -26 }, { 26, 232 }, { 268, 450 } }
-local ROWS = { { -450, -249 }, { -211, -23 }, { 23, 211 }, { 249, 450 } }
-local WALK = rgb(134, 131, 124)
-local function block(c, r, ground)
-	local x1, x2, z1, z2 = COLS[c][1], COLS[c][2], ROWS[r][1], ROWS[r][2]
-	local w, cx, cz = 11, (x1 + x2) / 2, (z1 + z2) / 2
-	part(V(x2 - x1, 1.4, w), C(cx, 0.2, z1 + w / 2), WALK, M.Concrete, { name = "Sidewalk" })
-	part(V(x2 - x1, 1.4, w), C(cx, 0.2, z2 - w / 2), WALK, M.Concrete, { name = "Sidewalk" })
-	part(V(w, 1.4, z2 - z1 - w * 2), C(x1 + w / 2, 0.2, cz), WALK, M.Concrete, { name = "Sidewalk" })
-	part(V(w, 1.4, z2 - z1 - w * 2), C(x2 - w / 2, 0.2, cz), WALK, M.Concrete, { name = "Sidewalk" })
-	if ground then
-		part(V(x2 - x1 - w * 2, 1, z2 - z1 - w * 2), C(cx, 0.1, cz), ground[1], ground[2], { name = "Lot" })
-	else
-		part(V(x2 - x1 - w * 2, 1, z2 - z1 - w * 2), C(cx, -0.5, cz), rgb(112, 118, 76), M.Grass, { name = "Lawn" })
-		for i = 1, 7 do -- worn ground breaks up the lawn without reading as holes
-			local r = R(14, 34)
-			part(V(0.06, r, r * R(0.6, 1)), C(R(x1 + w + 18, x2 - w - 18), 0.02 + i * 0.002, R(z1 + w + 18, z2 - w - 18)) * A(0, R(0, 6), rad(90)), pick({ rgb(122, 118, 80), rgb(126, 122, 82), rgb(106, 114, 72) }), M.Grass, { cyl = true, ghost = true, shadow = false, name = "Patch" })
-		end
-	end
-	weeds(x1 + 1, z1 + w - 1, x2 - 1, z1 + w + 1, 7, 0.8)
-	weeds(x1 + 1, z2 - w - 1, x2 - 1, z2 - w + 1, 7, 0.8)
-	weeds(x1 - 0.8, z1, x1 + 0.6, z2, 7, 0.3)
-	weeds(x2 - 0.6, z1, x2 + 0.8, z2, 7, 0.3)
-	litter(x1 + 2, z1 + 2, x2 - 2, z1 + 9, 4, 0.9)
-	litter(x1 + 2, z2 - 9, x2 - 2, z2 - 2, 4, 0.9)
-	return cx, cz
-end
-for _, a in AVENUES do for _, s in STREETS do
-	local dx, dz = a[2] / 2 + 3, s[2] / 2 + 3
-	place("CityProps/Traffic_Light_02", C(a[1] + dx, 0.9, s[1] + dz) * A(0, rad(180), 0), { each = function(d) if d.Material == M.Neon then d.Material = M.SmoothPlastic d.Color = rgb(40, 40, 40) end end })
-	place("CityProps/Traffic_Light_01", C(a[1] - dx + 14, 0.9, s[1] - dz), { each = function(d) if d.Material == M.Neon then d.Material = M.SmoothPlastic d.Color = rgb(40, 40, 40) end end })
-end end
-local lit = 0
-for _, a in AVENUES do for z = -420, 420, 84 do
-	if not nearCross(STREETS, z, 14) then
-		lit += 1
-		streetLight(a[1] - a[2] / 2 - 2.5, z, -90, lit % 4 == 0)
-		if a[2] > 40 then streetLight(a[1] + a[2] / 2 + 2.5, z + 30, 90, lit % 5 == 2) end
-	end
-end end
-for x = -430, 430, 110 do
-	if not nearCross(AVENUES, x, 16) then place("CityProps/Telephone_Pole_01_A", C(x, 0.9, -207) * A(0, rad(90), 0), {}) end
-	if not nearCross(AVENUES, x + 30, 16) then place("CityProps/Telephone_Pole_01_A", C(x + 30, 0.9, 207) * A(0, rad(90), 0), {}) end
-end
---@DISTRICTS@
+
+local parts, total = 0, 0
+for _, d in Map:GetDescendants() do total += 1 if d:IsA("BasePart") then parts += 1 end end
+print("map ok parts", parts, "instances", total)
+for _, t in { "Door", "Container", "LootSpot", "QuestSpot", "ZombieSpawn", "Interior", "Flicker", "PlayerSpawn", "Radio", "Extraction", "MenuShot" } do print(t, #CS:GetTagged(t)) end
