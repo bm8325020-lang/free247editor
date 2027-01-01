@@ -65,7 +65,7 @@ local function medBed(S, x, z, r, loot)
 	part(V(3, 0.5, 1.4), cf * C(0, 2.5, 2.6) * A(0, R(-0.2, 0.2), 0), rgb(200, 198, 188), M.Fabric, { ghost = true })
 	part(V(3.2, 1.5, 0.2), cf * C(0, 0.8, 3.2), rgb(110, 114, 116), M.Metal, { ghost = true })
 	part(V(3.2, 1.5, 0.2), cf * C(0, 0.8, -3.2), rgb(110, 114, 116), M.Metal, { ghost = true })
-	if R(0, 1) < 0.5 then part(V(R(1, 2.4), 0.05, R(1, 3)), cf * C(0, 2.38, R(-1, 1)), rgb(84, 22, 18), M.Fabric, { ghost = true, shadow = false }) end
+	if R(0, 1) < 0.5 then part(V(R(1, 2.4), 0.05, R(1, 3)), cf * C(0, 2.38, R(-1, 1)), rgb(70, 62, 48), M.Fabric, { ghost = true, shadow = false }) end
 	if loot then marker("LootSpot", V(1, 1, 1), cf * C(0, 3, -1), { Loot = loot }) end
 end
 local function cabinet(S, x, z, r, loot, label, color)
@@ -1121,7 +1121,7 @@ local function dressFloor(x, y, z)
 	elseif kind < 0.92 then -- rubble
 		for _ = 1, RI(3, 7) do local k = R(0.3, 1) part(V(k, k * 0.7, k), C(x + R(-1.8, 1.8), y + k * 0.25, z + R(-1.8, 1.8)) * A(R(0, 3), R(0, 3), 0), rgb(132, 126, 118), M.Concrete, { ghost = true, shadow = false }) end
 	else
-		part(V(0.04, R(3, 5), R(2.4, 4)), C(x, y + 0.03, z) * turn * A(0, 0, rad(90)), rgb(78, 16, 15), M.SmoothPlastic, { ghost = true, alpha = 0.3, cyl = true, shadow = false })
+		part(V(0.04, R(3, 5), R(2.4, 4)), C(x, y + 0.03, z) * turn * A(0, 0, rad(90)), rgb(44, 40, 34), M.SmoothPlastic, { ghost = true, alpha = 0.3, cyl = true, shadow = false })
 	end
 end
 for _, room in CS:GetTagged("Interior") do
@@ -1175,7 +1175,7 @@ for _ = 1, 620 do
 		elseif kind < 0.78 then
 			part(V(0.03, R(3, 8), R(3, 8)), C(x, y + 0.02, z) * A(0, R(0, 6.28), rad(90)), rgb(24, 23, 22), M.SmoothPlastic, { ghost = true, alpha = 0.5, cyl = true, shadow = false })
 		elseif kind < 0.84 then
-			part(V(0.03, R(3, 5), R(2, 4)), C(x, y + 0.03, z) * A(0, R(0, 6.28), rad(90)), rgb(82, 18, 16), M.SmoothPlastic, { ghost = true, alpha = 0.35, cyl = true, shadow = false })
+			part(V(0.03, R(3, 5), R(2, 4)), C(x, y + 0.03, z) * A(0, R(0, 6.28), rad(90)), rgb(46, 41, 34), M.SmoothPlastic, { ghost = true, alpha = 0.35, cyl = true, shadow = false })
 		elseif kind < 0.94 then
 			weeds(x - 3, z - 3, x + 3, z + 3, RI(2, 4), y)
 		else

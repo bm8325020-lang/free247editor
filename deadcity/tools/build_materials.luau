@@ -69,11 +69,11 @@ detail.Name = "Detail"
 local cells = {}
 local CELL = 60
 local function plain(d) -- nothing in it that a script looks for
-	if #CS:GetTags(d) > 0 then return false end
+	for _, tag in CS:GetTags(d) do if tag ~= "Container" then return false end end -- searching is the server's business: it keeps every cell
 	for _, x in d:GetDescendants() do
 		if #CS:GetTags(x) > 0 or x:IsA("ProximityPrompt") or x:IsA("Light") or x:IsA("ParticleEmitter") or x:IsA("Attachment") and x.Name ~= "RigidAttachment" then return false end
 	end
-	for key in d:GetAttributes() do if key ~= "Lit" and key ~= "SeeThrough" and key ~= "Foliage" then return false end end
+	for key in d:GetAttributes() do if not (key == "Lit" or key == "SeeThrough" or key == "Foliage" or key == "Label" or key == "Loot" or key == "PromptAt") then return false end end
 	return true
 end
 local function solid(d)
@@ -81,22 +81,22 @@ local function solid(d)
 	for _, x in d:GetDescendants() do if x:IsA("BasePart") and x.CanCollide then return true end end
 	return false
 end
-local moved = { Small = 0, Large = 0 }
+local moved = { Small = 0, Large = 0, Block = 0, Bulk = 0 }
 for _, section in map:GetChildren() do
 	for _, d in section:GetChildren() do
 		local isModel = d:IsA("Model")
-		if (isModel or d:IsA("BasePart") and d.Transparency < 1) and plain(d) and not solid(d) then
+		if (isModel or d:IsA("BasePart") and d.Transparency < 1) and plain(d) then
 			local size, at
 			if isModel then local cf, s = d:GetBoundingBox() size, at = s, cf.Position else size, at = d.Size, d.Position end
-			if math.abs(at.X) < 450 and math.abs(at.Z) < 450 and size.Magnitude < 42 then
-				local class = if size.Magnitude < 9 then "Small" else "Large"
+			if math.abs(at.X) < 520 and math.abs(at.Z) < 520 and size.Magnitude < 42 then
+				local class = if solid(d) then (if size.Magnitude < 17 then "Block" else "Bulk") elseif size.Magnitude < 9 then "Small" else "Large"
 				local key = string.format("%s:%d:%d", class, at.X // CELL, at.Z // CELL)
 				local cell = cells[key]
 				if not cell then
 					cell = Instance.new("Folder")
 					cell.Name = key
 					cell:SetAttribute("At", Vector3.new((at.X // CELL + 0.5) * CELL, 0, (at.Z // CELL + 0.5) * CELL))
-					cell:SetAttribute("Small", class == "Small")
+					cell:SetAttribute("Class", class)
 					cell.Parent = detail
 					cells[key] = cell
 				end
@@ -107,4 +107,4 @@ for _, section in map:GetChildren() do
 	end
 end
 detail.Parent = map
-print("look: coloured", dressed, "shadows", shadows, "->", kept, "detail small", moved.Small, "large", moved.Large)
+print("look: coloured", dressed, "shadows", shadows, "->", kept, "cells: small", moved.Small, "large", moved.Large, "block", moved.Block, "bulk", moved.Bulk)

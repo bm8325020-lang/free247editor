@@ -92,6 +92,10 @@ function Screens.start()
 		fade(0, 0.35)
 		task.wait(0.4)
 		local previous = player.Character
+		local body = previous and previous:FindFirstChildOfClass("Humanoid")
+		if body and body.Health > 0 then
+			previous = nil -- already alive: nothing new will come, use this one
+		end
 		Net.get("Spawn"):FireServer()
 		local deadline = os.clock() + 12
 		local function ready(): boolean

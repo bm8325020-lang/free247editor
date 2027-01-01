@@ -74,12 +74,12 @@ function Story.start()
 
 	-- speech: bottom centre on a monitor, under the compass on a phone
 	local touch = Theme.isTouch()
-	local box = new("Frame", { Name = "Speech", AnchorPoint = Vector2.new(0.5, if touch then 0 else 1), Position = if touch then UDim2.new(0.5, 10, 0, 78) else UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(if touch then 470 else 620, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, Visible = false }, gui)
+	local box = new("Frame", { Name = "Speech", AnchorPoint = Vector2.new(0.5, if touch then 0 else 1), Position = if touch then UDim2.new(0.5, 10, 0, 78) else UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(if touch then 470 else 620, 80), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, Visible = false }, gui)
 	Theme.round(box, 5)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 12) }, box)
 	new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, box)
 	local speaker = new("TextLabel", { Size = UDim2.new(1, 0, 0, 24), FontFace = Theme.Display, TextSize = 19, TextColor3 = Theme.Amber, LayoutOrder = 1, Text = "" }, box)
-	local words = new("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 19, TextWrapped = true, LayoutOrder = 2, Text = "" }, box)
+	local words = new("TextLabel", { Size = UDim2.new(1, 0, 0, 24), TextYAlignment = Enum.TextYAlignment.Top, TextSize = 19, TextWrapped = true, LayoutOrder = 2, Text = "" }, box)
 	local queue: { { string } } = {}
 	local talking = false
 	local function speak()
@@ -95,6 +95,9 @@ function Story.start()
 			SoundPlayer.play("Radio", 0.25)
 			words.MaxVisibleGraphemes = 0
 			local total = utf8.len(line[2]) or #line[2]
+			local rows = math.ceil(total / (if touch then 42 else 58)) * 24 -- counted, so the box never jumps while it types
+			words.Size = UDim2.new(1, 0, 0, rows)
+			box.Size = UDim2.fromOffset(box.Size.X.Offset, rows + 48)
 			for shown = 2, total + 2, 3 do
 				words.MaxVisibleGraphemes = shown
 				task.wait(0.03)
@@ -109,11 +112,9 @@ function Story.start()
 		if type(lines) ~= "table" then
 			return
 		end
+		table.clear(queue) -- what is happening now matters more than what was still to be said
 		for _, line in lines do
 			table.insert(queue, line)
-		end
-		while #queue > 5 do
-			table.remove(queue, 1)
 		end
 		while not State.data.playing do
 			task.wait(0.2)

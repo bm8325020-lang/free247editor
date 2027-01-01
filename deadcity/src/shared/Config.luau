@@ -83,6 +83,8 @@ Config.Objective = {
 	SiegeDuration = 95,
 	SiegeZombies = 15,
 	SiegePerExtraPlayer = 6,
+	-- one entry per wave: it starts as something a pipe can handle and ends with the one you should have saved shells for
+	SiegeKinds = { "Walker,Walker,Runner", "Walker,Walker,Runner", "Walker,Runner", "Walker,Runner,Listener", "Walker,Runner,Brute" },
 	ExtractionHold = 6,
 	RestartDelay = 75,
 }

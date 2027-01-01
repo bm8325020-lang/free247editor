@@ -22,7 +22,7 @@ function Touch.start()
 	local function button(text: string, x: number, y: number, size: number): TextButton
 		local b = Theme.new("TextButton", {
 			Text = text, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -x, 1, -y), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 0.45, AutoButtonColor = false,
-			FontFace = Theme.Display, TextSize = math.floor(size * 0.23),
+			FontFace = Theme.Display, TextSize = math.floor(size * 0.27),
 		}, gui)
 		Theme.round(b, size // 2)
 		Theme.stroke(b, Theme.Text, 0.55, 2)

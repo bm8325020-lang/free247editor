@@ -1,11 +1,15 @@
 --!strict
--- Distance switch for decoration. The map keeps clutter in cells (see tools/build_materials.luau); far cells are taken out
--- of the world on this client only. Nothing in them collides, holds loot or is looked up by a script.
+-- Distance switch for the city. The map is sorted into cells (see tools/build_materials.luau); far cells are taken out of
+-- the world on this client only. The server keeps everything, so zombies, loot and doors never notice.
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local Culling = {}
-type Cell = { folder: Folder, at: Vector3, range: number, shown: boolean }
+type Cell = { folder: Folder, at: Vector2, range: number, shown: boolean }
+-- studs, { phone, computer }. Small: bottles, papers. Large: crowns, awnings. Block: furniture, cars. Bulk: walls, floors.
+local RANGE = { Small = { 100, 210 }, Large = { 230, 420 }, Block = { 170, 360 }, Bulk = { 330, 620 } }
+local JUMP = 40 -- a move this long in one frame is a teleport: the ground there has to exist at once
 
 function Culling.start()
 	local map = workspace:WaitForChild("Map")
@@ -13,33 +17,39 @@ function Culling.start()
 	if not detail then
 		return
 	end
-	local phone = Theme.isTouch()
-	local small, large = if phone then 120 else 210, if phone then 250 else 420
+	local device = if Theme.isTouch() then 1 else 2
 	local cells: { Cell } = {}
 	for _, folder in detail:GetChildren() do
-		if folder:IsA("Folder") then
-			table.insert(cells, { folder = folder, at = folder:GetAttribute("At") :: Vector3, range = if folder:GetAttribute("Small") then small else large, shown = true })
+		local range = RANGE[folder:GetAttribute("Class") :: string]
+		if folder:IsA("Folder") and range then
+			local at = folder:GetAttribute("At") :: Vector3
+			table.insert(cells, { folder = folder, at = Vector2.new(at.X, at.Z), range = range[device], shown = true })
 		end
 	end
 	local index = 0
+	local lastEye, lastBody = Vector2.zero, Vector2.zero
 	RunService.Heartbeat:Connect(function()
 		local camera = workspace.CurrentCamera
-		if not camera then
+		if not camera or #cells == 0 then
 			return
 		end
-		local eye = camera.CFrame.Position
+		local eye = Vector2.new(camera.CFrame.Position.X, camera.CFrame.Position.Z)
+		local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character.PrimaryPart
+		local body = if root then Vector2.new(root.Position.X, root.Position.Z) else eye
+		local jumped = (eye - lastEye).Magnitude > JUMP or (body - lastBody).Magnitude > JUMP
+		lastEye, lastBody = eye, body
+		-- a slice of the cells per frame and few switches at once, so that bringing them back is never felt
 		local changed = 0
-		-- a slice of the cells per frame, and few switches at once, so that turning them on is never felt
-		for _ = 1, math.min(#cells, 40) do
+		for _ = 1, if jumped then #cells else math.min(#cells, 50) do
 			index = index % #cells + 1
 			local cell = cells[index]
-			local distance = Vector2.new(cell.at.X - eye.X, cell.at.Z - eye.Z).Magnitude
-			local want = distance < cell.range + (if cell.shown then 20 else 0)
+			local distance = math.min((cell.at - eye).Magnitude, (cell.at - body).Magnitude)
+			local want = distance < cell.range + (if cell.shown then 25 else 0)
 			if want ~= cell.shown then
 				cell.shown = want
 				cell.folder.Parent = if want then detail else nil
 				changed += 1
-				if changed >= 3 then
+				if changed >= 3 and not jumped then
 					break
 				end
 			end

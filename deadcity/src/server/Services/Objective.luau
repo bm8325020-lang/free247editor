@@ -293,7 +293,7 @@ local function launchSiege()
 	if radioPrompt then
 		radioPrompt.Enabled = false
 	end
-	local waves = 5
+	local waves = #O.SiegeKinds
 	for wave = 1, waves do
 		task.delay((wave - 1) * O.SiegeDuration / waves, function()
 			if Objective.phase == "siege" then
@@ -302,7 +302,7 @@ local function launchSiege()
 						PlayerData.notify(player, `Onda {wave} de {waves}`, "danger")
 					end
 				end
-				Zombies.siege(radio.Position, math.ceil((O.SiegeZombies + O.SiegePerExtraPlayer * (#Players:GetPlayers() - 1)) / waves))
+				Zombies.siege(radio.Position, math.ceil((O.SiegeZombies + O.SiegePerExtraPlayer * (#Players:GetPlayers() - 1)) / waves), O.SiegeKinds[wave])
 				Noise.emit(radio.Position, 220, nil)
 			end
 		end)
