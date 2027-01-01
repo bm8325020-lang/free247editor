@@ -13,6 +13,24 @@ local Doors = {}
 type Door = { model: Model, panel: BasePart, hinge: CFrame, offset: CFrame, open: boolean, health: number, moving: boolean, prompt: ProximityPrompt, full: number }
 local doors: { [Instance]: Door } = {}
 
+-- True when the leaf would end up inside a wall or a piece of furniture on that side.
+local function blocked(door: Door, side: number): boolean
+	local params = OverlapParams.new()
+	params.FilterDescendantsInstances = { door.model, workspace:FindFirstChild("Zombies") or door.model }
+	params.RespectCanCollide = true
+	for _, degrees in { 60, 95 } do
+		local cf = door.hinge * CFrame.Angles(0, math.rad(degrees) * side, 0) * door.offset
+		-- the middle of the leaf only: its edges always touch the frame and the floor
+		for _, part in workspace:GetPartBoundsInBox(cf, door.panel.Size * Vector3.new(0.6, 0.5, 0.8), params) do
+			local character = part:FindFirstAncestorOfClass("Model")
+			if not (character and character:FindFirstChildOfClass("Humanoid")) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function setOpen(door: Door, open: boolean, awayFrom: Vector3?)
 	if door.moving or door.open == open then
 		return
@@ -23,6 +41,9 @@ local function setOpen(door: Door, open: boolean, awayFrom: Vector3?)
 	local side = 1
 	if open and awayFrom then
 		side = if door.hinge:PointToObjectSpace(awayFrom).Z > 0 then 1 else -1
+		if blocked(door, side) and not blocked(door, -side) then
+			side = -side
+		end
 	end
 	local goal = if open then door.hinge * CFrame.Angles(0, math.rad(95) * side, 0) * door.offset else door.hinge * door.offset
 	-- a swinging panel must not shove characters through walls
