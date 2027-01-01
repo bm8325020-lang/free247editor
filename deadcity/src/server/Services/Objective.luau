@@ -282,7 +282,10 @@ local function stepMissions()
 	end
 end
 
+local attempt = 0
 local function launchSiege()
+	attempt += 1
+	local this = attempt -- waves of a siege that was lost must not join the next one
 	local radio = marker("Radio") :: BasePart
 	Objective.phase = "siege"
 	timeLeft = O.SiegeDuration
@@ -296,7 +299,7 @@ local function launchSiege()
 	local waves = #O.SiegeKinds
 	for wave = 1, waves do
 		task.delay((wave - 1) * O.SiegeDuration / waves, function()
-			if Objective.phase == "siege" then
+			if Objective.phase == "siege" and attempt == this then
 				if wave > 1 then
 					for _, player in Players:GetPlayers() do
 						PlayerData.notify(player, `Onda {wave} de {waves}`, "danger")

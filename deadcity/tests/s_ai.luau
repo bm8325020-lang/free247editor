@@ -13,7 +13,7 @@ task.wait(4)
 local moved,under=0,0 for m,p in p0 do if m.Parent then if (m:GetPivot().Position-p).Magnitude>1.5 then moved+=1 end if m:GetPivot().Position.Y<0 then under+=1 end end end
 print("T2 patrol moved",moved,"of",#list(),"under ground",under)
 local target for _,m in list() do local k,s=m:GetAttribute("Kind"),m:GetAttribute("State") if k=="Walker" and s~="Dormant" and (math.abs(m:GetPivot().Position.X)<30 or math.abs(m:GetPivot().Position.Z)<28) then target=m break end end
-print("T target",target and target:GetPivot().Position)
+for _=1,40 do if target then break end task.wait(.3) for _,m in list() do local h=m:FindFirstChild("HumanoidRootPart") if h and m:GetAttribute("Kind")=="Walker" and m:GetAttribute("State")~="Dormant" and not workspace:Spherecast(h.Position+h.CFrame.LookVector*4,1.5,h.CFrame.LookVector*26) then target=m break end end end print("T target",target and target:GetPivot().Position)
 if target then
  local cf=target.HumanoidRootPart.CFrame*CFrame.new(0,0,-26)
  pl.Character:PivotTo(CFrame.new(cf.Position.X,4,cf.Position.Z))

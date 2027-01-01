@@ -1,0 +1,2 @@
+local p=game.Players.LocalPlayer repeat task.wait(.2) until p.Character and p.PlayerGui.Hud.Enabled task.wait(6)
+for _,v in {{-314,81},{0,20},{130,-90},{350,-120}} do local cam=workspace.CurrentCamera p.Character:PivotTo(CFrame.new(v[1],6,v[2])) task.wait(3) local n,m,s=0,0,0 for _,d in workspace.Map:GetDescendants() do if d:IsA("BasePart") and d.Transparency<1 then n+=1 if d:IsA("MeshPart") then m+=1 end if d.CastShadow then s+=1 end end end print("CNT",v[1],v[2],"drawn parts",n,"mesh",m,"shadows",s) end
