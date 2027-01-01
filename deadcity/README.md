@@ -27,6 +27,12 @@ No celular os botões aparecem sozinhos. Há suporte a controle, não testado.
 
 Você acorda numa casa sitiada com um pé de cadeira, que quebra com o uso. A porta da frente cede em uns 9 segundos. Lute ou saia pelos fundos. Três golpes seguidos: o terceiro é mais forte e pode derrubar. Para desligar a cena e nascer no acampamento, use `Opening.Enabled = false` em `src/shared/Config.luau`.
 
+## Zumbis e animação
+
+- `tools/build_models.luau` monta os 14 zumbis só com peças: nenhuma imagem para enviar. São 8 comuns, 3 corredores, 2 brutos e 1 ouvinte.
+- `src/client/Controllers/Motion.luau` guarda os movimentos: jeitos de andar e correr, ataques, poses de espera, susto, procura, e o conjunto do jogador. Os ciclos de base são animações publicadas pela Roblox.
+- Cada zumbi recebe um número fixo (`Seed`) ao nascer, que define como ele anda. Todos os jogadores veem o mesmo.
+
 ## Texturas e céu
 
 As imagens ficam na sua conta Roblox, com os números em `tools/visual_assets.json`. Se elas não carregarem, o jogo volta sozinho aos materiais e ao céu padrão da Roblox: funciona, mas fica mais simples. O Studio pode pedir para você entrar na conta dona das imagens.

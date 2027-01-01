@@ -7,7 +7,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Weapons = require(ReplicatedStorage.Shared.Weapons)
-local Bodies = require(script.Parent.Bodies)
 local Motion = require(script.Parent.Motion)
 local SoundPlayer = require(script.Parent.SoundPlayer)
 
@@ -26,7 +25,7 @@ type Rig = {
 	attackAt: number, attackId: number, hitAt: number, hitId: number, deadAt: number?, scale: number,
 	shotAt: number, shotId: number, reloadAt: number, reloadFor: number, blend: number, nextVoice: number, nextStep: number,
 	freezeUntil: number, shoveAt: number, shoveId: number, downAt: number, downId: number, downFor: number, side: number,
-	wallAt: number, squeeze: number, press: number, body: Bodies.Body?,
+	wallAt: number, squeeze: number, press: number,
 	pen: Motion.Pen, style: Motion.Style?, state: string, alertAt: number, searchK: number, restK: number, fast: number,
 	step: number, animator: Animator?, hurt: number, health: number, tired: number, still: number, turn: number, airAt: number, landAt: number, landK: number,
 	useAt: number, useId: number, useFor: number, useKind: string, reachAt: number, reachId: number, reachFor: number, reachLow: number, move: Vector3,
@@ -62,7 +61,7 @@ local function newRig(model: Model, zombie: boolean): Rig?
 		reloadAt = -10, reloadFor = 1, blend = 0, nextVoice = os.clock() + 1 + math.random() * 6, nextStep = 0,
 		freezeUntil = 0, shoveAt = -10, shoveId = (model:GetAttribute("ShoveId") :: number?) or 0,
 		downAt = -10, downId = (model:GetAttribute("DownId") :: number?) or 0, downFor = 1, side = 1,
-		wallAt = 0, squeeze = 0, press = 0, body = nil,
+		wallAt = 0, squeeze = 0, press = 0,
 		pen = nil :: any, style = nil, state = "", alertAt = -10, searchK = 0, restK = 0, fast = 0,
 		step = 1, animator = nil, hurt = 0, health = humanoid.Health, tired = 0, still = 0, turn = 0, airAt = 0, landAt = -10, landK = 0,
 		useAt = -10, useId = (model:GetAttribute("UseId") :: number?) or 0, useFor = 1, useKind = "",
@@ -106,15 +105,6 @@ local function add(model: Instance, zombie: boolean)
 		local rig = newRig(model, zombie)
 		if rig and model.Parent then
 			rigs[model] = rig
-			task.spawn(function()
-				if not model:GetAttribute("Body") then
-					model:GetAttributeChangedSignal("Body"):Wait()
-				end
-				local name = model:GetAttribute("Body")
-				if name then
-					rig.body = Bodies.wear(model, name :: string)
-				end
-			end)
 		end
 	end
 end
@@ -305,6 +295,8 @@ local function zombiePose(rig: Rig, now: number, dt: number)
 	if rig.searchK > 0.01 then
 		Motion.search(rig.pen, t, rig.searchK)
 	end
+
+	mix(rig, "Neck", CFrame.identity, 0.4) -- a block head that tips too far looks broken off
 
 	feelWall(rig, now, dt)
 	local cramped = clamp(rig.squeeze / 1.4, 0, 1) -- 1 = the wall is within arm's length
@@ -596,7 +588,6 @@ function RigAnimator.reload(player: Player, duration: number)
 end
 
 function RigAnimator.start()
-	task.spawn(Bodies.preload)
 	for _, model in CollectionService:GetTagged("Zombie") do
 		task.spawn(add, model, true)
 	end
@@ -638,9 +629,6 @@ function RigAnimator.start()
 					task.delay(0.72, SoundPlayer.at, "BodyFall", rig.root.Position)
 				end
 				deathPose(rig, math.min(now - (rig.deadAt :: number), 1.1), 2, Vector3.zero)
-			end
-			if rig.body then
-				Bodies.pose(model, rig.body, rig.joints)
 			end
 		end
 	end)

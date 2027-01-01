@@ -277,8 +277,19 @@ local function showWeapon(character: Model, id: string)
 	local model = template:Clone()
 	model.Name = "HeldWeapon"
 	local handle = model.PrimaryPart :: BasePart
+	-- every piece hangs from the handle with its own fixed weld, so the whole weapon follows the animated hand
+	for _, joint in model:GetDescendants() do
+		if joint:IsA("WeldConstraint") or joint:IsA("JointInstance") then
+			joint:Destroy()
+		end
+	end
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
+			if part ~= handle then
+				local weld = Instance.new("Weld")
+				weld.Part0, weld.Part1, weld.C0 = handle, part, handle.CFrame:ToObjectSpace(part.CFrame)
+				weld.Parent = part
+			end
 			part.Anchored = false
 			part.CanCollide = false
 			part.CanQuery = false

@@ -53,14 +53,6 @@ local DISABLED = {
 	Enum.HumanoidStateType.PlatformStanding, Enum.HumanoidStateType.Jumping,
 }
 
--- Who they were. Only the look changes inside a kind; the kind decides how it fights.
-local BODIES = {
-	Walker = { "neighbor", "mechanic", "executive", "secretary", "trucker", "cook", "widow", "student" },
-	Runner = { "jogger", "skater", "student" },
-	Brute = { "brute" },
-	Listener = { "listener" },
-}
-
 function Zombies.spawn(position: Vector3, kindName: string, group: Brain.Group, dormant: boolean): Brain.Brain?
 	local templates = (ServerStorage :: any).Zombies:FindFirstChild(kindName)
 	local variants = templates and templates:GetChildren()
@@ -87,8 +79,6 @@ function Zombies.spawn(position: Vector3, kindName: string, group: Brain.Group, 
 	end
 	model:SetAttribute("Kind", kindName)
 	model:SetAttribute("Seed", math.random() * 100) -- its own way of walking, the same for everyone watching
-	local bodies = BODIES[kindName]
-	model:SetAttribute("Body", bodies[math.random(#bodies)])
 	model.Name = "Zombie"
 	local height = humanoid.HipHeight + root.Size.Y / 2
 	model:PivotTo(CFrame.new(ground.Position + Vector3.new(0, height + 0.1, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))

@@ -58,7 +58,6 @@ local function walkCycles(character: Model)
 end
 
 function Outfit.dress(character: Model)
-	character:SetAttribute("Body", "survivor")
 	walkCycles(character)
 	if character:FindFirstChildOfClass("Shirt") or character:FindFirstChildOfClass("Pants") then
 		return
@@ -75,7 +74,12 @@ function Outfit.dress(character: Model)
 	end
 	local head = character:FindFirstChild("Head")
 	if head and head:IsA("BasePart") then
-		head.Color = Color3.fromRGB(204, 158, 124)
+		for _, name in { "Head", "LeftHand", "RightHand" } do
+			local skin = character:FindFirstChild(name)
+			if skin and skin:IsA("BasePart") then
+				skin.Color = Color3.fromRGB(204, 158, 124)
+			end
+		end
 		local wool = Color3.fromRGB(104, 62, 54)
 		attach(character, "Head", "Beanie", Vector3.new(0.62, 1.34, 1.34), CFrame.new(0, 0.44, 0) * UP, wool, Enum.PartType.Cylinder)
 		attach(character, "Head", "BeanieFold", Vector3.new(0.3, 1.42, 1.42), CFrame.new(0, 0.22, 0) * UP, Color3.fromRGB(84, 50, 44), Enum.PartType.Cylinder)

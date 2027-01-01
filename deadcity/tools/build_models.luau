@@ -276,57 +276,153 @@ do
 end
 
 ------------------------------------------------------------------ zombies
-local source = SS.Packs.ZombieRthro
+-- Classic block bodies (Roblox's own default rig) dressed entirely with parts: no image, nothing to upload.
+-- Each one must be recognisable by its silhouette alone, so every look has something on the head or the back.
 local zombies = folder(SS, "Zombies")
-local SKIN = { Head = "skin", UpperTorso = "shirt", LowerTorso = "pants", RightUpperArm = "sleeve", LeftUpperArm = "sleeve", RightLowerArm = "skin", LeftLowerArm = "skin", RightHand = "skin", LeftHand = "skin",
-	RightUpperLeg = "pants", LeftUpperLeg = "pants", RightLowerLeg = "pants", LeftLowerLeg = "pants", RightFoot = "shoe", LeftFoot = "shoe" }
+local DEAD = { rgb(104, 148, 78), rgb(88, 130, 74), rgb(118, 148, 82), rgb(80, 118, 78), rgb(104, 134, 88) }
+local INK, TOOTH, GRIME, RUST = rgb(16, 15, 14), rgb(196, 184, 142), rgb(58, 48, 38), rgb(74, 30, 24)
+local ARMS, LEGS = { "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm" }, { "RightUpperLeg", "LeftUpperLeg", "RightLowerLeg", "LeftLowerLeg" }
 
+-- the weave swallows light: dye stronger than the colour wanted
+local function dyed(color, material)
+	return if material == M.Fabric then Color3.new(math.min(1, color.R * 1.5), math.min(1, color.G * 1.5), math.min(1, color.B * 1.5)) else color
+end
 local function attach(model, limb, name, size, offset, color, material, class)
 	local host = model[limb]
-	local p = part(model, name, size, host.CFrame * offset, color, material, class)
-	p.Anchored, p.Massless, p.CanQuery = false, true, false
+	local round = class == "Oval"
+	local p = part(model, name, size, host.CFrame * offset, dyed(color, material), material or M.SmoothPlastic, if round then nil else class)
+	if round then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+	end
+	p.Anchored, p.Massless, p.CanQuery, p.CanCollide, p.CanTouch = false, true, false, false, false
+	p.CastShadow = size.X * size.Y * size.Z > 0.2
 	local w = Instance.new("WeldConstraint")
 	w.Part0, w.Part1, w.Parent = host, p, p
 	return p
 end
 
-local function zombie(kind, name, look, scale, extras)
-	local parent = zombies:FindFirstChild(kind) or folder(zombies, kind)
-	local m = source:Clone()
-	m.Name = name
-	for _, d in m:GetDescendants() do
-		if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("Animation") or d:IsA("ValueBase") and not d:IsDescendantOf(m.Humanoid) and d.Name ~= "OriginalSize" and d.Name ~= "OriginalPosition" then
-			d:Destroy()
+local R = math.rad
+local UP = A(0, 0, R(90)) -- cylinders stand up
+
+-- Faces are carved, not printed: dark hollows, loose teeth, one eye that no longer agrees with the other.
+local function face(m, style, skin)
+	local z = -0.5
+	local shade = skin:Lerp(INK, 0.45)
+	local function eye(x, y, w, h, tilt, lit)
+		attach(m, "Head", "Socket", V(w * 1.5, h * 1.4, 0.16), C(x, y, z - 0.005) * A(0, 0, R(tilt)), shade, nil, "Oval")
+		attach(m, "Head", "Eye", V(w, h, 0.18), C(x, y, z - 0.03) * A(0, 0, R(tilt)), INK, nil, "Oval")
+		if lit then
+			attach(m, "Head", "Pupil", V(0.055, 0.055, 0.06), C(x + 0.01, y - 0.01, z - 0.11), rgb(226, 214, 150), M.Neon, "Oval")
 		end
 	end
-	for _, c in m:GetChildren() do
-		if c:IsA("Folder") or c:IsA("Configuration") then c:Destroy() end
+	local function mouth(y, w, h, tilt, teeth)
+		attach(m, "Head", "Mouth", V(w, h, 0.18), C(0.02, y, z - 0.01) * A(0, 0, R(tilt)), INK, nil, "Oval")
+		for i, t in teeth do
+			attach(m, "Head", "Tooth", V(0.075, math.abs(t[2]), 0.05), C(0.02, y, z - 0.085) * A(0, 0, R(tilt)) * C(t[1], if t[2] > 0 then h * 0.36 else -h * 0.36, 0) * A(0, 0, R(i * 17 % 24 - 12)), TOOTH)
+		end
 	end
+	if style == "stare" then
+		eye(-0.23, 0.14, 0.15, 0.25, 6, true)
+		eye(0.24, 0.1, 0.2, 0.2, -8, false)
+		mouth(-0.27, 0.44, 0.2, -7, { { -0.11, 0.09 }, { 0.08, 0.07 }, { 0.02, -0.08 } })
+		attach(m, "Head", "Drool", V(0.05, 0.2, 0.05), C(0.16, -0.43, z + 0.005), RUST)
+	elseif style == "scream" then
+		eye(-0.24, 0.2, 0.19, 0.16, 20, true)
+		eye(0.24, 0.2, 0.19, 0.16, -20, true)
+		mouth(-0.22, 0.36, 0.42, 3, { { -0.09, 0.1 }, { 0.03, 0.08 }, { 0.1, 0.11 }, { -0.04, -0.1 }, { 0.08, -0.08 } })
+	elseif style == "scar" then
+		eye(-0.23, 0.14, 0.17, 0.2, 0, true)
+		attach(m, "Head", "Scar", V(0.07, 0.5, 0.12), C(0.25, 0.14, z + 0.02) * A(0, 0, R(24)), RUST)
+		for i = -1, 1 do
+			attach(m, "Head", "Stitch", V(0.24, 0.035, 0.1), C(0.25 - i * 0.07, 0.14 + i * 0.15, z - 0.01) * A(0, 0, R(18)), INK)
+		end
+		mouth(-0.27, 0.5, 0.13, 9, { { -0.14, 0.08 }, { -0.03, 0.06 }, { 0.12, 0.07 } })
+	elseif style == "rage" then
+		eye(-0.23, 0.1, 0.17, 0.15, 0, true)
+		eye(0.23, 0.1, 0.17, 0.15, 0, true)
+		attach(m, "Head", "Brow", V(0.34, 0.08, 0.16), C(-0.22, 0.24, z + 0.01) * A(0, 0, R(-20)), shade)
+		attach(m, "Head", "Brow", V(0.34, 0.08, 0.16), C(0.22, 0.24, z + 0.01) * A(0, 0, R(20)), shade)
+		mouth(-0.25, 0.52, 0.26, 0, { { -0.17, 0.1 }, { -0.06, 0.08 }, { 0.06, 0.1 }, { 0.17, 0.08 }, { -0.11, -0.09 }, { 0.1, -0.1 } })
+	elseif style == "blind" then
+		mouth(-0.2, 0.6, 0.34, 0, { { -0.2, 0.13 }, { -0.1, 0.1 }, { 0.01, 0.14 }, { 0.11, 0.1 }, { 0.2, 0.13 }, { -0.13, -0.12 }, { 0.05, -0.13 }, { 0.17, -0.1 } })
+	end
+end
+
+-- A hole in the cloth: dark frayed edge, dead skin behind it. Sits on the front (1) or back (-1) of a limb.
+local function tear(m, limb, x, y, w, h, turn, skin, side)
+	local d = m[limb].Size.Z / 2
+	local at = C(x, y, -(side or 1) * d) * A(0, 0, R(turn))
+	attach(m, limb, "Fray", V(w * 1.25, h * 1.3, 0.03), at, GRIME)
+	attach(m, limb, "Skin", V(w, h, 0.05), at * A(0, 0, R(9)), skin)
+end
+local function panel(m, limb, name, x, y, w, h, color, lift, turn)
+	return attach(m, limb, name, V(w, h, 0.06 + (lift or 0)), C(x, y, -m[limb].Size.Z / 2) * A(0, 0, R(turn or 0)), color, M.Fabric)
+end
+local function cap(m, color, brim)
+	attach(m, "Head", "Cap", V(1.24, 0.34, 1.24), C(0, 0.48, 0), color, M.Fabric)
+	attach(m, "Head", "Crown", V(1.1, 0.16, 1.1), C(0, 0.72, 0), color, M.Fabric)
+	attach(m, "Head", "Visor", V(1.06, 0.07, 0.62), C(0.06, 0.36, -0.82) * A(R(-10), R(8), 0), brim or color, M.Fabric)
+end
+local function belt(m, color, buckle)
+	attach(m, "LowerTorso", "Belt", V(2.04, 0.17, 1.06), C(0, 0.13, 0), color)
+	if buckle then
+		attach(m, "LowerTorso", "Buckle", V(0.26, 0.2, 0.08), C(0, 0.13, -0.53), buckle, M.Metal)
+	end
+end
+
+local made = 0
+-- look: skin, shirt, sleeve (upper arm), cuff (lower arm), pants, shin, shoe. Missing colours show skin.
+local function zombie(kind, name, scale, style, look, extras)
+	local parent = zombies:FindFirstChild(kind) or folder(zombies, kind)
+	local m = game:GetService("Players"):CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	m.Name = name
+	made += 1
+	local skin = look.skin or DEAD[made % #DEAD + 1]
+	for _, d in m:GetDescendants() do
+		-- one rigid assembly with plain motors: newer default rigs simulate every limb, far too dear for a horde
+		if d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1 then
+			local j = Instance.new("Motor6D")
+			j.Name, j.Part0, j.Part1, j.C0, j.C1 = d.Name, d.Attachment0.Parent, d.Attachment1.Parent, d.Attachment0.CFrame, d.Attachment1.CFrame
+			j.Parent = j.Part1
+		end
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("BodyColors") or d:IsA("Sound") or d:IsA("Constraint") or d:IsA("NoCollisionConstraint") or d:IsA("WrapTarget") or d:IsA("ValueBase") then d:Destroy() end
+	end
+	m.Head.TextureID = ""
+	local joints = 0
+	for _, d in m:GetDescendants() do if d:IsA("Motor6D") then joints += 1 end end
+	assert(joints == 15, "zombie rig has " .. joints .. " joints")
+	local function dye(limbs, color)
+		for _, n in limbs do
+			m[n].Color, m[n].Material = if color then dyed(color, M.Fabric) else skin, if color then M.Fabric else M.SmoothPlastic
+		end
+	end
+	dye({ "Head", "RightHand", "LeftHand" })
+	dye({ "UpperTorso" }, look.shirt)
+	dye({ "LowerTorso", "RightUpperLeg", "LeftUpperLeg" }, look.pants)
+	dye({ "RightUpperArm", "LeftUpperArm" }, look.sleeve)
+	dye({ "RightLowerArm", "LeftLowerArm" }, look.cuff)
+	dye({ "RightLowerLeg", "LeftLowerLeg" }, look.shin)
+	dye({ "RightFoot", "LeftFoot" }, look.shoe)
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CastShadow = false, p.Name ~= "HumanoidRootPart"
+		end
+	end
+	m:PivotTo(C(0, 200, 0))
+	face(m, style, skin)
+	extras(m, skin)
 	local h = m:FindFirstChildOfClass("Humanoid")
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	h.HipHeight = 2
 	if not h:FindFirstChildOfClass("Animator") then Instance.new("Animator").Parent = h end
-	for _, p in m:GetChildren() do
-		if p:IsA("BasePart") then
-			p.Anchored = false
-			if p.Name ~= "HumanoidRootPart" then p.CastShadow = true end
-			-- skin keeps the pack's painted texture unless the look repaints it; clothes become flat dyed cloth
-			if look and SKIN[p.Name] and p:IsA("MeshPart") and look[SKIN[p.Name]] then
-				local slot = SKIN[p.Name]
-				p.TextureID = ""
-				p.Color = look[slot]
-				p.Material = M.SmoothPlastic
-				for _, s in p:GetChildren() do
-					if s:IsA("SurfaceAppearance") or s:IsA("Decal") then s:Destroy() end
-				end
-			end
-		end
-	end
-	if extras then extras(m) end
 	if scale ~= 1 then
-		local hip = h.HipHeight
 		m:ScaleTo(scale)
-		if math.abs(h.HipHeight - hip) < 0.01 then h.HipHeight = hip * scale end
+		h.HipHeight = 2 * scale
 	end
 	m:SetAttribute("BodyScale", scale)
 	m.PrimaryPart = m.HumanoidRootPart
@@ -334,22 +430,155 @@ local function zombie(kind, name, look, scale, extras)
 	m.Parent = parent
 	return m
 end
-local function head(m) return m.Head.Size end
 
--- Variety comes from dye and build, not from boxes glued on top: the base sculpt already reads well.
-local function look(shirt, sleeve, pants) return { shirt = shirt, sleeve = sleeve, pants = pants } end
-zombie("Walker", "Classic", nil, 1)
-zombie("Walker", "Worker", look(rgb(94, 54, 24), rgb(82, 49, 23), rgb(36, 40, 47)), 1.03)
-zombie("Walker", "Nurse", look(rgb(62, 81, 82), rgb(62, 81, 82), rgb(54, 71, 73)), 0.97)
-zombie("Walker", "Clerk", look(rgb(92, 89, 80), rgb(92, 89, 80), rgb(41, 36, 32)), 1)
-zombie("Runner", "Hoodie", look(rgb(41, 45, 52), rgb(41, 45, 52), rgb(51, 56, 64)), 0.96)
-zombie("Runner", "Tracksuit", look(rgb(71, 25, 23), rgb(71, 25, 23), rgb(31, 31, 34)), 0.95)
-zombie("Brute", "Riot", look(rgb(29, 33, 40), rgb(29, 33, 40), rgb(25, 28, 32)), 1.32)
-zombie("Brute", "Butcher", look(rgb(68, 24, 21), rgb(84, 78, 69), rgb(47, 42, 38)), 1.3)
--- Listeners are bone-white, eyeless and bare: readable from afar as "crouch now"
-zombie("Listener", "Pale", { skin = rgb(158, 154, 146), shirt = rgb(150, 144, 134), sleeve = rgb(158, 154, 146), pants = rgb(58, 54, 50), shoe = rgb(150, 145, 136) }, 1.05, function(m)
-	local s = head(m)
-	attach(m, "Head", "Blindfold", V(s.X * 1.03, s.Y * 0.2, s.Z * 1.03), C(0, s.Y * 0.12, 0), rgb(72, 22, 20), M.SmoothPlastic)
+local JEANS, BLACK, BOOT, CREAM = rgb(52, 62, 78), rgb(34, 33, 36), rgb(48, 36, 28), rgb(168, 158, 134)
+
+zombie("Walker", "Neighbor", 1, "stare", { shirt = rgb(112, 44, 38), sleeve = rgb(112, 44, 38), pants = JEANS, shin = JEANS, shoe = BOOT }, function(m, skin)
+	panel(m, "UpperTorso", "Vest", 0, 0, 0.74, 1.66, CREAM)
+	for _, x in { -0.66, 0.66 } do panel(m, "UpperTorso", "Plaid", x, 0, 0.1, 1.68, rgb(58, 26, 26)) end
+	for _, y in { -0.45, 0.1, 0.6 } do attach(m, "UpperTorso", "Plaid", V(1.97, 0.1, 0.9), C(0, y, 0.08), rgb(58, 26, 26), M.Fabric) end
+	tear(m, "UpperTorso", 0.12, -0.35, 0.3, 0.34, 20, skin)
+	tear(m, "RightUpperLeg", 0.1, -0.3, 0.44, 0.24, -8, skin)
+	attach(m, "Head", "Hair", V(1.2, 0.24, 1.2), C(0, 0.56, 0.04), rgb(50, 38, 28), M.Fabric)
+	attach(m, "Head", "Hair", V(1.2, 0.56, 0.3), C(0, 0.24, 0.5), rgb(50, 38, 28), M.Fabric)
+	attach(m, "Head", "Tuft", V(0.5, 0.2, 0.4), C(-0.2, 0.7, -0.3) * A(0, R(20), R(12)), rgb(50, 38, 28), M.Fabric)
+end)
+zombie("Walker", "Mechanic", 1.03, "scar", { shirt = rgb(132, 124, 108), sleeve = rgb(132, 124, 108), pants = rgb(44, 58, 84), shin = rgb(44, 58, 84), shoe = BOOT }, function(m, skin)
+	local denim = rgb(44, 58, 84)
+	panel(m, "UpperTorso", "Bib", 0, -0.3, 1.2, 1.1, denim, 0.04)
+	panel(m, "UpperTorso", "Pocket", 0.05, -0.2, 0.56, 0.42, rgb(34, 46, 68), 0.1)
+	for _, x in { -0.5, 0.5 } do
+		panel(m, "UpperTorso", "Strap", x, 0.5, 0.22, 0.72, denim, 0.04)
+		attach(m, "UpperTorso", "Strap", V(0.22, 1.7, 0.08), C(x, 0, 0.5) * A(0, 0, R(x * 20)), denim, M.Fabric)
+		attach(m, "UpperTorso", "Buckle", V(0.14, 0.14, 0.05), C(x, 0.2, -0.56), rgb(150, 142, 120), M.Metal)
+	end
+	tear(m, "LeftUpperLeg", -0.1, -0.35, 0.4, 0.3, 14, skin)
+	panel(m, "RightUpperLeg", "Grease", 0.1, 0.1, 0.5, 0.4, rgb(24, 26, 30), 0, 24)
+	cap(m, rgb(128, 46, 36), rgb(60, 26, 24))
+end)
+zombie("Walker", "Executive", 1.02, "stare", { shirt = BLACK, sleeve = BLACK, cuff = BLACK, pants = BLACK, shin = BLACK, shoe = rgb(20, 18, 18) }, function(m, skin)
+	panel(m, "UpperTorso", "Shirt", 0, 0.2, 0.62, 1.28, CREAM)
+	panel(m, "UpperTorso", "Tie", 0.05, 0.05, 0.2, 1.1, rgb(120, 32, 30), 0.06, 7)
+	for _, s in { -1, 1 } do panel(m, "UpperTorso", "Lapel", s * 0.42, 0.28, 0.24, 1.1, rgb(52, 50, 54), 0.06, s * 14) end
+	attach(m, "Head", "Hair", V(1.22, 0.36, 1.0), C(0, 0.06, 0.16), rgb(150, 148, 140), M.Fabric)
+	tear(m, "RightUpperArm", 0, 0.1, 0.5, 0.4, 10, skin)
+	tear(m, "LeftLowerLeg", 0, -0.1, 0.46, 0.5, -12, skin)
+end)
+zombie("Walker", "Clerk", 0.97, "scream", { shirt = rgb(150, 74, 88), sleeve = rgb(150, 74, 88), pants = rgb(46, 42, 50), shoe = rgb(26, 22, 24) }, function(m, skin)
+	local hair = rgb(74, 34, 24)
+	attach(m, "LowerTorso", "Skirt", V(2.12, 1.1, 1.16), C(0, -0.35, 0), rgb(46, 42, 50), M.Fabric)
+	panel(m, "UpperTorso", "Collar", 0, 0.6, 0.6, 0.44, CREAM)
+	panel(m, "UpperTorso", "Badge", 0.5, 0.1, 0.32, 0.42, rgb(190, 184, 164), 0.06, -12)
+	attach(m, "Head", "Hair", V(1.3, 0.3, 1.3), C(0, 0.56, 0.03), hair, M.Fabric)
+	attach(m, "Head", "Hair", V(1.3, 1.2, 0.34), C(0, 0, 0.52), hair, M.Fabric)
+	attach(m, "Head", "Hair", V(0.2, 1.05, 0.9), C(-0.6, 0.06, 0.12), hair, M.Fabric)
+	attach(m, "Head", "Hair", V(0.2, 0.7, 0.9), C(0.6, 0.22, 0.12), hair, M.Fabric)
+	tear(m, "UpperTorso", -0.4, -0.35, 0.4, 0.3, 16, skin)
+end)
+zombie("Walker", "RoadWorker", 1.04, "scar", { shirt = rgb(190, 92, 30), sleeve = rgb(96, 90, 78), pants = rgb(70, 62, 50), shin = rgb(70, 62, 50), shoe = BOOT }, function(m, skin)
+	local glow = rgb(206, 202, 148)
+	for _, y in { -0.3, 0.3 } do attach(m, "UpperTorso", "Stripe", V(2, 0.17, 1.06), C(0, y, 0), glow) end
+	for _, x in { -0.62, 0.62 } do panel(m, "UpperTorso", "Stripe", x, 0.1, 0.16, 1.5, glow, 0.05) end
+	panel(m, "UpperTorso", "Zip", 0, 0, 0.06, 1.66, INK, 0.08)
+	attach(m, "Head", "Helmet", V(1.34, 0.86, 1.4), C(0, 0.42, 0.02), rgb(204, 160, 40), nil, "Oval")
+	attach(m, "Head", "Brim", V(1.38, 0.07, 1.62), C(0, 0.36, -0.1), rgb(204, 160, 40))
+	tear(m, "RightUpperLeg", 0.05, -0.2, 0.5, 0.36, 12, skin)
+end)
+zombie("Walker", "Cook", 1, "scream", { shirt = rgb(176, 170, 154), sleeve = rgb(176, 170, 154), cuff = rgb(176, 170, 154), pants = rgb(48, 48, 52), shin = rgb(48, 48, 52), shoe = BLACK }, function(m, skin)
+	panel(m, "UpperTorso", "Apron", 0, -0.2, 1.3, 1.3, rgb(118, 112, 98), 0.05)
+	attach(m, "LowerTorso", "Apron", V(1.5, 1.3, 0.08), C(0, -0.5, -0.58), rgb(118, 112, 98), M.Fabric)
+	panel(m, "UpperTorso", "Stain", 0.1, -0.2, 0.62, 0.5, RUST, 0.09, 24)
+	panel(m, "UpperTorso", "Stain", -0.25, -0.5, 0.36, 0.4, GRIME, 0.1, -16)
+	attach(m, "Head", "HatBand", V(0.4, 1.2, 1.2), C(0, 0.66, 0) * UP, rgb(186, 180, 164), M.Fabric, "Cyl")
+	attach(m, "Head", "HatTop", V(1.5, 0.66, 1.44), C(0.1, 1.02, 0.03) * A(0, 0, R(-12)), rgb(186, 180, 164), M.Fabric, "Oval")
+	tear(m, "LeftLowerArm", 0, 0, 0.5, 0.4, 20, skin)
+end)
+zombie("Walker", "Officer", 1.02, "stare", { shirt = rgb(38, 48, 72), sleeve = rgb(38, 48, 72), cuff = rgb(38, 48, 72), pants = rgb(26, 30, 42), shin = rgb(26, 30, 42), shoe = rgb(18, 17, 18) }, function(m, skin)
+	local gold = rgb(168, 138, 66)
+	panel(m, "UpperTorso", "Tie", 0, 0.25, 0.18, 1.1, INK, 0.04)
+	panel(m, "UpperTorso", "Badge", 0.5, 0.35, 0.24, 0.28, gold, 0.08).Material = M.Metal
+	for _, x in { -0.5, 0.5 } do panel(m, "UpperTorso", "Pocket", x, 0, 0.5, 0.36, rgb(30, 38, 58), 0.05) end
+	belt(m, INK, gold)
+	attach(m, "LowerTorso", "Radio", V(0.24, 0.42, 0.3), C(-1.06, 0.1, 0), INK)
+	attach(m, "Head", "CapBand", V(0.26, 1.24, 1.24), C(0, 0.5, 0) * UP, INK, nil, "Cyl")
+	attach(m, "Head", "CapTop", V(0.24, 1.62, 1.56), C(0, 0.72, 0.02) * A(R(8), 0, 0) * UP, rgb(38, 48, 72), M.Fabric, "Cyl")
+	attach(m, "Head", "Visor", V(1, 0.06, 0.4), C(0, 0.38, -0.7) * A(R(-16), 0, 0), INK)
+	tear(m, "RightUpperArm", 0, -0.1, 0.52, 0.34, -14, skin)
+	tear(m, "LeftUpperLeg", 0, -0.3, 0.42, 0.3, 10, skin)
+end)
+zombie("Walker", "Farmer", 1.05, "scar", { shirt = rgb(92, 84, 60), sleeve = rgb(92, 84, 60), pants = rgb(74, 52, 36), shin = rgb(74, 52, 36), shoe = BOOT }, function(m, skin)
+	local straw = rgb(160, 130, 72)
+	for _, x in { -0.5, 0.5 } do panel(m, "UpperTorso", "Brace", x, 0, 0.17, 1.68, rgb(54, 36, 26), 0.04) end
+	belt(m, rgb(54, 36, 26), rgb(140, 120, 80))
+	attach(m, "Head", "HatBrim", V(0.08, 2.3, 2.2), C(0, 0.42, 0) * A(R(5), 0, R(-5)) * UP, straw, M.Fabric, "Cyl")
+	attach(m, "Head", "HatTop", V(0.5, 1.22, 1.22), C(0, 0.68, 0) * UP, straw, M.Fabric, "Cyl")
+	attach(m, "Head", "HatRibbon", V(0.13, 1.26, 1.26), C(0, 0.52, 0) * UP, rgb(70, 30, 26), M.Fabric, "Cyl")
+	attach(m, "Head", "Beard", V(0.86, 0.5, 0.2), C(0, -0.62, -0.42), rgb(112, 104, 92), M.Fabric)
+	tear(m, "RightLowerLeg", 0, 0.1, 0.5, 0.44, 8, skin)
+end)
+
+zombie("Runner", "Jogger", 0.96, "scream", { shirt = rgb(156, 46, 40), pants = rgb(30, 32, 40), shoe = rgb(170, 166, 156) }, function(m, skin)
+	attach(m, "Head", "Band", V(1.24, 0.17, 1.24), C(0, 0.34, 0), rgb(186, 176, 150), M.Fabric)
+	attach(m, "Head", "Hair", V(1.16, 0.28, 1.16), C(0, 0.55, 0), rgb(34, 26, 22), M.Fabric)
+	attach(m, "Head", "Ponytail", V(0.28, 0.9, 0.28), C(0, 0.1, 0.78) * A(R(24), 0, 0), rgb(34, 26, 22), M.Fabric)
+	panel(m, "UpperTorso", "Number", 0, 0.05, 0.8, 0.62, rgb(176, 168, 146), 0.04, -5)
+	for _, n in { "RightLowerLeg", "LeftLowerLeg" } do attach(m, n, "Sock", V(1.02, 0.34, 1), C(0, -0.44, 0), rgb(160, 154, 140), M.Fabric) end
+	tear(m, "UpperTorso", -0.5, -0.5, 0.4, 0.36, 18, skin)
+end)
+zombie("Runner", "Courier", 0.98, "rage", { shirt = rgb(36, 38, 44), sleeve = rgb(36, 38, 44), cuff = rgb(36, 38, 44), pants = JEANS, shin = JEANS, shoe = BLACK }, function(m, skin)
+	attach(m, "UpperTorso", "Box", V(1.7, 1.6, 1.3), C(0, 0.15, 1.18), rgb(146, 38, 32))
+	attach(m, "UpperTorso", "Lid", V(1.78, 0.16, 1.38), C(0, 0.98, 1.18) * A(R(-9), 0, 0), rgb(104, 28, 26))
+	for _, x in { -0.55, 0.55 } do panel(m, "UpperTorso", "Strap", x, 0.1, 0.2, 1.5, rgb(104, 28, 26), 0.04) end
+	attach(m, "Head", "Helmet", V(1.5, 1.2, 1.5), C(0, 0.3, 0.12), rgb(30, 32, 36), nil, "Oval")
+	attach(m, "Head", "Trim", V(1.46, 0.12, 0.3), C(0, 0.38, -0.52) * A(R(20), 0, 0), rgb(146, 38, 32))
+	tear(m, "LeftUpperLeg", 0, -0.2, 0.5, 0.36, -12, skin)
+end)
+zombie("Runner", "Student", 0.94, "stare", { shirt = rgb(64, 84, 72), sleeve = rgb(64, 84, 72), cuff = rgb(64, 84, 72), pants = rgb(66, 62, 58), shin = rgb(66, 62, 58), shoe = rgb(150, 144, 132) }, function(m, skin)
+	local cloth = rgb(64, 84, 72)
+	attach(m, "Head", "Hood", V(1.34, 0.3, 1.3), C(0, 0.56, 0.08), cloth, M.Fabric)
+	attach(m, "Head", "Hood", V(1.34, 1.24, 0.34), C(0, 0, 0.56), cloth, M.Fabric)
+	for _, x in { -0.62, 0.62 } do attach(m, "Head", "Hood", V(0.16, 1.2, 1), C(x, 0.02, 0.12), cloth, M.Fabric) end
+	panel(m, "UpperTorso", "Pouch", 0, -0.42, 1.1, 0.5, rgb(52, 68, 60), 0.06)
+	attach(m, "UpperTorso", "Pack", V(1.4, 1.5, 0.7), C(0.12, -0.05, 0.84) * A(0, 0, R(-8)), rgb(182, 138, 44), M.Fabric)
+	for _, x in { -0.6, 0.6 } do panel(m, "UpperTorso", "Strap", x, 0.2, 0.2, 1.3, rgb(140, 104, 34), 0.04) end
+	tear(m, "RightUpperLeg", 0, -0.35, 0.48, 0.28, 8, skin)
+end)
+
+local function bulk(m, skin, color) -- shoulders and neck wider than a person's
+	for _, s in { "Right", "Left" } do
+		attach(m, s .. "UpperArm", "Shoulder", V(1.34, 1, 1.3), C(0, 0.24, 0), color or skin, if color then M.Fabric else M.SmoothPlastic, "Oval")
+		attach(m, s .. "LowerArm", "Forearm", V(1.24, 1.16, 1.22), C(0, 0.05, 0), skin)
+	end
+	attach(m, "UpperTorso", "Gut", V(1.9, 1.3, 1.5), C(0, -0.4, -0.16), m.UpperTorso.Color, M.Fabric, "Oval").Color = m.UpperTorso.Color
+end
+zombie("Brute", "Butcher", 1.34, "rage", { shirt = rgb(128, 120, 104), pants = rgb(50, 44, 42), shin = rgb(50, 44, 42), shoe = BOOT }, function(m, skin)
+	bulk(m, skin)
+	local leather = rgb(84, 36, 28)
+	attach(m, "UpperTorso", "Apron", V(1.4, 1.5, 0.1), C(0, -0.15, -0.9), leather, M.Fabric)
+	attach(m, "LowerTorso", "Apron", V(1.7, 1.6, 0.1), C(0, -0.6, -0.72) * A(R(-4), 0, 0), leather, M.Fabric)
+	attach(m, "UpperTorso", "Stain", V(0.7, 0.6, 0.04), C(0.2, -0.2, -0.96) * A(0, 0, R(30)), rgb(46, 18, 16))
+	attach(m, "LowerTorso", "Rope", V(2.1, 0.16, 1.5), C(0, 0.1, -0.05), rgb(138, 118, 82), M.Fabric)
+	attach(m, "Head", "Bandana", V(1.24, 0.34, 1.24), C(0, 0.46, 0), rgb(92, 30, 28), M.Fabric)
+	attach(m, "Head", "Knot", V(0.3, 0.44, 0.2), C(0.16, 0.24, 0.7) * A(0, 0, R(20)), rgb(92, 30, 28), M.Fabric)
+end)
+zombie("Brute", "Riot", 1.32, "scar", { shirt = rgb(38, 42, 48), sleeve = rgb(38, 42, 48), pants = rgb(32, 35, 40), shin = rgb(32, 35, 40), shoe = INK }, function(m, skin)
+	bulk(m, skin, rgb(38, 42, 48))
+	local plate = rgb(56, 60, 64)
+	attach(m, "UpperTorso", "Plate", V(1.6, 1.2, 0.24), C(0, 0.1, -0.84), plate, M.Metal)
+	attach(m, "UpperTorso", "Plate", V(1.7, 1.4, 0.2), C(0, 0.1, 0.56), plate, M.Metal)
+	for _, x in { -0.45, 0, 0.45 } do attach(m, "LowerTorso", "Pouch", V(0.36, 0.42, 0.3), C(x, 0.05, -0.66), rgb(44, 46, 42), M.Fabric) end
+	for _, n in { "RightLowerLeg", "LeftLowerLeg" } do attach(m, n, "Shin", V(0.9, 1.1, 0.16), C(0, 0, -0.54), plate, M.Metal) end
+	attach(m, "Head", "Helmet", V(1.56, 1.26, 1.6), C(0, 0.3, 0.1), rgb(30, 33, 38), nil, "Oval")
+	attach(m, "Head", "VisorStub", V(0.56, 0.5, 0.05), C(-0.34, 0.1, -0.74) * A(R(-8), R(14), R(10)), rgb(120, 140, 142), M.Glass).Transparency = 0.45
+end)
+-- Listeners are bone-white and blindfolded: readable from afar as "crouch now"
+zombie("Listener", "Patient", 1.05, "blind", { skin = rgb(186, 184, 168), shirt = rgb(126, 142, 140), sleeve = rgb(126, 142, 140) }, function(m, skin)
+	attach(m, "LowerTorso", "Gown", V(2.1, 1.5, 1.14), C(0, -0.45, 0), rgb(126, 142, 140), M.Fabric)
+	attach(m, "Head", "Blindfold", V(1.22, 0.34, 1.22), C(0, 0.18, 0) * A(0, 0, R(4)), rgb(104, 36, 30), M.Fabric)
+	attach(m, "Head", "Knot", V(0.16, 0.7, 0.1), C(0.16, -0.12, 0.66) * A(0, 0, R(12)), rgb(104, 36, 30), M.Fabric)
+	for _, x in { -1, 1 } do attach(m, "Head", "Ear", V(0.16, 0.6, 0.4), C(x * 0.62, 0.02, 0.1) * A(0, R(x * 24), R(-x * 14)), skin, nil, "Oval") end
+	for _, n in { "RightLowerArm", "LeftLowerLeg" } do attach(m, n, "Bandage", V(1.05, 0.5, 1.05), C(0, 0.1, 0) * A(0, 0, R(5)), rgb(176, 166, 140), M.Fabric) end
+	attach(m, "LeftHand", "Wristband", V(1.06, 0.1, 1.08), C(0, 0.14, 0), rgb(170, 190, 196))
 end)
 
 local n = 0

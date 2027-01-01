@@ -134,8 +134,8 @@ local function step(dt: number)
 	-- rooms are small: stay close so that walls do not fill the screen
 	local indoors = Ambience.indoors
 	distance += ((if data.aiming then 4.1 elseif indoors then 5.4 else 7.6) - distance) * ease
-	shoulder += ((if data.aiming or indoors then 1.9 else 2.5) - shoulder) * ease
-	height += ((if data.crouching then 0.9 else 2.1) - height) * ease
+	shoulder += ((if data.aiming then 1.9 elseif indoors then 2.7 else 3) - shoulder) * ease
+	height += ((if data.crouching then 1.2 elseif data.aiming then 2.1 else 2.8) - height) * ease
 	fov += ((if data.aiming then 50 elseif sprinting then 76 else 70) - fov) * ease
 
 	local base = root.Position + Vector3.new(0, height, 0)
