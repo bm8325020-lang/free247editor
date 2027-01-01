@@ -21,7 +21,8 @@ CAST = {
     'listener': z(['male_casualsuit04', 'shoes03'], 'old_lightskinned_male', 138, [], (.25, .25, .24), True, muscle='min', age='old', weight='min', height=.5, tint=(1.12, 1.14, 1.10), gore=.8, mouth=1.0, blood=.9),
 }
 def make(name, out):
-    s = CAST[name]; meshes, joints, info = human.build(s); eye = info['eye']; Z = s['zombie']
+    s = dict(CAST[name]); s['gore'] = s.get('gore', 1) * .45; s['blood'] = s.get('blood', 0) * .4  # moderation-safe: dirt and decay carry the look, not gore
+    meshes, joints, info = human.build(s); eye = info['eye']; Z = s['zombie']
     mouth = (eye[0] + eye[1]) / 2 + np.array([0, -.217, -.065]); chest = np.array([0, joints['Neck'][1] - .66, -.46])
     src = s['src']; src = src if os.path.exists(f"{human.MH}skins/textures/{src}_diffuse.png") else src[:-1] + '_diffuse' + src[-1]
     if not os.path.exists(f"{human.MH}skins/textures/{src}_diffuse.png"): src = s['src'].rstrip('23')

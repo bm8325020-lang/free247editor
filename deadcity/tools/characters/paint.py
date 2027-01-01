@@ -64,6 +64,8 @@ def skin(meshes, N, src, eye, mouth, zombie=0, seed=1, tint=(.80, .86, .78), wou
         hands = np.nan_to_num((P[..., 1] < 3.25) & (np.abs(P[..., 0]) > .45)); hb = hands * smooth(n1 + n2 * .4, -.5, .5); c = stain(c, hb * .75 * gore); r = r * (1 - hb * .5) + .28 * hb * .5
     dirt = smooth(n1 * .7 + n2 * .5, .2, 1.8) * (.55 if zombie else .32); c = over(c, (.21, .17, .13), dirt)
     r = np.clip(r + dirt * .25, .1, 1)
+    # only skin that the finished character really shows stays in the sheet: everything under clothes becomes flat colour
+    hidden = np.isnan(P[..., 0]); flat = np.median(c[~hidden], 0); c[hidden] = flat; h[hidden] = 0; r[hidden] = .6
     # eyes and teeth live in unused corners of the sheet
     k = N // 8; E = img(f'{MH}eyes/materials/{eyecol}_eye.png', k)
     if zombie: g = grey(E); yy, xx = np.mgrid[0:k, 0:k] / k - .5; E = (g * .55 + .32) * np.array([.92, .90, .72]); E = over(E, (.5, .12, .1), smooth(np.abs(fbm(k, seed, 1.2, 2)) * -1, -.12, 0) * .5)
