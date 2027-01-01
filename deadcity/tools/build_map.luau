@@ -310,11 +310,10 @@ local function litter(x1, z1, x2, z2, n, y)
 	for _ = 1, n do
 		local x, z = R(x1, x2), R(z1, z2)
 		local k = RI(1, 5)
-		if k == 1 then decal("Landscaping/Surfaces/DirtScattered_Large", x, z, y + 0.03)
-		elseif k == 2 then decal("Landscaping/Surfaces/LeafOverlay_Large_B", x, z, y + 0.03)
+		if k <= 2 then part(V(0.9, 0.03, 0.65), C(x, y + 0.03, z) * A(0, R(0, 6), 0), rgb(188, 182, 164), M.SmoothPlastic, { ghost = true, shadow = false }) -- a loose sheet
 		elseif k == 3 then part(V(1.1, 0.04, 0.8), C(x, y + 0.04, z) * A(0, R(0, 6), 0), rgb(176, 170, 152), M.Cardboard, { ghost = true, shadow = false })
 		elseif k == 4 then part(V(R(1, 2), R(0.8, 1.6), R(1, 2)), C(x, y + 0.5, z) * A(R(-0.1, 0.1), R(0, 6), R(-0.1, 0.1)), rgb(140, 112, 78), M.Cardboard, { shadow = false, ghost = true })
-		else decal("Landscaping/Surfaces/LeafOverlay_Small_A", x, z, y + 0.03) end
+		else decal("Landscaping/Surfaces/LeafOverlay_Small_A", x, z, y + 0.03, 0.6) end
 	end
 end
 local function trash(x, z, n, y) -- garbage bags
@@ -334,8 +333,9 @@ local CARS = {
 local RUSTY, CHAR = rgb(104, 72, 52), rgb(30, 27, 25)
 local function car(kind, x, z, rot, opts)
 	opts = opts or {}
+	if type(kind) == "number" and kind >= 4 and kind <= 6 then kind = ({ 9, 7, 2 })[kind - 3] end -- nobody left a shiny coupe behind
 	local def = if type(kind) == "number" then CARS[kind] elseif kind == "police" then { "PoliceCar/Body", 0.85 } else { "Bus", 1 }
-	local burnt, age = opts.burnt, R(0.3, 0.62)
+	local burnt, age = opts.burnt, R(0.45, 0.8)
 	local m, s = place(def[1], C(x, (opts.y or 0.3) - R(0.15, 0.5), z) * A(rad(R(-1.5, 1.5)), rad(rot), rad(opts.roll or R(-3, 3))), {
 		scale = def[2], min = 0.9, query = true,
 		each = function(d)
@@ -350,7 +350,8 @@ local function car(kind, x, z, rot, opts)
 				if d:IsA("MeshPart") then d.TextureID = "" end
 			else
 				local bright = (d.Color.R + d.Color.G + d.Color.B) / 3
-				d.Color = d.Color:Lerp(RUSTY, if bright > 0.25 then age else age * 0.4):Lerp(rgb(90, 86, 78), 0.2)
+				d.Color = d.Color:Lerp(RUSTY, if bright > 0.25 then age else age * 0.4):Lerp(rgb(104, 92, 76), 0.25)
+				if bright > 0.25 and d.Size.Magnitude > 6 then d.Material = M.Metal end
 			end
 		end,
 	})
@@ -382,7 +383,7 @@ local function sandbags(x, z, rot, n, y)
 	local cf = C(x, y or 0.9, z) * A(0, rad(rot), 0)
 	for row = 0, 2 do
 		for i = 1, n - row % 2 do
-			part(V(2.5, 1.05, 1.5), cf * C((i - (n - row % 2 + 1) / 2) * 2.4, 0.5 + row * 0.95, 0) * A(0, R(-0.08, 0.08), 0), rgb(134, 122, 92):Lerp(rgb(104, 96, 74), R(0, 1)), M.Fabric, { shadow = row == 2 })
+			part(V(2.5, 1.05, 1.5), cf * C((i - (n - row % 2 + 1) / 2) * 2.4, 0.5 + row * 0.95, 0) * A(0, R(-0.08, 0.08), 0), rgb(168, 148, 108):Lerp(rgb(136, 122, 90), R(0, 1)), M.Sand, { shadow = row == 2 })
 		end
 	end
 end
@@ -499,7 +500,7 @@ for _ = 1, 60 do -- patches, stains, puddles
 	local k = RI(1, 6)
 	if k <= 2 then part(V(R(6, 18), 0.05, R(5, 12)), C(x, 0.31, z) * A(0, R(-0.1, 0.1), 0), ASPHALT:Lerp(rgb(36, 36, 38), R(0.3, 0.9)), M.Asphalt, { ghost = true, shadow = false })
 	elseif k == 3 then decal("CityRoad/Manhole_Roblox_01_A", x, z, 0.3, 0.7)
-	elseif k == 4 then decal("Landscaping/Surfaces/PuddleLarge", x, z, 0.33)
+	elseif k == 4 then part(V(R(3, 9), 0.05, R(0.3, 0.6)), C(x, 0.31, z) * A(0, R(0, 3), 0), rgb(34, 33, 34), M.Asphalt, { ghost = true, shadow = false, name = "Crack" })
 	else litter(x - 6, z - 6, x + 6, z + 6, 3, 0.3) end
 end
 local COLS = { { -450, -268 }, { -232, -26 }, { 26, 232 }, { 268, 450 } }
@@ -516,9 +517,9 @@ local function block(c, r, ground)
 		part(V(x2 - x1 - w * 2, 1, z2 - z1 - w * 2), C(cx, 0.1, cz), ground[1], ground[2], { name = "Lot" })
 	else
 		part(V(x2 - x1 - w * 2, 1, z2 - z1 - w * 2), C(cx, -0.5, cz), rgb(112, 118, 76), M.Grass, { name = "Lawn" })
-		for i = 1, 26 do -- bare earth and dead leaves break up the lawn
-			local r = R(8, 26)
-			part(V(0.06, r, r * R(0.6, 1)), C(R(x1 + w + 13, x2 - w - 13), 0.02 + i * 0.002, R(z1 + w + 13, z2 - w - 13)) * A(0, R(0, 6), rad(90)), pick({ rgb(122, 102, 74), rgb(130, 120, 78), rgb(100, 110, 68), rgb(112, 94, 70) }), pick({ M.Ground, M.LeafyGrass, M.LeafyGrass, M.Mud }), { cyl = true, ghost = true, shadow = false, name = "Patch" })
+		for i = 1, 7 do -- worn ground breaks up the lawn without reading as holes
+			local r = R(14, 34)
+			part(V(0.06, r, r * R(0.6, 1)), C(R(x1 + w + 18, x2 - w - 18), 0.02 + i * 0.002, R(z1 + w + 18, z2 - w - 18)) * A(0, R(0, 6), rad(90)), pick({ rgb(122, 118, 80), rgb(126, 122, 82), rgb(106, 114, 72) }), M.Grass, { cyl = true, ghost = true, shadow = false, name = "Patch" })
 		end
 	end
 	weeds(x1 + 1, z1 + w - 1, x2 - 1, z1 + w + 1, 7, 0.8)

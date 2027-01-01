@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net")) -- creates the remotes first
 
 local Services = script.Parent:WaitForChild("Services")
-local ORDER = { "PlayerData", "Survival", "Doors", "Loot", "Zombies", "Combat", "Objective", "World", "Opening", "Session" }
+local ORDER = { "PlayerData", "Survival", "Doors", "Loot", "Zombies", "Combat", "Survivors", "Objective", "Camp", "World", "Opening", "Session" }
 
 for _, name in ORDER do
 	local service = require(Services:WaitForChild(name)) :: any

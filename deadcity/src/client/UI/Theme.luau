@@ -60,12 +60,14 @@ function Theme.isTouch(): boolean
 end
 
 -- Scales a whole screen with the viewport so phones and monitors share one layout.
-function Theme.scale(gui: ScreenGui, min: number?)
+-- `phone` is the smallest scale on a touch screen, where the same letters are read from a hand away;
+-- `tall` is the height that still has to fit.
+function Theme.scale(gui: ScreenGui, min: number?, phone: number?, tall: number?)
 	local scale = Theme.new("UIScale", {}, gui)
 	local function update()
 		local camera = workspace.CurrentCamera
 		if camera then
-			scale.Scale = math.clamp(camera.ViewportSize.Y / 900, min or 0.52, 1.6)
+			scale.Scale = math.clamp(camera.ViewportSize.Y / 900, if phone and Theme.isTouch() then math.min(phone, camera.ViewportSize.Y / (tall or 1)) else min or 0.52, 1.6)
 		end
 	end
 	update();

@@ -13,10 +13,10 @@ local player = Players.LocalPlayer
 local new = Theme.new
 
 local HELP = {
-	{ "Objetivo", "Ache a bateria, a antena e o fusível. Conserte o transmissor na torre, aguente o cerco e embarque no helicóptero." },
+	{ "Objetivo", "Chegue ao acampamento, resgate três sobreviventes, traga as peças da torre, aguente o cerco e embarque no helicóptero." },
 	{ "Silêncio", "Correr, atirar e arrombar atrai zumbis. Agachado, você quase não faz barulho. Golpes pelas costas dão o dobro de dano." },
-	{ "Ouvintes", "Os pálidos são cegos, mas escutam tudo. Passe agachado." },
-	{ "Corpo", "Coma e beba acima da metade para recuperar vida. Sangrando? Bandagem." },
+	{ "Sucata", "Zumbis e buscas dão sucata. No acampamento ela vira arma, munição, curativo e reforço." },
+	{ "Corpo", "Comida e água acima da metade recuperam vida. Se cair, você volta ao acampamento com a missão intacta." },
 }
 local KEYS = {
 	{ "WASD", "andar" }, { "Shift", "correr" }, { "C", "agachar" }, { "Mouse", "atacar / mirar" }, { "Q", "empurrar" }, { "R", "recarregar" },
@@ -119,7 +119,7 @@ function Screens.start()
 		State.set("playing", false)
 		shade.Visible, menu.Visible = false, false
 		headline.Text, headline.TextColor3, line.Text = title, color, text
-		stats.Text = `Tempo {Theme.clock(result.seconds)}     Zumbis mortos {result.kills}     Recorde {Theme.clock(result.best)}`
+		stats.Text = `Campanha {Theme.clock(result.seconds)}     Zumbis mortos {result.kills}     Recorde {Theme.clock(result.best)}`
 		ending.Visible = true
 	end
 
@@ -134,12 +134,14 @@ function Screens.start()
 	end)
 	Net.get("Death").OnClientEvent:Connect(function(result)
 		State.data.dead = true
-		finish("VOCÊ MORREU", Theme.Red, "Suas coisas ficaram onde você caiu.", result)
+		again.Text = if result.camp then "VOLTAR AO ABRIGO" else "TENTAR DE NOVO"
+		finish("VOCÊ CAIU", Theme.Red, if result.camp then `A missão continua. Sua mochila ficou onde você caiu{if (result.lost or 0) > 0 then ` e {result.lost} de sucata se perdeu` else ""}.` else "A casa não aguentou. Tente outra vez.", result)
 	end)
 	Net.get("Victory").OnClientEvent:Connect(function(result)
 		fade(0, 0.5)
 		task.wait(0.6)
-		finish("RESGATADO", Theme.Green, "O sinal foi ouvido. Você saiu vivo da cidade.", result)
+		again.Text = "NOVA CAMPANHA"
+		finish("RESGATADO", Theme.Green, `O sinal foi ouvido. Você saiu vivo da cidade, com {result.deaths or 0} queda(s).`, result)
 		fade(1, 1.4)
 	end)
 	task.delay(0.6, fade, 1, 1.6)

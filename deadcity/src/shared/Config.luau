@@ -87,6 +87,18 @@ Config.Objective = {
 	RestartDelay = 75,
 }
 
+Config.Camp = {
+	SafeRadius = 38, -- zombies lose interest in whoever stands inside
+	GuardRange = 88, -- the lookout shoots what gets this close
+	GuardInterval = 1.5,
+	Regen = 2.5, -- health per second while resting here
+}
+
+-- Scrap is the camp's money.
+Config.Scrap = { Kill = { Walker = 5, Runner = 8, Listener = 10, Brute = 30 }, Search = NumberRange.new(2, 5), Rescue = 30, Mission = 45, LostOnDeath = 0.15 }
+Config.Upgrade = { Edge = 0.2, Vigor = 20 }
+Config.Rescue = { Zombies = 4, PerExtraPlayer = 2, MaxTime = 50 }
+
 Config.DayLength = 32 * 60 -- real seconds per in-game day
 Config.StartClock = 16.3 -- a run opens in low golden light
 Config.GoldenRate = 0.35 -- clock speed between 16h and 18.2h, so that light lasts as long as the old afternoon did

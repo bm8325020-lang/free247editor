@@ -26,7 +26,7 @@ end
 local PRESETS: { [string]: (ParticleEmitter) -> () } = {
 	Blood = function(e)
 		e.Texture = SMOKE
-		e.Color = ColorSequence.new(Color3.fromRGB(92, 10, 8), Color3.fromRGB(40, 4, 4))
+		e.Color = ColorSequence.new(Color3.fromRGB(58, 52, 30), Color3.fromRGB(26, 24, 16))
 		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1.1) })
 		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
 		e.Lifetime = range(0.25, 0.6)
@@ -59,7 +59,7 @@ local PRESETS: { [string]: (ParticleEmitter) -> () } = {
 	-- fine directional spray and a hanging mist: reads as impact instead of a puff
 	Spray = function(e)
 		e.Texture = SMOKE
-		e.Color = ColorSequence.new(Color3.fromRGB(104, 14, 11), Color3.fromRGB(52, 6, 6))
+		e.Color = ColorSequence.new(Color3.fromRGB(70, 66, 34), Color3.fromRGB(32, 32, 18))
 		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.16), NumberSequenceKeypoint.new(1, 0.05) })
 		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.1), NumberSequenceKeypoint.new(1, 1) })
 		e.Lifetime = range(0.3, 0.75)
@@ -334,6 +334,11 @@ local handlers: { [string]: (any) -> () } = {
 				burst("Dust", point, from - point, 4)
 			end
 		end
+	end,
+	guard = function(data) -- the lookout at the camp
+		SoundPlayer.at("Shotgun", data.from, 0.6)
+		flash(data.from, data.to - data.from)
+		tracer(data.from, data.to)
 	end,
 	reload = function(data)
 		RigAnimator.reload(data.player, data.duration)

@@ -1,10 +1,8 @@
 --!strict
 -- Camera and air effects Roblox has no switch for: motion blur, focus, volumetric shafts, floating particles,
--- emergency beacons, and the fallback for texture images that fail to load.
+-- emergency beacons.
 local CollectionService = game:GetService("CollectionService")
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
-local MaterialService = game:GetService("MaterialService")
 local RunService = game:GetService("RunService")
 local Ambience = require(script.Parent.Ambience)
 local State = require(script.Parent.State)
@@ -99,54 +97,6 @@ local function candles()
 	end)
 end
 
--- If the texture images are unavailable (still in review, or removed), fall back to the stock materials and sky
--- instead of showing blank surfaces.
-local function verifyImages()
-	local probes, byId = {}, {}
-	for _, variant in MaterialService:GetChildren() do
-		local probe = variant:GetAttribute("Probe")
-		if type(probe) == "string" then
-			byId[probe] = byId[probe] or {}
-			byId[probe][variant.Name] = true
-			table.insert(probes, probe)
-		end
-	end
-	local sky = Lighting:FindFirstChildOfClass("Sky")
-	if sky then
-		table.insert(probes, sky.SkyboxFt)
-	end
-	local failed, missing = 0, {}
-	pcall(function()
-		ContentProvider:PreloadAsync(probes :: any, function(id, status)
-			if status ~= Enum.AssetFetchStatus.Failure and status ~= Enum.AssetFetchStatus.TimedOut then
-				return
-			end
-			failed += 1
-			if byId[id] then
-				for name in byId[id] do
-					missing[name] = true
-				end
-			elseif sky and id == sky.SkyboxFt then
-				Ambience.skiesReady = false
-				sky:Destroy()
-				local stock = Instance.new("Sky")
-				stock.SunAngularSize, stock.MoonAngularSize, stock.StarCount = 9, 9, 1800
-				stock.Parent = Lighting
-			end
-		end)
-	end)
-	if next(missing) then
-		for _, part in workspace:GetDescendants() do
-			if part:IsA("BasePart") and missing[part.MaterialVariant] then
-				part.MaterialVariant = ""
-			end
-		end
-	end
-	if failed > 0 then
-		warn(`Visuals: {failed} texture image(s) unavailable, using stock materials for them`)
-	end
-end
-
 function Visuals.start()
 	local blur = Lighting:FindFirstChild("MotionBlur") :: BlurEffect?
 	local depth = Lighting:FindFirstChildOfClass("DepthOfFieldEffect") :: DepthOfFieldEffect?
@@ -163,7 +113,6 @@ function Visuals.start()
 	end
 	beacons()
 	candles()
-	task.spawn(verifyImages)
 
 	local lastLook: Vector3? = nil
 	local smear, coneLevel, shaftLevel, coneCheck = 0, -1, -1, 0

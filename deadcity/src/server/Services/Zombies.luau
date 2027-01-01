@@ -24,6 +24,12 @@ local active: { [Model]: Brain.Brain } = {}
 local count = 0
 local folder: Folder
 Zombies.enabled = true
+local quiet: { center: Vector3, radius: number, untilTime: number }? = nil
+
+-- Nobody new appears around `center` for a while: a scripted scene is going on there.
+function Zombies.quiet(center: Vector3?, radius: number?, seconds: number?)
+	quiet = if center then { center = center, radius = radius or 100, untilTime = os.clock() + (seconds or 60) } else nil
+end
 
 local function pickKind(allowed: string?): string
 	if allowed and allowed ~= "" then
@@ -132,6 +138,8 @@ local function die(brain: Brain.Brain, killer: Player?, direction: Vector3?, for
 		local profile = PlayerData.get(killer)
 		if profile then
 			profile.kills += 1
+			PlayerData.progress(killer).kills += 1
+			PlayerData.addScrap(killer, Config.Scrap.Kill[brain.kindName] or 5)
 			killer:SetAttribute("Kills", profile.kills)
 		end
 	end
@@ -241,7 +249,8 @@ local function populate()
 			point.group = nil
 			point.readyAt = now + Z.GroupCooldown * (if night then 0.6 else 1)
 		end
-		if not point.group and now >= point.readyAt then
+		local calm = quiet ~= nil and now < quiet.untilTime and (point.position - quiet.center).Magnitude < quiet.radius
+		if not calm and not point.group and now >= point.readyAt then
 			for _, target in targets do
 				local distance = (target.root.Position - point.position).Magnitude
 				if distance > Z.SpawnMin and distance < Z.SpawnMax then
@@ -296,14 +305,20 @@ local function cull()
 end
 
 -- Siege: everyone runs to `center` from hidden spawn points around it. `only` limits the kinds.
-function Zombies.siege(center: Vector3, amount: number, only: string?): { Brain.Brain }
+function Zombies.siege(center: Vector3, amount: number, only: string?, farthest: number?): { Brain.Brain }
 	local sent = {}
 	local targets = Senses.targets()
 	local spots = {}
-	for _, point in points do
-		local distance = (point.position - center).Magnitude
-		if not point.indoor and distance > 70 and distance < 260 and hidden(point.position, targets) then
-			table.insert(spots, point.position)
+	-- the nearest doorsteps that nobody is looking at: help should arrive in seconds, not in minutes
+	for _, reach in if farthest then { farthest, farthest * 1.6, 260 } else { 260 } do
+		for _, point in points do
+			local distance = (point.position - center).Magnitude
+			if not point.indoor and distance > (if farthest then 40 else 70) and distance < reach and hidden(point.position, targets) then
+				table.insert(spots, point.position)
+			end
+		end
+		if #spots > 0 then
+			break
 		end
 	end
 	if #spots == 0 then
@@ -316,7 +331,7 @@ function Zombies.siege(center: Vector3, amount: number, only: string?): { Brain.
 		end
 		local spot = spots[math.random(#spots)] + Vector3.new(math.random(-8, 8), 0, math.random(-8, 8))
 		local roll = math.random()
-		local brain = Zombies.spawn(spot, if only then only elseif roll < 0.5 then "Walker" elseif roll < 0.88 then "Runner" elseif roll < 0.95 then "Listener" else "Brute", group, false)
+		local brain = Zombies.spawn(spot, if only then pickKind(only) elseif roll < 0.5 then "Walker" elseif roll < 0.88 then "Runner" elseif roll < 0.95 then "Listener" else "Brute", group, false)
 		if brain then
 			brain.siege = true
 			brain.lastKnown = center

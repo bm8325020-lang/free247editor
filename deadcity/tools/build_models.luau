@@ -345,6 +345,14 @@ local function face(m, style, skin)
 		attach(m, "Head", "Brow", V(0.34, 0.08, 0.16), C(-0.22, 0.24, z + 0.01) * A(0, 0, R(-20)), shade)
 		attach(m, "Head", "Brow", V(0.34, 0.08, 0.16), C(0.22, 0.24, z + 0.01) * A(0, 0, R(20)), shade)
 		mouth(-0.25, 0.52, 0.26, 0, { { -0.17, 0.1 }, { -0.06, 0.08 }, { 0.06, 0.1 }, { 0.17, 0.08 }, { -0.11, -0.09 }, { 0.1, -0.1 } })
+	elseif style == "alive" then -- survivors: open eyes, level mouth
+		for _, x in { -0.22, 0.22 } do
+			attach(m, "Head", "White", V(0.2, 0.15, 0.1), C(x, 0.1, z - 0.01), rgb(214, 208, 196), nil, "Oval")
+			attach(m, "Head", "Iris", V(0.09, 0.12, 0.08), C(x, 0.09, z - 0.05), rgb(44, 32, 26), nil, "Oval")
+			attach(m, "Head", "Brow", V(0.26, 0.05, 0.08), C(x, 0.24, z - 0.01) * A(0, 0, R(x * 20)), skin:Lerp(INK, 0.7))
+		end
+		attach(m, "Head", "Nose", V(0.12, 0.2, 0.14), C(0, -0.05, z - 0.03), skin:Lerp(INK, 0.12))
+		attach(m, "Head", "Lips", V(0.3, 0.05, 0.05), C(0, -0.28, z), skin:Lerp(rgb(110, 50, 44), 0.55))
 	elseif style == "blind" then
 		mouth(-0.2, 0.6, 0.34, 0, { { -0.2, 0.13 }, { -0.1, 0.1 }, { 0.01, 0.14 }, { 0.11, 0.1 }, { 0.2, 0.13 }, { -0.13, -0.12 }, { 0.05, -0.13 }, { 0.17, -0.1 } })
 	end
@@ -584,3 +592,55 @@ end)
 local n = 0
 for _, d in { items, weapons, zombies } do n += #d:GetDescendants() end
 print("models ok", #items:GetChildren(), #weapons:GetChildren(), n)
+
+------------------------------------------------------------------ survivors: same block bodies, alive
+local people = folder(RS, "Survivors")
+local function survivor(name, skin, look, extras)
+	look.skin = skin
+	local m = zombie("People", name, 1, "alive", look, extras)
+	m.Parent = people
+	return m
+end
+local function hair(m, color, long)
+	attach(m, "Head", "Hair", V(1.26, 0.36, 1.26), C(0, 0.5, 0.03), color)
+	attach(m, "Head", "HairBack", V(1.26, if long then 1.2 else 0.7, 0.3), C(0, if long then -0.05 else 0.2, 0.55), color)
+	for _, x in { -0.62, 0.62 } do attach(m, "Head", "HairSide", V(0.14, if long then 0.9 else 0.4, 0.9), C(x, if long then 0.1 else 0.3, 0.18), color) end
+end
+local OLIVE, NAVY, GREY = rgb(86, 92, 62), rgb(44, 54, 78), rgb(104, 102, 98)
+survivor("Celia", rgb(168, 118, 86), { shirt = rgb(132, 72, 52), sleeve = rgb(132, 72, 52), cuff = rgb(132, 72, 52), pants = GREY, shin = GREY, shoe = BOOT }, function(m)
+	hair(m, rgb(112, 108, 104), true)
+	panel(m, "UpperTorso", "Scarf", 0, 0.66, 1.2, 0.4, rgb(190, 152, 74), 0.12)
+	belt(m, BOOT)
+	attach(m, "LowerTorso", "Radio", V(0.3, 0.5, 0.2), C(1, 0.2, 0), BLACK)
+	attach(m, "LowerTorso", "Aerial", V(0.05, 0.6, 0.05), C(1.08, 0.7, 0), BLACK, M.Metal)
+end)
+survivor("Neto", rgb(122, 82, 58), { shirt = CREAM, sleeve = CREAM, pants = NAVY, shin = NAVY, shoe = BOOT }, function(m)
+	cap(m, rgb(150, 54, 40), rgb(60, 32, 28))
+	panel(m, "UpperTorso", "Bib", 0, -0.25, 1.2, 1.1, NAVY, 0.06)
+	for _, x in { -0.5, 0.5 } do panel(m, "UpperTorso", "Strap", x, 0.5, 0.2, 0.6, NAVY, 0.04) end
+	belt(m, BOOT, rgb(170, 150, 90))
+	attach(m, "LowerTorso", "Wrench", V(0.14, 0.9, 0.1), C(-1.04, -0.1, 0) * A(R(8), 0, 0), rgb(150, 152, 150), M.Metal)
+end)
+survivor("Rocha", rgb(196, 148, 116), { shirt = NAVY, sleeve = NAVY, cuff = NAVY, pants = BLACK, shin = BLACK, shoe = BLACK }, function(m)
+	hair(m, rgb(46, 38, 34), false)
+	attach(m, "Head", "Stubble", V(1.0, 0.3, 0.06), C(0, -0.42, -0.5), rgb(120, 88, 72))
+	attach(m, "UpperTorso", "Plate", V(1.7, 1.3, 0.3), C(0, 0, -0.5), rgb(38, 42, 46))
+	attach(m, "UpperTorso", "PlateBack", V(1.7, 1.3, 0.3), C(0, 0, 0.5), rgb(38, 42, 46))
+	attach(m, "UpperTorso", "Badge", V(0.24, 0.28, 0.06), C(0.45, 0.4, -0.67), rgb(206, 170, 84), M.Metal)
+	for _, x in { -0.45, 0, 0.45 } do attach(m, "UpperTorso", "Pouch", V(0.36, 0.42, 0.2), C(x, -0.4, -0.72), rgb(52, 56, 58)) end
+	belt(m, BLACK, rgb(150, 152, 150))
+end)
+survivor("Livia", rgb(108, 72, 52), { shirt = rgb(206, 204, 194), sleeve = rgb(206, 204, 194), cuff = rgb(206, 204, 194), pants = rgb(78, 116, 112), shin = rgb(78, 116, 112), shoe = CREAM }, function(m)
+	hair(m, rgb(34, 26, 24), true)
+	panel(m, "UpperTorso", "Scrubs", 0, 0.1, 0.5, 1.4, rgb(78, 116, 112), 0.02)
+	attach(m, "UpperTorso", "Cross", V(0.34, 0.1, 0.06), C(0.58, 0.4, -0.52), rgb(170, 48, 40))
+	attach(m, "UpperTorso", "Cross", V(0.1, 0.34, 0.06), C(0.58, 0.4, -0.52), rgb(170, 48, 40))
+	for _, x in { -0.24, 0.24 } do attach(m, "UpperTorso", "Tube", V(0.07, 0.7, 0.07), C(x, 0.5, -0.56) * A(0, 0, R(x * 40)), BLACK) end
+	attach(m, "LowerTorso", "Coat", V(2.06, 0.8, 1.08), C(0, -0.35, 0.05), rgb(206, 204, 194), M.Fabric)
+end)
+survivor("Guard", rgb(150, 104, 76), { shirt = OLIVE, sleeve = OLIVE, cuff = OLIVE, pants = rgb(70, 72, 52), shin = rgb(70, 72, 52), shoe = BLACK }, function(m)
+	attach(m, "Head", "Hood", V(1.3, 0.5, 1.3), C(0, 0.44, 0.04), OLIVE, M.Fabric)
+	attach(m, "UpperTorso", "Rifle", V(0.2, 0.3, 3.4), C(0.3, 0.1, -1.2), BLACK, M.Metal)
+	attach(m, "UpperTorso", "Stock", V(0.22, 0.44, 0.9), C(0.3, 0, 0.4), rgb(92, 62, 40), M.Wood)
+end)
+print("survivors", #people:GetChildren())

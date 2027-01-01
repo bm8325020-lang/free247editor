@@ -3,7 +3,6 @@
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundPlayer = require(script.Parent.SoundPlayer)
 local State = require(script.Parent.State)
@@ -55,16 +54,16 @@ end
 -- Light grades by time of day; every value is blended, so dusk needs no keyframes of its own.
 type Grade = { ambient: Color3, outdoor: Color3, sun: Color3, brightness: number, exposure: number, skylight: number, density: number, haze: number, air: Color3, decay: Color3, tint: Color3, glare: number }
 local DAY: Grade = {
-	ambient = Color3.fromRGB(62, 64, 72), outdoor = Color3.fromRGB(128, 134, 150), sun = Color3.fromRGB(255, 190, 120), brightness = 3.6, exposure = 0.35, skylight = 1,
-	density = 0.3, haze = 1.5, air = Color3.fromRGB(206, 190, 164), decay = Color3.fromRGB(128, 104, 80), tint = Color3.fromRGB(255, 248, 238), glare = 0.6,
+	ambient = Color3.fromRGB(138, 130, 120), outdoor = Color3.fromRGB(186, 174, 158), sun = Color3.fromRGB(255, 208, 156), brightness = 2.9, exposure = 0.38, skylight = 1,
+	density = 0.4, haze = 4.6, air = Color3.fromRGB(156, 132, 102), decay = Color3.fromRGB(96, 72, 52), tint = Color3.fromRGB(255, 248, 238), glare = 0.28,
 }
 local DUSK: Grade = {
-	ambient = Color3.fromRGB(86, 80, 94), outdoor = Color3.fromRGB(158, 138, 148), sun = Color3.fromRGB(255, 150, 86), brightness = 3, exposure = 0.7, skylight = 0.75,
-	density = 0.36, haze = 2.2, air = Color3.fromRGB(196, 140, 112), decay = Color3.fromRGB(92, 62, 66), tint = Color3.fromRGB(255, 232, 218), glare = 0.9,
+	ambient = Color3.fromRGB(136, 118, 112), outdoor = Color3.fromRGB(180, 156, 142), sun = Color3.fromRGB(255, 170, 104), brightness = 2.9, exposure = 0.42, skylight = 0.9,
+	density = 0.4, haze = 4.6, air = Color3.fromRGB(150, 108, 78), decay = Color3.fromRGB(84, 50, 38), tint = Color3.fromRGB(255, 238, 224), glare = 0.35,
 }
 local NIGHT: Grade = {
-	ambient = Color3.fromRGB(66, 76, 102), outdoor = Color3.fromRGB(112, 130, 170), sun = Color3.fromRGB(150, 176, 226), brightness = 2.2, exposure = 1.05, skylight = 0.4,
-	density = 0.37, haze = 2, air = Color3.fromRGB(92, 110, 150), decay = Color3.fromRGB(40, 50, 74), tint = Color3.fromRGB(218, 230, 255), glare = 0,
+	ambient = Color3.fromRGB(96, 108, 134), outdoor = Color3.fromRGB(130, 148, 184), sun = Color3.fromRGB(150, 176, 226), brightness = 2, exposure = 0.9, skylight = 0.5,
+	density = 0.42, haze = 3, air = Color3.fromRGB(52, 64, 84), decay = Color3.fromRGB(22, 28, 42), tint = Color3.fromRGB(226, 234, 255), glare = 0,
 }
 local function blend(a: Grade, b: Grade, k: number): Grade
 	local out = {}
@@ -77,25 +76,6 @@ end
 -- 0 by day, 1 at sunset / sunrise
 local function goldenHour(clock: number): number
 	return math.max(math.clamp(1 - math.abs(clock - 17.9) / 1.2, 0, 1), math.clamp(1 - math.abs(clock - 6.2) / 1.1, 0, 1))
-end
-
--- The HDRI sky is three cube maps; only one Sky may live in Lighting at a time.
-local currentSky = "day"
-Ambience.skiesReady = true -- Visuals clears it when the images cannot be loaded
-local function updateSky(clock: number)
-	local want = if clock > 18.8 or clock < 5.4 then "night" elseif clock > 18.1 or clock < 6.4 then "dusk" else "day"
-	local skies = ReplicatedStorage:FindFirstChild("Skies")
-	local source = skies and skies:FindFirstChild(want)
-	if want == currentSky or not source or not Ambience.skiesReady then
-		return
-	end
-	currentSky = want
-	for _, old in Lighting:GetChildren() do
-		if old:IsA("Sky") then
-			old:Destroy()
-		end
-	end
-	source:Clone().Parent = Lighting
 end
 
 -- Far-off sounds that keep the city feeling inhabited by something.
@@ -146,17 +126,16 @@ function Ambience.start()
 		tension.Volume = 0.5 * math.clamp(threat, 0, 1)
 
 		local clock = Lighting.ClockTime
-		updateSky(clock)
 		local look = blend(blend(DAY, DUSK, goldenHour(clock)), NIGHT, dark)
 		-- eyes adapt: rooms are darker than the street but the exposure opens up inside them
-		Lighting.Ambient = look.ambient:Lerp(Color3.fromRGB(70, 66, 64):Lerp(Color3.fromRGB(48, 53, 68), dark), inside * 0.85)
+		Lighting.Ambient = look.ambient:Lerp(Color3.fromRGB(150, 136, 120):Lerp(Color3.fromRGB(100, 106, 126), dark), inside * 0.85)
 		Lighting.OutdoorAmbient = look.outdoor:Lerp(look.outdoor:Lerp(Color3.new(), 0.3), inside)
 		Lighting.ColorShift_Top = look.sun
 		Lighting.Brightness = look.brightness
 		Lighting.EnvironmentDiffuseScale = look.skylight -- a dark sky must not black out the street
 		Lighting.ExposureCompensation = look.exposure + inside * 0.25
 		if atmosphere then
-			atmosphere.Density = look.density - inside * 0.08
+			atmosphere.Density = look.density - inside * 0.1
 			atmosphere.Color, atmosphere.Decay = look.air, look.decay
 			atmosphere.Haze, atmosphere.Glare = look.haze, look.glare
 		end

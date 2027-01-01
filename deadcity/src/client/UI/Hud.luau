@@ -18,7 +18,6 @@ local new = Theme.new
 local gui: ScreenGui
 
 local TONES = { info = Theme.Text, loot = Theme.Green, warn = Theme.Amber, danger = Theme.Red, quest = Theme.Amber }
-local PARTS = { "Battery", "Antenna", "Fuse" }
 
 local function attribute(name: string, fallback: number): number
 	return (player:GetAttribute(name) :: number?) or fallback
@@ -116,13 +115,8 @@ local function buildCompass(parent: Instance)
 			end)
 		end
 	end
-	addMark("TRANSMISSOR", Theme.Amber, 15, nil, function()
-		local radio = CollectionService:GetTagged("Radio")[1] :: BasePart?
-		return if radio and State.data.objective.phase ~= "extraction" then radio.Position else nil
-	end)
-	addMark("RESGATE", Theme.Green, 15, nil, function()
-		local zone = CollectionService:GetTagged("Extraction")[1] :: BasePart?
-		return if zone and State.data.objective.phase == "extraction" then zone.Position else nil
+	addMark("OBJETIVO", Theme.Amber, 15, nil, function()
+		return State.data.objective.target
 	end)
 end
 
@@ -184,7 +178,7 @@ end
 function Hud.start()
 	gui = Theme.screen("Hud", 2)
 	gui.Enabled = false
-	Theme.scale(gui)
+	Theme.scale(gui, 0.52, 0.68)
 
 	-- damage vignette: four gradient edges
 	local edges = {}
@@ -199,7 +193,7 @@ function Hud.start()
 		edges[index] = edge
 	end
 
-	local vitals = new("Frame", { Name = "Vitals", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -30), Size = UDim2.fromOffset(290, 130), BackgroundTransparency = 1 }, gui)
+	local vitals = new("Frame", { Name = "Vitals", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 32, 1, -30), Size = UDim2.fromOffset(290, 158), BackgroundTransparency = 1 }, gui)
 	new("UIListLayout", { Padding = UDim.new(0, 2), VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, vitals)
 	local status = new("TextLabel", { Text = "", Size = UDim2.fromOffset(290, 22), LayoutOrder = 0, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Theme.Alert, FontFace = Theme.Display, TextSize = 18 }, vitals)
 	Theme.shadow(status)
@@ -229,13 +223,32 @@ function Hud.start()
 	-- readable against a bright sky, gone by the right edge
 	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, objective)
 	new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, objective)
-	local title = new("TextLabel", { Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.Display, TextSize = 21, LayoutOrder = 1, Text = "" }, objective)
+	local chapter = new("TextLabel", { Size = UDim2.new(1, 0, 0, 17), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.Display, TextSize = 14, TextColor3 = Theme.Amber, LayoutOrder = 0, Text = "" }, objective)
+	local title = new("TextLabel", { Size = UDim2.new(1, 0, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.Display, TextSize = 24, LayoutOrder = 1, Text = "" }, objective)
 	Theme.shadow(title)
 	local lines = {}
 	for index = 1, 3 do
-		lines[index] = new("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 15, LayoutOrder = 1 + index, Text = "", TextColor3 = Theme.Muted }, objective)
+		lines[index] = new("TextLabel", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 16, LayoutOrder = 1 + index, Text = "", TextColor3 = Theme.Muted }, objective)
 		Theme.shadow(lines[index])
 	end
+
+	-- what the camp pays with
+	local purse = new("TextLabel", { Name = "Scrap", Size = UDim2.fromOffset(290, 26), LayoutOrder = 5, TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.Display, TextSize = 20, TextColor3 = Theme.Amber, RichText = true, Text = "" }, vitals)
+	Theme.shadow(purse)
+	local hadScrap, gained, gainedAt = attribute("Scrap", 0), 0, 0
+	local function showScrap()
+		local now = attribute("Scrap", 0)
+		gained = if os.clock() - gainedAt < 2 then gained + now - hadScrap else now - hadScrap
+		hadScrap, gainedAt = now, os.clock()
+		purse.Text = `{now} sucata` .. (if gained ~= 0 then `  <font color="#E9E6DC">{if gained > 0 then "+" else ""}{gained}</font>` else "")
+		task.delay(2.1, function()
+			if os.clock() - gainedAt > 2 then
+				purse.Text = `{hadScrap} sucata`
+			end
+		end)
+	end
+	player:GetAttributeChangedSignal("Scrap"):Connect(showScrap)
+	showScrap()
 
 	feed = new("Frame", { Name = "Feed", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -32, 0, 84), Size = UDim2.fromOffset(330, 260), BackgroundTransparency = 1 }, gui)
 	new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, feed)
@@ -288,6 +301,7 @@ function Hud.start()
 
 	local function refreshObjective(state: any)
 		local scene = player:GetAttribute("Scene")
+		chapter.Text = "CAPÍTULO 1"
 		if state.phase == "parts" and scene == "wake" then
 			title.Text = if Theme.isTouch() then "TOQUE EM ATACAR" else "CLIQUE PARA BATER"
 			title.TextColor3 = Theme.Amber
@@ -310,32 +324,17 @@ function Hud.start()
 			end
 			return
 		end
-		if state.phase == "parts" then
-			title.Text = "CONSERTE O TRANSMISSOR"
-			title.TextColor3 = Theme.Text
-			for index, id in PARTS do
-				local held = false
-				for _, slot in State.data.inventory.slots do
-					held = held or slot.id == id
-				end
-				local done = state.installed[id]
-				lines[index].Text = (if done then "✓  " elseif held then "•  " else "–  ") .. Items[id].name .. (if done then "" elseif held then " (leve ao transmissor)" else "")
-				lines[index].TextColor3 = if done then Theme.Green elseif held then Theme.Amber else Theme.Muted
-			end
-			return
+		chapter.Text = state.chapter
+		title.Text = state.title .. (if state.phase == "siege" then "  " .. Theme.clock(state.timeLeft) else "")
+		title.TextColor3 = if state.tone == "danger" then Theme.Alert elseif state.tone == "good" then Theme.Green else Theme.Text
+		for index = 1, 3 do
+			local step = state.steps[index]
+			lines[index].Text = if step then (if step.done then "✓  " else "•  ") .. step.text else ""
+			lines[index].TextColor3 = if step and step.done then Theme.Green else Theme.Text
 		end
-		local siege = state.phase == "siege"
-		title.Text = if siege then "SOBREVIVA AO CERCO  " .. Theme.clock(state.timeLeft) else "RESGATE NO HELIPONTO"
-		title.TextColor3 = if siege then Theme.Alert else Theme.Green
-		lines[1].Text = if siege then "O barulho atraiu a horda até a torre." else "Entre na área marcada e espere a decolagem."
-		lines[1].TextColor3 = Theme.Muted
-		lines[2].Text, lines[3].Text = "", ""
 	end
 	State.on("objective", refreshObjective)
 	player:GetAttributeChangedSignal("Scene"):Connect(function()
-		refreshObjective(State.data.objective)
-	end)
-	State.on("inventory", function()
 		refreshObjective(State.data.objective)
 	end)
 	refreshObjective(State.data.objective)
@@ -350,7 +349,7 @@ function Hud.start()
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local ratio = if humanoid then humanoid.Health / math.max(1, humanoid.MaxHealth) else 0
 		setBar(health, ratio, Theme.Text, now)
-		health.value.Text = tostring(math.ceil(ratio * 100))
+		health.value.Text = tostring(if humanoid then math.ceil(humanoid.Health) else 0)
 		setBar(hunger, attribute("Hunger", 100) / 100, Theme.Amber, now)
 		setBar(thirst, attribute("Thirst", 100) / 100, Theme.Blue, now)
 		local breath = attribute("Stamina", 100) / 100

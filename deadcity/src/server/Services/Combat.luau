@@ -95,7 +95,7 @@ local function melee(player: Player)
 			-- zombies struck while unaware take double damage
 			local sneak = if hit.brain.state ~= "Chase" and hit.brain.state ~= "Attack" and hit.brain.state ~= "Door" then 2 else 1
 			local down = os.clock() < hit.brain.downUntil
-			local damage = weapon.damage * sneak * (if heavy then 1.4 else 1) * (if down then 1.5 else 1) * (0.9 + math.random() * 0.2)
+			local damage = weapon.damage * (1 + PlayerData.progress(player).Edge * Config.Upgrade.Edge) * sneak * (if heavy then 1.4 else 1) * (if down then 1.5 else 1) * (0.9 + math.random() * 0.2)
 			local lethal = hit.brain.humanoid.Health <= damage
 			Net.get("Effect"):FireAllClients("flesh", {
 				position = hit.brain.root.Position + Vector3.new(0, 1.2, 0) - hit.direction.Unit * 0.6,

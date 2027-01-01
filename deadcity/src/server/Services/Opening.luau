@@ -42,7 +42,7 @@ end
 
 -- Where this player starts, and whether the scene has to be played.
 function Opening.choose(player: Player): (BasePart, boolean)
-	if not O.Enabled or not doorTemplate then
+	if not O.Enabled or not doorTemplate or player:GetAttribute("Stage") == "main" then
 		return pick("PlayerSpawn"), false
 	end
 	if os.clock() < joinUntil then
@@ -106,7 +106,8 @@ function Opening.begin(player: Player)
 	local id = run
 	local started = os.clock()
 	World.restartDay()
-	Zombies.clear(house, 75)
+	Zombies.clear(house, 150)
+	Zombies.quiet(house, 150, O.MaxTime * 2)
 	local door = restoreDoor()
 	player:SetAttribute("Scene", "wake")
 	Survival.mercy(player, O.Mercy, O.LowestHealth)
@@ -182,6 +183,7 @@ function Opening.begin(player: Player)
 			task.wait(0.4)
 			if cleared == 0 and not (first and first.alive) then
 				cleared = os.clock()
+				Zombies.quiet(nil)
 				mercy(O.MercyAfter, 0)
 				tell("Um a menos. O barulho vai chamar outros.", "quest")
 			end
@@ -203,6 +205,7 @@ function Opening.begin(player: Player)
 		end
 		if current() then
 			phase = ""
+			Zombies.quiet(nil)
 			for _, brain in group.members do
 				brain.siege = false
 			end

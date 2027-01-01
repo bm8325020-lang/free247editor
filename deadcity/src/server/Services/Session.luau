@@ -3,7 +3,9 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Story = require(ReplicatedStorage.Shared.Story)
 local Combat = require(script.Parent.Combat)
 local Loot = require(script.Parent.Loot)
 local Objective = require(script.Parent.Objective)
@@ -18,8 +20,9 @@ local store: DataStore? = nil
 
 local function summary(player: Player)
 	local profile = PlayerData.get(player)
-	local seconds = if profile then math.floor(os.clock() - profile.startedAt) else 0
-	return { seconds = seconds, kills = if profile then profile.kills else 0, best = math.max((player:GetAttribute("BestTime") :: number?) or 0, seconds), escapes = player:GetAttribute("Escapes") or 0 }
+	local progress = PlayerData.progress(player)
+	local seconds = if profile then math.floor(os.clock() - progress.startedAt) else 0
+	return { seconds = seconds, kills = progress.kills, deaths = progress.deaths, camp = player:GetAttribute("Stage") == "main", best = math.max((player:GetAttribute("BestTime") :: number?) or 0, seconds), escapes = player:GetAttribute("Escapes") or 0 }
 end
 
 local function saveRecord(player: Player, seconds: number, escaped: boolean)
@@ -45,6 +48,9 @@ local function spawnPlayer(player: Player)
 		return
 	end
 	spawning[player] = true
+	Objective.newRun()
+	local returning = player:GetAttribute("Stage") == "main"
+	local progress = PlayerData.progress(player)
 	PlayerData.reset(player)
 	Survival.reset(player)
 	for name, value in { Kills = 0, Threat = 0, Extracting = 0, Backpack = false, Reloading = false, Flashlight = false, Scene = "" } :: { [string]: any } do
@@ -62,8 +68,15 @@ local function spawnPlayer(player: Player)
 	newHumanoid.BreakJointsOnDeath = false -- the fall is animated, not a heap of parts
 	PlayerData.add(player, "Bandage", 1)
 	PlayerData.add(player, "Water", 1)
-	PlayerData.add(player, "ChairLeg", 1)
-	Combat.equip(player, "ChairLeg")
+	newHumanoid.MaxHealth = 100 + Config.Upgrade.Vigor * progress.Vigor
+	newHumanoid.Health = newHumanoid.MaxHealth
+	-- the camp never sends anyone back out with nothing in hand
+	local weapon = if returning then "Pipe" else "ChairLeg"
+	PlayerData.add(player, weapon, 1)
+	Combat.equip(player, weapon)
+	if returning then
+		Net.get("Say"):FireClient(player, Story.Lines.back)
+	end
 	Objective.broadcast(player)
 	if opening then
 		Opening.begin(player)
@@ -80,7 +93,12 @@ local function spawnPlayer(player: Player)
 		end
 		profile.alive = false
 		player:SetAttribute("Threat", 0)
+		progress.deaths += 1
+		local lost = math.floor(progress.scrap * Config.Scrap.LostOnDeath)
+		PlayerData.addScrap(player, -lost)
 		local result = summary(player)
+		result.lost = lost
+		player:SetAttribute("BagAt", if #profile.slots > 0 then root.Position else nil)
 		Loot.dropAll(player, root.Position)
 		saveRecord(player, result.seconds, false)
 		Net.get("Death"):FireClient(player, result)

@@ -5,9 +5,9 @@ local RunService = game:GetService("RunService")
 
 local EVENTS = {
 	-- client -> server
-	"Spawn", "Stance", "Fire", "Melee", "Shove", "Reload", "Equip", "UseItem", "DropItem", "Craft", "Flashlight",
+	"Spawn", "Stance", "Fire", "Melee", "Shove", "Reload", "Equip", "UseItem", "DropItem", "Craft", "Flashlight", "Buy",
 	-- server -> client
-	"Inventory", "Notify", "Effect", "Objective", "Death", "Victory", "Progress",
+	"Inventory", "Notify", "Effect", "Objective", "Death", "Victory", "Progress", "Say", "Banner", "Shop",
 }
 
 local Net = {}

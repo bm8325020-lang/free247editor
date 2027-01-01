@@ -25,8 +25,8 @@ task.spawn(function()
 end)
 
 for _, path in {
-	"Controllers/SoundPlayer", "Controllers/RigAnimator", "Controllers/Effects", "Controllers/Ambience", "Controllers/Visuals",
-	"Controllers/CameraRig", "Controllers/Weapon", "UI/Hud", "UI/Inventory", "UI/Prompts", "UI/Touch", "UI/Screens", "Controllers/Input",
+	"Controllers/SoundPlayer", "Controllers/RigAnimator", "Controllers/Effects", "Controllers/Ambience", "Controllers/Visuals", "Controllers/Culling",
+	"Controllers/People", "Controllers/CameraRig", "Controllers/Weapon", "UI/Hud", "UI/Story", "UI/Inventory", "UI/Shop", "UI/Prompts", "UI/Touch", "UI/Screens", "Controllers/Input",
 } do
 	local folder, name = table.unpack(string.split(path, "/"))
 	local module = require(Client:WaitForChild(folder):WaitForChild(name)) :: any

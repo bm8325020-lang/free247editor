@@ -3,12 +3,13 @@
 local State = {
 	playing = false, -- a run is in progress (not in menus)
 	panelOpen = false, -- inventory open: releases the mouse, blocks attacks
+	shop = nil :: string?, -- who the player is trading with; shares panelOpen with the backpack
 	aiming = false,
 	crouching = false,
 	sprinting = false,
 	touch = false,
 	inventory = { slots = {}, capacity = 12, equipped = "Fists" } :: any,
-	objective = { phase = "parts", installed = {}, timeLeft = 0 } :: any,
+	objective = { phase = "parts", installed = {}, timeLeft = 0, chapter = "", title = "", steps = {}, label = "", tone = "normal" } :: any,
 	faceCameraUntil = 0, -- character turns to the camera until this time
 	dead = false,
 	cameraYaw = 0,

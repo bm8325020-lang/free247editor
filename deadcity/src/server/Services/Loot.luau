@@ -104,6 +104,7 @@ function Loot.drop(id: string, n: number, position: Vector3, onTaken: (() -> ())
 	end
 	model:AddTag("Pickup")
 	model:SetAttribute("Quest", Items[id].kind == "quest")
+	model:SetAttribute("Item", id)
 	model.Parent = workspace.Dynamic
 	local prompt = makePrompt(model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart") :: BasePart, "Pegar", label(id, n), 0, 8)
 	prompt.Triggered:Connect(function(player)
@@ -151,9 +152,9 @@ local function setupContainer(container: Instance)
 		end
 		prompt.Enabled = false
 		local found = roll(tableName)
-		if #found == 0 then
-			PlayerData.notify(player, "Nada de útil aqui", "info")
-		end
+		local scrap = math.random(Config.Scrap.Search.Min, Config.Scrap.Search.Max)
+		PlayerData.addScrap(player, scrap)
+		PlayerData.notify(player, if #found == 0 then `Só sucata: +{scrap}` else `+ Sucata {scrap}`, "info")
 		for _, stack in found do
 			give(player, stack.id, stack.n, anchor.WorldPosition)
 		end

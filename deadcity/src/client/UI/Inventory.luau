@@ -53,10 +53,12 @@ local function effectLine(item: Items.Item): string
 	return table.concat(parts, "  ·  ")
 end
 
+Inventory.preview = preview
+
 function Inventory.start()
 	local gui = Theme.screen("Inventory", 5)
 	gui.Enabled = false
-	Theme.scale(gui, 0.46)
+	Theme.scale(gui, 0.46, 0.7, 624)
 	new("TextButton", { Size = UDim2.fromScale(3, 3), Position = UDim2.fromScale(-1, -1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Modal = true }, gui)
 	local panel = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(940, 600), BackgroundTransparency = 0.06 }, gui)
 	Theme.round(panel, 6)
@@ -156,7 +158,7 @@ function Inventory.start()
 		Net.get("DropItem"):FireServer(selected)
 	end)
 	State.on("panelOpen", function(open)
-		gui.Enabled = open
+		gui.Enabled = open and State.data.shop == nil
 		refresh()
 	end)
 	State.on("inventory", refresh)

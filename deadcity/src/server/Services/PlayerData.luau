@@ -25,6 +25,49 @@ local Outfit = require(script.Parent.Outfit)
 local PlayerData = {}
 local profiles: { [Player]: Profile } = {}
 
+-- What a player keeps when a life ends: lasts until the campaign is won or the player leaves.
+export type Progress = { scrap: number, Edge: number, Vigor: number, kills: number, startedAt: number, deaths: number }
+local progress: { [Player]: Progress } = {}
+
+local function publishProgress(player: Player, p: Progress)
+	player:SetAttribute("Scrap", p.scrap)
+	player:SetAttribute("Edge", p.Edge)
+	player:SetAttribute("Vigor", p.Vigor)
+end
+
+function PlayerData.progress(player: Player): Progress
+	local found = progress[player]
+	if found then
+		return found
+	end
+	local fresh: Progress = { scrap = 0, Edge = 0, Vigor = 0, kills = 0, startedAt = os.clock(), deaths = 0 }
+	progress[player] = fresh
+	publishProgress(player, fresh)
+	return fresh
+end
+
+function PlayerData.forgetProgress(player: Player)
+	progress[player] = nil
+	PlayerData.progress(player)
+end
+
+function PlayerData.upgrade(player: Player, name: string)
+	local p = PlayerData.progress(player);
+	(p :: any)[name] += 1
+	publishProgress(player, p)
+end
+
+-- Gives scrap, or takes it when negative. Returns false when there is not enough.
+function PlayerData.addScrap(player: Player, amount: number): boolean
+	local p = PlayerData.progress(player)
+	if p.scrap + amount < 0 then
+		return false
+	end
+	p.scrap += amount
+	publishProgress(player, p)
+	return true
+end
+
 function PlayerData.get(player: Player): Profile?
 	return profiles[player]
 end
@@ -135,6 +178,7 @@ end
 function PlayerData.start()
 	Players.PlayerRemoving:Connect(function(player)
 		profiles[player] = nil
+		progress[player] = nil
 	end)
 end
 

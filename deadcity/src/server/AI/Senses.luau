@@ -52,6 +52,9 @@ local STANCE_RANGE = { crouch = 0.45, walk = 0.85, sprint = 1.15, aim = 0.7 }
 
 -- Detection speed (0 = cannot see). 1 means fully noticed after one second.
 function Senses.sightRate(head: BasePart, facing: Vector3, kind: any, target: Target, alreadyChasing: boolean): number
+	if target.player:GetAttribute("Safe") then
+		return 0 -- inside the camp
+	end
 	local offset = target.head.Position - head.Position
 	local distance = offset.Magnitude
 	-- even the blind notice someone breathing on them
