@@ -76,7 +76,8 @@ function Senses.sightRate(head: BasePart, facing: Vector3, kind: any, target: Ta
 	if not Senses.lineOfSight(head.Position, target.head.Position) and not Senses.lineOfSight(head.Position, target.root.Position) then
 		return 0
 	end
-	return 0.45 + 3.2 * (1 - distance / range) ^ 1.5
+	local rate = 0.25 + 2.2 * (1 - distance / range) ^ 1.5
+	return if not alreadyChasing and target.player:GetAttribute("Stance") == "crouch" then rate * 0.6 else rate
 end
 
 return Senses

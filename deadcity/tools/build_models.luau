@@ -301,11 +301,12 @@ local function zombie(kind, name, look, scale, extras)
 		if p:IsA("BasePart") then
 			p.Anchored = false
 			if p.Name ~= "HumanoidRootPart" then p.CastShadow = true end
-			if look and SKIN[p.Name] and p:IsA("MeshPart") then
+			-- skin keeps the pack's painted texture unless the look repaints it; clothes become flat dyed cloth
+			if look and SKIN[p.Name] and p:IsA("MeshPart") and look[SKIN[p.Name]] then
 				local slot = SKIN[p.Name]
 				p.TextureID = ""
-				p.Color = look[slot] or look.skin
-				p.Material = if slot == "skin" then M.Slate elseif slot == "shoe" then M.Leather else M.Fabric
+				p.Color = look[slot]
+				p.Material = M.SmoothPlastic
 				for _, s in p:GetChildren() do
 					if s:IsA("SurfaceAppearance") or s:IsA("Decal") then s:Destroy() end
 				end
@@ -325,50 +326,21 @@ local function zombie(kind, name, look, scale, extras)
 	return m
 end
 local function head(m) return m.Head.Size end
-local function wounds(m)
-	attach(m, "UpperTorso", "Wound", V(0.7, 0.5, 0.2), C(0.3, -0.1, -m.UpperTorso.Size.Z / 2), rgb(74, 14, 12), M.Slate)
-end
 
+-- Variety comes from dye and build, not from boxes glued on top: the base sculpt already reads well.
+local function look(shirt, sleeve, pants) return { shirt = shirt, sleeve = sleeve, pants = pants } end
 zombie("Walker", "Classic", nil, 1)
-zombie("Walker", "Worker", { skin = rgb(112, 120, 96), shirt = rgb(176, 104, 40), sleeve = rgb(150, 92, 40), pants = rgb(50, 54, 62), shoe = rgb(40, 32, 26) }, 1.03, function(m)
-	wounds(m)
-	local s = m.UpperTorso.Size
-	attach(m, "UpperTorso", "Stripe", V(s.X * 0.96, 0.16, s.Z * 1.06), C(0, 0.1, 0), rgb(200, 196, 150), M.Fabric)
-end)
-zombie("Walker", "Nurse", { skin = rgb(126, 128, 112), shirt = rgb(116, 142, 146), sleeve = rgb(116, 142, 146), pants = rgb(104, 130, 136), shoe = rgb(190, 188, 180) }, 0.97, function(m)
-	wounds(m)
-	local s = m.UpperTorso.Size
-	attach(m, "UpperTorso", "Blood", V(s.X * 0.7, s.Y * 0.5, 0.06), C(-0.1, -0.1, -s.Z / 2), rgb(92, 20, 18), M.Fabric)
-end)
-zombie("Walker", "Clerk", { skin = rgb(104, 112, 92), shirt = rgb(150, 146, 134), sleeve = rgb(150, 146, 134), pants = rgb(58, 50, 44), shoe = rgb(28, 24, 22) }, 1, function(m)
-	wounds(m)
-	local s = m.UpperTorso.Size
-	attach(m, "UpperTorso", "Tie", V(0.22, 0.95, 0.08), C(0, -0.05, -s.Z / 2 - 0.02), rgb(96, 28, 30), M.Fabric)
-end)
-zombie("Runner", "Hoodie", { skin = rgb(128, 118, 104), shirt = rgb(52, 58, 66), sleeve = rgb(52, 58, 66), pants = rgb(70, 78, 92), shoe = rgb(160, 156, 148) }, 0.96, function(m)
-	wounds(m)
-	local s = head(m)
-	attach(m, "Head", "Hood", V(s.X * 1.12, s.Y * 0.95, s.Z * 0.75), C(0, 0.1, s.Z * 0.22), rgb(46, 51, 59), M.Fabric)
-end)
-zombie("Runner", "Tracksuit", { skin = rgb(120, 110, 96), shirt = rgb(112, 38, 36), sleeve = rgb(112, 38, 36), pants = rgb(36, 36, 40), shoe = rgb(190, 186, 176) }, 0.95, wounds)
-zombie("Brute", "Riot", { skin = rgb(98, 102, 84), shirt = rgb(38, 42, 48), sleeve = rgb(38, 42, 48), pants = rgb(36, 39, 44), shoe = rgb(22, 22, 22) }, 1.32, function(m)
-	local s, t = head(m), m.UpperTorso.Size
-	attach(m, "UpperTorso", "Vest", V(t.X * 1.12, t.Y * 0.95, t.Z * 1.35), C(), rgb(30, 33, 37), M.Fabric)
-	attach(m, "UpperTorso", "Plate", V(t.X * 0.8, t.Y * 0.5, 0.15), C(0, 0.1, -t.Z * 0.7), rgb(24, 26, 29), M.Metal)
-	attach(m, "Head", "Helmet", V(s.X * 1.3, s.Y * 0.8, s.Z * 1.3), C(0, s.Y * 0.28, 0.03), rgb(30, 33, 38), M.SmoothPlastic, "Ball")
-	attach(m, "RightLowerLeg", "Guard", V(0.8, 1, 0.3), C(0, 0, -0.45), rgb(24, 26, 29))
-	attach(m, "LeftLowerLeg", "Guard", V(0.8, 1, 0.3), C(0, 0, -0.45), rgb(24, 26, 29))
-end)
-zombie("Brute", "Butcher", { skin = rgb(116, 104, 90), shirt = rgb(150, 144, 130), sleeve = rgb(116, 104, 90), pants = rgb(54, 48, 44), shoe = rgb(26, 24, 22) }, 1.3, function(m)
-	local t = m.UpperTorso.Size
-	attach(m, "UpperTorso", "Belly", V(t.X * 1.05, t.Y * 1.05, t.Z * 1.5), C(0, -0.25, -0.1), rgb(146, 138, 122), M.Fabric, "Ball")
-	attach(m, "UpperTorso", "Apron", V(t.X * 0.8, t.Y * 1.5, 0.08), C(0, -0.5, -t.Z * 0.86), rgb(104, 34, 28), M.Fabric)
-end)
+zombie("Walker", "Worker", look(rgb(94, 54, 24), rgb(82, 49, 23), rgb(36, 40, 47)), 1.03)
+zombie("Walker", "Nurse", look(rgb(62, 81, 82), rgb(62, 81, 82), rgb(54, 71, 73)), 0.97)
+zombie("Walker", "Clerk", look(rgb(92, 89, 80), rgb(92, 89, 80), rgb(41, 36, 32)), 1)
+zombie("Runner", "Hoodie", look(rgb(41, 45, 52), rgb(41, 45, 52), rgb(51, 56, 64)), 0.96)
+zombie("Runner", "Tracksuit", look(rgb(71, 25, 23), rgb(71, 25, 23), rgb(31, 31, 34)), 0.95)
+zombie("Brute", "Riot", look(rgb(29, 33, 40), rgb(29, 33, 40), rgb(25, 28, 32)), 1.32)
+zombie("Brute", "Butcher", look(rgb(68, 24, 21), rgb(84, 78, 69), rgb(47, 42, 38)), 1.3)
 -- Listeners are bone-white, eyeless and bare: readable from afar as "crouch now"
-zombie("Listener", "Pale", { skin = rgb(206, 202, 192), shirt = rgb(198, 192, 180), sleeve = rgb(206, 202, 192), pants = rgb(86, 82, 76), shoe = rgb(196, 190, 180) }, 1.05, function(m)
+zombie("Listener", "Pale", { skin = rgb(158, 154, 146), shirt = rgb(150, 144, 134), sleeve = rgb(158, 154, 146), pants = rgb(58, 54, 50), shoe = rgb(150, 145, 136) }, 1.05, function(m)
 	local s = head(m)
-	attach(m, "Head", "Blindfold", V(s.X * 1.03, s.Y * 0.24, s.Z * 1.03), C(0, s.Y * 0.12, 0), rgb(58, 16, 14), M.Fabric)
-	attach(m, "Head", "Maw", V(s.X * 0.42, s.Y * 0.2, 0.1), C(0, -s.Y * 0.26, -s.Z * 0.49), rgb(40, 8, 8), M.Slate)
+	attach(m, "Head", "Blindfold", V(s.X * 1.03, s.Y * 0.2, s.Z * 1.03), C(0, s.Y * 0.12, 0), rgb(72, 22, 20), M.SmoothPlastic)
 end)
 
 local n = 0

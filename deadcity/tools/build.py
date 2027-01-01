@@ -2,7 +2,7 @@
 """Builds UltimoSinal.rbxl: project sources + asset packs -> generated map and models -> final place.
 
 Needs a running `rustudio` editor reachable through the MCP client in $RUSTUDIO_CLIENT (a folder with mcp.py).
-Usage: build.py WORK_PLACE OUT_PLACE BAD_IDS.json
+Usage: build.py WORK_PLACE OUT_PLACE unavailable_mesh_ids.json
 """
 import json, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,8 @@ def call(name, **a):
 call("open_place", file=work, discard_changes=True)
 call("run_luau", code=open(f"{here}/build_models.luau").read(), target="edit", timeout=60)
 core = open(f"{here}/build_map.luau").read().replace("@BAD_IDS@", " ".join(json.load(open(bad))))
-core = core.replace("--@DISTRICTS@", open(f"{here}/build_districts.luau").read())
+decals = json.load(open(f"{here}/unavailable_decal_ids.json"))
+core = core.replace("--@DISTRICTS@", open(f"{here}/build_districts.luau").read()).replace("@BAD_DECALS@", " ".join(decals))
 call("run_luau", code=core, target="edit", timeout=300)
 call("run_luau", code='game.ServerStorage.Packs:Destroy() for _, d in game:GetDescendants() do if d.Name=="Packs" then d:Destroy() end end', target="edit", timeout=60)
 call("save_place", file=out)

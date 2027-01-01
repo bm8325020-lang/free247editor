@@ -101,15 +101,15 @@ function Ambience.start()
 		Lighting.OutdoorAmbient = Color3.fromRGB(150, 146, 140):Lerp(Color3.fromRGB(78, 92, 126), dark)
 		Lighting.ExposureCompensation = 0.35 + inside * 0.2 + dark * 0.35
 		if atmosphere then
-			atmosphere.Density = 0.36 + dark * 0.06 - inside * 0.08
-			atmosphere.Color = Color3.fromRGB(190, 186, 174):Lerp(Color3.fromRGB(52, 62, 86), dark)
+			atmosphere.Density = 0.38 + dark * 0.06 - inside * 0.08
+			atmosphere.Color = Color3.fromRGB(198, 188, 168):Lerp(Color3.fromRGB(52, 62, 86), dark)
 			atmosphere.Decay = Color3.fromRGB(122, 110, 92):Lerp(Color3.fromRGB(20, 26, 40), dark)
-			atmosphere.Haze = 2.1 - dark * 0.8
+			atmosphere.Haze = 2.6 - dark * 1.2
 		end
 		if grade then
-			grade.Saturation = -0.16 - threat * 0.1 - pain * 0.45
+			grade.Saturation = -0.28 - threat * 0.1 - pain * 0.45
 			grade.Contrast = 0.1 + threat * 0.05 + pain * 0.08
-			grade.TintColor = Color3.fromRGB(255, 249, 238):Lerp(Color3.fromRGB(214, 226, 255), dark * 0.7):Lerp(Color3.fromRGB(255, 205, 196), pain * 0.6)
+			grade.TintColor = Color3.fromRGB(255, 243, 226):Lerp(Color3.fromRGB(214, 226, 255), dark * 0.7):Lerp(Color3.fromRGB(255, 205, 196), pain * 0.6)
 		end
 	end)
 end

@@ -1,0 +1,35 @@
+# Último Sinal
+
+Sobrevivência zumbi em terceira pessoa para Roblox. Ache três peças, conserte o transmissor, aguente o cerco e embarque no helicóptero.
+
+![Combate](docs/combate.jpg)
+
+## Jogar
+
+1. Abra `UltimoSinal.rbxl` no Roblox Studio (Arquivo > Abrir do arquivo).
+2. Aperte **Play** (F5) e clique em **JOGAR**.
+
+Para testar celular: aba Test > Device. Para salvar recordes: publique e ligue *Enable Studio Access to API Services* em Game Settings > Security.
+
+| Tecla | Ação | Tecla | Ação |
+|---|---|---|---|
+| WASD / Shift | andar / correr | R | recarregar |
+| C ou Ctrl | agachar | E | interagir |
+| Mouse esq. / dir. | atacar / mirar | Tab ou I | mochila |
+| 1–5, roda | trocar arma | H | curar |
+| F | lanterna | | |
+
+No celular os botões aparecem sozinhos. Há suporte a controle, não testado.
+
+## Onde mexer
+
+- `src/shared/Config.luau`: dificuldade, zumbis, fome, duração do dia, cerco.
+- `src/shared/Items.luau`, `Weapons.luau`, `Sounds.luau`: itens, armas e sons.
+- `src/server`: regras do jogo. `AI/Brain` decide, `AI/Navigator` anda, `AI/Senses` enxerga. `Services/` cuida de saque, combate, portas, objetivo e sobrevivência.
+- `src/client`: câmera, animação, efeitos, som e interface. O servidor valida tudo que o cliente pede.
+- `tools/`: geradores do mapa e dos modelos, rodados pelo MCP do Rustudio com `tools/build.py`. Dependem dos pacotes de arte originais, que não estão neste repositório; para editar o mapa, use o `.rbxl`.
+- `tests/`: roteiros Luau de teste. `s_*` roda no servidor e `c_*` no cliente, por `rustudio --luau server|client ARQUIVO@SEGUNDO`.
+
+`default.project.json` é um projeto Rojo só dos scripts. Não gere o jogo só com ele: o mapa está no `.rbxl`.
+
+Créditos e licenças: [CREDITS.md](CREDITS.md).

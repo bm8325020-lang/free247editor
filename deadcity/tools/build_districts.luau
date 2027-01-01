@@ -388,7 +388,7 @@ do
 	S:wall(-42, 12, 42, 12, 1, 15, rgb(150, 148, 138), M.Plaster, { gap(14, 7), door(70) }, nil, 0.7)
 	S:flatRoof(0, 0, w + 2, d + 2, 16, rgb(104, 102, 96), M.Concrete)
 	S:interior(0, 0, w - 1, d - 1, 15)
-	text(part(V(44, 5, 0.6), S:at(0, 14.6, -28), rgb(112, 40, 32), M.Metal), Enum.NormalId.Front, "MERCADO SÃO JORGE", rgb(226, 214, 180))
+	text(part(V(44, 5, 0.6), S:at(0, 16.4, -28), rgb(112, 40, 32), M.Metal), Enum.NormalId.Front, "MERCADO SÃO JORGE", rgb(226, 214, 180))
 	S:box(0, 12, -31, 70, 0.5, 7, rgb(92, 40, 34), M.Metal, { rot = A(rad(8), 0, 0) })
 	for i = 0, 4 do
 		for j = 0, 1 do shelf(S, -32 + i * 12, -10 + j * 13, 90, "Market", "Prateleira", 10, 7, i == 3 and j == 0) end
@@ -880,6 +880,16 @@ do
 	S:gable(w, d, 25, 10, rgb(104, 92, 82), M.Metal, rgb(112, 122, 122), M.Metal)
 	S:interior(0, 0, w - 1, d - 1, 24)
 	text(part(V(40, 4, 0.5), S:at(0, 21, -35.8), rgb(60, 72, 78), M.Metal), Enum.NormalId.Front, "DEPÓSITO ALIANÇA", rgb(216, 208, 180))
+	-- sheet-metal ribs, a rusty foot and a few tags so the big sides do not read as blank boxes
+	local RIB, FOOT = rgb(94, 102, 102), rgb(104, 74, 56)
+	for i = -7, 7 do for _, side in { -1, 1 } do S:box(side * (w / 2 + 0.6), 13, i * 4.8, 0.3, 24, 0.5, RIB, M.Metal, { ghost = true, shadow = false }) end end
+	for i = -11, 11 do
+		S:box(i * 4.9, 20, -d / 2 - 0.6, 0.5, 9, 0.3, RIB, M.Metal, { ghost = true, shadow = false })
+		if math.abs(i * 4.9 - 30) > 4 then S:box(i * 4.9, 13, d / 2 + 0.6, 0.5, 24, 0.3, RIB, M.Metal, { ghost = true, shadow = false }) end
+	end
+	for _, side in { -1, 1 } do S:box(side * (w / 2 + 0.55), 2.2, 0, 0.3, 2.6, d, FOOT, M.Metal, { ghost = true, shadow = false }) end
+	graffiti(S:at(-w / 2 - 0.9, 7, 14, 90), 18, 5, "NINGUÉM VEM", rgb(150, 36, 30))
+	graffiti(S:at(w / 2 + 0.9, 7, -12, -90), 18, 5, "DEUS NOS OUVE?", rgb(40, 44, 46))
 	for i = 0, 3 do for j = 0, 1 do
 		shelf(S, -40 + i * 12, 6 + j * 16, 90, if i == 2 then "Military" else "Trunk", "Prateleira", 11, 8)
 	end end
@@ -1055,6 +1065,39 @@ for _, room in CS:GetTagged("Interior") do
 	end
 end
 
+------------------------------------------------------------------ exterior dressing: 41 days without anyone sweeping
+section("StreetWear")
+for _ = 1, 620 do
+	local x, z = R(-440, 440), R(-440, 440)
+	local hit = workspace:Raycast(V(x, 70, z), V(0, -80, 0), solid)
+	if hit and hit.Normal.Y > 0.98 and hit.Position.Y < 1.6 and hit.Instance.Material ~= M.Grass and hit.Instance.Size.X > 8 then
+		local y, kind = hit.Position.Y, R(0, 1)
+		if kind < 0.3 then -- cracks, sometimes with something growing out of them
+			local heading, at = R(0, 6.28), V(x, y + 0.02, z)
+			for _ = 1, RI(3, 6) do
+				heading += R(-0.7, 0.7)
+				local length = R(1.6, 4)
+				local cf = C(at) * A(0, heading, 0)
+				part(V(R(0.12, 0.3), 0.03, length), cf * C(0, 0, -length / 2), rgb(26, 26, 27), M.SmoothPlastic, { ghost = true, shadow = false })
+				at = (cf * C(0, 0, -length)).Position
+			end
+			if R(0, 1) < 0.5 then plant(pick(WEEDS), x, z, y, 0.9, 1.9) end
+		elseif kind < 0.5 then
+			for _ = 1, RI(3, 6) do part(V(0.75, 0.03, 1), C(x + R(-4, 4), y + 0.03, z + R(-4, 4)) * A(0, R(0, 6.28), 0), PAPER:Lerp(STAIN, R(0.1, 0.5)), M.SmoothPlastic, { ghost = true, shadow = false }) end
+		elseif kind < 0.64 then
+			for _ = 1, RI(3, 6) do local k = R(0.3, 1.2) part(V(k, k * 0.7, k), C(x + R(-2.5, 2.5), y + k * 0.25, z + R(-2.5, 2.5)) * A(R(0, 3), R(0, 3), 0), rgb(122, 118, 110), M.Concrete, { ghost = true, shadow = false }) end
+		elseif kind < 0.78 then
+			part(V(0.03, R(3, 8), R(3, 8)), C(x, y + 0.02, z) * A(0, R(0, 6.28), rad(90)), rgb(24, 23, 22), M.SmoothPlastic, { ghost = true, alpha = 0.5, cyl = true, shadow = false })
+		elseif kind < 0.84 then
+			part(V(0.03, R(3, 5), R(2, 4)), C(x, y + 0.03, z) * A(0, R(0, 6.28), rad(90)), rgb(82, 18, 16), M.SmoothPlastic, { ghost = true, alpha = 0.35, cyl = true, shadow = false })
+		elseif kind < 0.94 then
+			weeds(x - 3, z - 3, x + 3, z + 3, RI(2, 4), y)
+		else
+			trash(x, z, RI(1, 3), y)
+		end
+	end
+end
+
 ------------------------------------------------------------------ light, sky, air
 for _, c in Lighting:GetChildren() do c:Destroy() end
 Lighting.ClockTime, Lighting.GeographicLatitude = 16.4, -24
@@ -1068,11 +1111,11 @@ local function fx(class, props)
 	for k, v in props do i[k] = v end
 	i.Parent = Lighting
 end
-fx("Atmosphere", { Density = 0.36, Offset = 0.1, Color = rgb(190, 186, 174), Decay = rgb(122, 110, 92), Glare = 0.2, Haze = 2.1 })
-fx("ColorCorrectionEffect", { Saturation = -0.16, Contrast = 0.1, TintColor = rgb(255, 249, 238) })
+fx("Atmosphere", { Density = 0.38, Offset = 0.15, Color = rgb(198, 188, 168), Decay = rgb(122, 110, 92), Glare = 0.2, Haze = 2.1 })
+fx("ColorCorrectionEffect", { Saturation = -0.28, Contrast = 0.1, TintColor = rgb(255, 249, 238) })
 fx("BloomEffect", { Intensity = 0.35, Size = 24, Threshold = 1.6 })
 fx("SunRaysEffect", { Intensity = 0.06, Spread = 0.7 })
-fx("Sky", { StarCount = 1800, CelestialBodiesShown = true })
+fx("Sky", { SunAngularSize = 9, MoonAngularSize = 9, StarCount = 1800, CelestialBodiesShown = true })
 local clouds = T:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 clouds.Cover, clouds.Density, clouds.Color, clouds.Parent = 0.78, 0.5, rgb(176, 172, 164), T
 
@@ -1081,6 +1124,17 @@ players.CharacterAutoLoads, players.RespawnTime = false, 3
 sp.CharacterUseJumpPower, sp.CharacterJumpHeight, sp.CharacterWalkSpeed = false, 4.6, 11
 sp.CameraMaxZoomDistance, sp.EnableMouseLockOption = 12, false
 workspace.StreamingEnabled = false
+
+-- decals that could not be loaded while testing are dropped, so the shipped look is the tested look
+local lost = {}
+for id in string.gmatch([[@BAD_DECALS@]], "%d+") do lost[id] = true end
+for _, d in Map:GetDescendants() do
+	if d:IsA("Decal") and lost[d.Texture:match("%d+") or ""] then d:Destroy() end
+end
+-- small pieces never cast: their shadows are invisible at play distance and cost a draw each
+for _, d in Map:GetDescendants() do
+	if d:IsA("BasePart") and d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 3.5 then d.CastShadow = false end
+end
 
 local parts, total = 0, 0
 for _, d in Map:GetDescendants() do total += 1 if d:IsA("BasePart") then parts += 1 end end
