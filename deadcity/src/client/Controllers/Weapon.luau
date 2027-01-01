@@ -186,7 +186,7 @@ local function attack()
 		-- turn to whoever is closest to where the camera looks, and lean into the blow
 		local yaw = CameraRig.yaw()
 		local heading = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-		local prey = inReach(root, heading, weapon.range + 2.5, 130)[1]
+		local prey = inReach(root, heading, weapon.range + 2.5, if State.data.touch then 360 else 130)[1] -- thumbs are slow to turn the camera: on phones the body finds the target
 		State.data.meleeTarget = if prey then prey.root else nil
 		if prey and prey.distance > 3.2 then
 			root.AssemblyLinearVelocity += prey.direction * math.min(16, (prey.distance - 2.4) * 6)
@@ -226,7 +226,7 @@ function Weapon.shove()
 	nextAttack = math.max(nextAttack, now + 0.35)
 	local yaw = CameraRig.yaw()
 	local heading = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-	local prey = inReach(root, heading, Config.Shove.Range + 1, 140)[1]
+	local prey = inReach(root, heading, Config.Shove.Range + 1, if State.data.touch then 360 else 140)[1]
 	State.data.meleeTarget = if prey then prey.root else nil
 	State.data.faceCameraUntil = now + 0.45
 	RigAnimator.shove()

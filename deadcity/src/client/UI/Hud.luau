@@ -288,10 +288,21 @@ function Hud.start()
 
 	local function refreshObjective(state: any)
 		local scene = player:GetAttribute("Scene")
+		if state.phase == "parts" and scene == "wake" then
+			title.Text = if Theme.isTouch() then "TOQUE EM ATACAR" else "CLIQUE PARA BATER"
+			title.TextColor3 = Theme.Amber
+			lines[1].Text = "Dê um golpe no ar para pegar o jeito."
+			lines[2].Text = "A porta aguenta até você estar pronto."
+			lines[3].Text = if Theme.isTouch() then "Polegar esquerdo anda, o direito olha." else "WASD anda, Shift corre."
+			for index = 1, 3 do
+				lines[index].TextColor3 = Theme.Muted
+			end
+			return
+		end
 		if state.phase == "parts" and (scene == "door" or scene == "inside") then
-			title.Text = if scene == "door" then "ELES ESTÃO NA PORTA" else "SAIA DA CASA"
+			title.Text = if scene == "door" then "ELE VAI ENTRAR" else "DERRUBE O ZUMBI E SAIA"
 			title.TextColor3 = Theme.Alert
-			lines[1].Text = if scene == "door" then "Não vai segurar por muito tempo." else "Os fundos dão para o quintal."
+			lines[1].Text = if scene == "door" then "Três golpes derrubam esse." else "Os fundos dão para o quintal."
 			lines[2].Text = if Theme.isTouch() then "ATACAR bate, EMPURRAR abre espaço." else "Clique bate, Q empurra."
 			lines[3].Text = "O terceiro golpe seguido é mais forte."
 			for index = 1, 3 do

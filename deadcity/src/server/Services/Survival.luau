@@ -14,7 +14,7 @@ local P = Config.Player
 local STANCES = { walk = true, sprint = true, crouch = true, aim = true }
 local Survival = {}
 
-type Vitals = { hunger: number, thirst: number, stamina: number, bleeding: boolean, want: string, stance: string, lastHit: number, stepNoise: number }
+type Vitals = { hunger: number, thirst: number, stamina: number, bleeding: boolean, want: string, stance: string, lastHit: number, stepNoise: number, born: number, scale: number?, floor: number }
 local vitals: { [Player]: Vitals } = {}
 
 local function humanoidOf(player: Player): Humanoid?
@@ -31,7 +31,7 @@ local function publish(player: Player, v: Vitals)
 end
 
 function Survival.reset(player: Player)
-	local v: Vitals = { hunger = 72, thirst = 64, stamina = P.MaxStamina, bleeding = false, want = "walk", stance = "walk", lastHit = 0, stepNoise = 0 }
+	local v: Vitals = { hunger = 72, thirst = 64, stamina = P.MaxStamina, bleeding = false, want = "walk", stance = "walk", lastHit = 0, stepNoise = 0, born = os.clock(), scale = nil, floor = 0 }
 	vitals[player] = v
 	publish(player, v)
 end
@@ -44,6 +44,22 @@ end
 function Survival.isBleeding(player: Player): boolean
 	local v = vitals[player]
 	return v ~= nil and v.bleeding
+end
+
+-- The opening scene softens blows: a share of the damage, and a health level zombies cannot go below. nil ends it.
+function Survival.mercy(player: Player, scale: number?, floor: number?)
+	local v = vitals[player]
+	if v then
+		v.scale, v.floor = scale, floor or 0
+	end
+end
+
+local function softened(v: Vitals): number
+	if v.scale then
+		return v.scale
+	end
+	local past = math.clamp((os.clock() - v.born - P.GraceTime) / P.GraceFade, 0, 1)
+	return P.GraceScale + (1 - P.GraceScale) * past
 end
 
 -- Returns false when the player is too tired.
@@ -64,9 +80,10 @@ function Survival.damage(player: Player, amount: number, bleedChance: number?, f
 		return
 	end
 	-- a pack may surround you, but blows landing on top of each other are softened: dying should take mistakes, not one frame
-	humanoid:TakeDamage(if os.clock() - v.lastHit < P.PackHitWindow then amount * P.PackHitScale else amount)
+	local dealt = amount * softened(v) * (if os.clock() - v.lastHit < P.PackHitWindow then P.PackHitScale else 1)
+	humanoid:TakeDamage(math.min(dealt, math.max(0, humanoid.Health - v.floor)))
 	v.lastHit = os.clock()
-	if bleedChance and not v.bleeding and math.random() < bleedChance then
+	if bleedChance and not v.scale and not v.bleeding and math.random() < bleedChance then
 		v.bleeding = true
 		player:SetAttribute("Bleeding", true)
 		PlayerData.notify(player, "Você está sangrando. Use uma bandagem.", "danger")

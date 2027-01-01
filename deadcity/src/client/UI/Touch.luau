@@ -28,15 +28,18 @@ function Touch.start()
 		Theme.stroke(b, Theme.Text, 0.55, 2)
 		return b
 	end
+	local function finger(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
+	end
 	local function hold(b: TextButton, callback: (boolean) -> ())
 		b.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch and input.UserInputState == Enum.UserInputState.Begin then
+			if finger(input) and input.UserInputState == Enum.UserInputState.Begin then
 				b.BackgroundTransparency = 0.15
 				callback(true)
 			end
 		end)
 		b.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch then
+			if finger(input) then
 				b.BackgroundTransparency = 0.45
 				callback(false)
 			end
@@ -65,6 +68,18 @@ function Touch.start()
 	button("LUZ", 70, 460, 78).Activated:Connect(Input.toggleFlashlight)
 	button("CURAR", 170, 470, 78).Activated:Connect(Input.quickHeal)
 	button("MOCHILA", 270, 470, 84).Activated:Connect(Input.togglePanel)
+
+	-- the first lesson: the one button that matters glows until it has been used
+	local glow = Theme.new("UIStroke", { Color = Theme.Amber, Thickness = 6, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Theme.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, attack))
+	Theme.round(glow.Parent, 69)
+	task.spawn(function()
+		while true do
+			local on = player:GetAttribute("Scene") == "wake"
+			glow.Transparency = if on then 0.45 + 0.45 * math.sin(os.clock() * 5) else 1
+			attack.TextColor3 = if on then Theme.Amber else Theme.Text
+			task.wait(if on then 0.03 else 0.3)
+		end
+	end)
 
 	local function paint(b: TextButton, on: boolean)
 		b.TextColor3 = if on then Theme.Amber else Theme.Text

@@ -69,7 +69,8 @@ function Doors.hit(door: Door, damage: number)
 	if door.health <= 0 then
 		return
 	end
-	door.health -= damage
+	local hold = (door.model:GetAttribute("Hold") :: number?) or 0 -- a door the scene keeps shut for now
+	door.health = math.max(hold, door.health - damage)
 	local position = door.panel.Position
 	Noise.emit(position, Config.Noise.Door, nil)
 	if door.health > 0 then

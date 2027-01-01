@@ -49,9 +49,14 @@ function Theme.shadow(label: any)
 	label.TextStrokeTransparency = 0.55
 end
 
--- Phones and tablets, not laptops with a touch screen.
+-- Phones and tablets, not laptops with a touch screen. A small screen is a phone whatever else it claims to have plugged in.
 function Theme.isTouch(): boolean
-	return UserInputService.TouchEnabled and not (UserInputService.KeyboardEnabled and UserInputService.MouseEnabled)
+	if not UserInputService.TouchEnabled then
+		return false
+	end
+	local camera = workspace.CurrentCamera
+	local small = camera ~= nil and math.min(camera.ViewportSize.X, camera.ViewportSize.Y) < 600
+	return small or not (UserInputService.KeyboardEnabled and UserInputService.MouseEnabled)
 end
 
 -- Scales a whole screen with the viewport so phones and monitors share one layout.

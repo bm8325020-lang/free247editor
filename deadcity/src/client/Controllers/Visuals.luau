@@ -6,9 +6,9 @@ local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local MaterialService = game:GetService("MaterialService")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Ambience = require(script.Parent.Ambience)
 local State = require(script.Parent.State)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
 local Visuals = {}
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -150,7 +150,7 @@ end
 function Visuals.start()
 	local blur = Lighting:FindFirstChild("MotionBlur") :: BlurEffect?
 	local depth = Lighting:FindFirstChildOfClass("DepthOfFieldEffect") :: DepthOfFieldEffect?
-	local light = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local light = Theme.isTouch()
 	if light and depth then
 		depth.Enabled = false -- phones: the cost is not worth it on a small screen
 	end
