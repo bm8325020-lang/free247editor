@@ -64,7 +64,7 @@ local DUSK: Grade = {
 }
 local NIGHT: Grade = {
 	ambient = Color3.fromRGB(66, 76, 102), outdoor = Color3.fromRGB(112, 130, 170), sun = Color3.fromRGB(150, 176, 226), brightness = 2.2, exposure = 1.05, skylight = 0.4,
-	density = 0.37, haze = 1.4, air = Color3.fromRGB(52, 64, 90), decay = Color3.fromRGB(20, 26, 40), tint = Color3.fromRGB(218, 230, 255), glare = 0,
+	density = 0.37, haze = 2, air = Color3.fromRGB(92, 110, 150), decay = Color3.fromRGB(40, 50, 74), tint = Color3.fromRGB(218, 230, 255), glare = 0,
 }
 local function blend(a: Grade, b: Grade, k: number): Grade
 	local out = {}
@@ -162,7 +162,7 @@ function Ambience.start()
 		end
 		if grade then
 			grade.Saturation = -0.08 - dark * 0.1 - inside * 0.12 - threat * 0.08 - pain * 0.45
-			grade.Contrast = 0.12 + threat * 0.05 + pain * 0.08
+			grade.Contrast = 0.12 - dark * 0.13 + threat * 0.05 + pain * 0.08
 			grade.TintColor = look.tint:Lerp(Color3.fromRGB(255, 205, 196), pain * 0.6)
 		end
 		Ambience.dark, Ambience.inside, Ambience.threat = dark, inside, threat

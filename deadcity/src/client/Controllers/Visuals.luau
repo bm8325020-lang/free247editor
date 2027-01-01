@@ -42,11 +42,11 @@ local function buildAir(light: boolean)
 	local quality = if light then 0.4 else 1
 	local parts = {
 		motes = emitter(box, {
-			Size = NumberSequence.new(0.07), Transparency = fade(0.25), Lifetime = NumberRange.new(5, 9), Rate = 46 * quality, Speed = NumberRange.new(0.1, 0.6), SpreadAngle = Vector2.new(180, 180),
+			Size = NumberSequence.new(0.035), Transparency = fade(0.25), Lifetime = NumberRange.new(5, 9), Rate = 46 * quality, Speed = NumberRange.new(0.1, 0.6), SpreadAngle = Vector2.new(180, 180),
 			Color = ColorSequence.new(Color3.fromRGB(255, 232, 196)), LightEmission = 0.35, LightInfluence = 0.7, Drag = 0.3,
 		}),
 		ash = emitter(box, {
-			Size = NumberSequence.new(0.12), Transparency = fade(0.3), Lifetime = NumberRange.new(6, 10), Rate = 14 * quality, Speed = NumberRange.new(0.6, 1.6), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Bottom,
+			Size = NumberSequence.new(0.055), Transparency = fade(0.3), Lifetime = NumberRange.new(6, 10), Rate = 14 * quality, Speed = NumberRange.new(0.6, 1.6), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Bottom,
 			Color = ColorSequence.new(Color3.fromRGB(96, 92, 88)), LightInfluence = 1, Acceleration = Vector3.new(0.5, -0.15, 0.3), RotSpeed = NumberRange.new(-90, 90),
 		}),
 		mist = emitter(box, {
@@ -68,16 +68,14 @@ local function beacons()
 			for index, part in list do
 				local light = part:FindFirstChildOfClass("PointLight")
 				if light then
-					for _ = 1, 2 do
-						light.Brightness = 2 + Ambience.dark * 4;
-						(part :: BasePart).Transparency = 0
-						task.wait(0.07)
-						light.Brightness = 0;
-						(part :: BasePart).Transparency = 0.5
-						task.wait(0.07)
-					end
+					-- under three flashes a second in total: fast strobes are a seizure risk
+					light.Brightness = 0.35 + Ambience.dark * 1.9;
+					(part :: BasePart).Transparency = 0
+					task.wait(0.22)
+					light.Brightness = 0;
+					(part :: BasePart).Transparency = 0.5
 				end
-				task.wait(0.16 + index * 0.02)
+				task.wait(0.2 + index * 0.02)
 			end
 			if #list == 0 then
 				return

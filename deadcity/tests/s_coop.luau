@@ -1,0 +1,1 @@
+task.wait(8) for i=1,5 do for _,p in game.Players:GetPlayers() do print(i*4,p.Name,p.Character and p.Character:GetPivot().Position,"hp",p.Character and math.floor(p.Character.Humanoid.Health),p:GetAttribute("Scene"),"k",p:GetAttribute("Kills")) end task.wait(4) end

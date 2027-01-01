@@ -51,35 +51,6 @@ local function spreadDirection(forward: Vector3, degrees: number): Vector3
 	return (CFrame.lookAlong(Vector3.zero, forward) * CFrame.Angles(0, 0, angle) * CFrame.Angles(tilt, 0, 0)).LookVector
 end
 
-local function shoot(id: string, character: Model)
-	local weapon = Weapons[id]
-	local camera = workspace.CurrentCamera :: Camera
-	local head = character:FindFirstChild("Head") :: BasePart?
-	if not head then
-		return
-	end
-	local forward = camera.CFrame.LookVector
-	-- start past the character so cover behind us never eats the bullet
-	local skip = math.max(0, (head.Position - camera.CFrame.Position):Dot(forward))
-	local origin = camera.CFrame.Position + forward * skip
-	local center = Weapon.trace(origin, forward, weapon.range :: number)
-	local spread = (if State.data.aiming then weapon.aimSpread else weapon.spread) :: number * (1 + State.data.bloom * 0.9)
-	local pellets, points = {}, {}
-	for index = 1, weapon.pellets :: number do
-		local point, part, normal = Weapon.trace(origin, spreadDirection(forward, spread), weapon.range :: number)
-		pellets[index] = { point = point, part = part }
-		points[index] = { point = point, part = part, normal = normal }
-	end
-	Net.get("Fire"):FireServer(center - head.Position, pellets)
-	Effects.localShot(id, points)
-	CameraRig.kick((weapon.recoil :: number) * (if State.data.aiming then 0.75 else 1))
-	CameraRig.shake(if id == "Shotgun" then 0.7 else 0.34)
-	State.data.bloom = math.min(1, State.data.bloom + (if id == "Shotgun" then 0.8 else 0.34))
-	if id == "Shotgun" then
-		Visuals.punch(5)
-	end
-end
-
 type Prey = { root: BasePart, distance: number, direction: Vector3 }
 -- Zombies in front of us, nearest first. Same test as the server, a little more generous.
 local function inReach(root: BasePart, heading: Vector3, range: number, arc: number): { Prey }
@@ -99,6 +70,65 @@ local function inReach(root: BasePart, heading: Vector3, range: number, arc: num
 		return a.distance < b.distance
 	end)
 	return list
+end
+
+-- The camera looks over the shoulder, so something already at arm's length stands beside the crosshair, not under it.
+-- Up to this distance the gun points at the body in front of the player instead.
+local POINT_BLANK, POINT_BLANK_ARC = 11, 64
+local function pointBlank(character: Model, forward: Vector3, from: Vector3): Vector3?
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local flat = Vector3.new(forward.X, 0, forward.Z)
+	if not root or flat.Magnitude < 0.05 then
+		return nil
+	end
+	for _, prey in inReach(root, flat.Unit, POINT_BLANK, POINT_BLANK_ARC) do
+		local model = prey.root.Parent :: Instance
+		local chest = (model:FindFirstChild("UpperTorso") or prey.root) :: BasePart
+		local offset = chest.Position - from
+		if offset.Magnitude > 0.1 then
+			local _, part = Weapon.trace(from, offset.Unit, offset.Magnitude + 2)
+			if part and part:IsDescendantOf(model) then
+				return offset.Unit -- a wall in between means no assist
+			end
+		end
+	end
+	return nil
+end
+
+local function shoot(id: string, character: Model)
+	local weapon = Weapons[id]
+	local camera = workspace.CurrentCamera :: Camera
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local forward = camera.CFrame.LookVector
+	-- start past the character so cover behind us never eats the bullet
+	local skip = math.max(0, (head.Position - camera.CFrame.Position):Dot(forward))
+	local origin = camera.CFrame.Position + forward * skip
+	local center, aimedAt = Weapon.trace(origin, forward, weapon.range :: number)
+	if not aimedAt or not aimedAt:FindFirstAncestor("Zombies") then
+		local close = pointBlank(character, forward, head.Position)
+		if close then
+			origin, forward = head.Position, close
+			center = Weapon.trace(origin, forward, weapon.range :: number)
+		end
+	end
+	local spread = (if State.data.aiming then weapon.aimSpread else weapon.spread) :: number * (1 + State.data.bloom * 0.9)
+	local pellets, points = {}, {}
+	for index = 1, weapon.pellets :: number do
+		local point, part, normal = Weapon.trace(origin, spreadDirection(forward, spread), weapon.range :: number)
+		pellets[index] = { point = point, part = part }
+		points[index] = { point = point, part = part, normal = normal }
+	end
+	Net.get("Fire"):FireServer(center - head.Position, pellets)
+	Effects.localShot(id, points)
+	CameraRig.kick((weapon.recoil :: number) * (if State.data.aiming then 0.75 else 1))
+	CameraRig.shake(if id == "Shotgun" then 0.7 else 0.34)
+	State.data.bloom = math.min(1, State.data.bloom + (if id == "Shotgun" then 0.8 else 0.34))
+	if id == "Shotgun" then
+		Visuals.punch(5)
+	end
 end
 
 -- Contact is felt on this screen at once; damage is still decided by the server.

@@ -208,15 +208,26 @@ function Hud.start()
 	local thirst = bar(vitals, "SEDE", Theme.Blue, 3, false)
 	local stamina = bar(vitals, "FÔLEGO", Theme.Muted, 4, false)
 
+	-- soft dark panels: the numbers must read on a sunlit pavement too
+	local function panel(parent: Frame, left: boolean)
+		local back = new("Frame", { Name = "Back", BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0, AnchorPoint = parent.AnchorPoint, Position = parent.Position + UDim2.fromOffset(if left then -12 else 12, 8), Size = parent.Size + UDim2.fromOffset(24, 12) }, gui)
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if left then 0 else 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, if left then 1 else 0) }) }, back)
+		return back
+	end
+	local vitalsBack = panel(vitals, true)
 	local weaponBox = new("Frame", { Name = "Weapon", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -32, 1, -30), Size = UDim2.fromOffset(260, 80), BackgroundTransparency = 1 }, gui)
 	local ammo = new("TextLabel", { Size = UDim2.new(1, 0, 0, 50), TextXAlignment = Enum.TextXAlignment.Right, FontFace = Theme.Display, TextSize = 46, RichText = true, Text = "" }, weaponBox)
 	local weaponName = new("TextLabel", { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 54), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 16, TextColor3 = Theme.Muted, Text = "" }, weaponBox)
+	local weaponBack = panel(weaponBox, false)
 	Theme.shadow(ammo)
 	Theme.shadow(weaponName)
 
 	buildCompass(gui)
 
-	local objective = new("Frame", { Name = "Objective", Position = UDim2.fromOffset(32, 84), Size = UDim2.fromOffset(330, 130), BackgroundTransparency = 1 }, gui)
+	local objective = new("Frame", { Name = "Objective", Position = UDim2.fromOffset(20, 78), Size = UDim2.fromOffset(354, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, gui)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 8) }, objective)
+	-- readable against a bright sky, gone by the right edge
+	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, objective)
 	new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, objective)
 	local title = new("TextLabel", { Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.Display, TextSize = 21, LayoutOrder = 1, Text = "" }, objective)
 	Theme.shadow(title)
@@ -231,12 +242,13 @@ function Hud.start()
 
 	if Theme.isTouch() then
 		-- thumbs own both bottom corners: vitals go under the objective, ammo to the bottom centre
-		vitals.AnchorPoint, vitals.Position = Vector2.zero, UDim2.fromOffset(32, 190)
+		vitals.AnchorPoint, vitals.Position = Vector2.zero, UDim2.fromOffset(32, 200)
 		vitals.UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
 		status.LayoutOrder = 9
 		weaponBox.AnchorPoint, weaponBox.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18)
 		ammo.TextXAlignment, weaponName.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
 		feed.Position = UDim2.new(1, -32, 0, 24)
+		vitalsBack.AnchorPoint, vitalsBack.Position, weaponBack.Visible = Vector2.zero, UDim2.fromOffset(20, 196), false
 	end
 
 	-- crosshair: four ticks that open with spread, plus an X for hits

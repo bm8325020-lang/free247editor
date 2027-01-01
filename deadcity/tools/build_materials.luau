@@ -54,7 +54,8 @@ local function dress(d)
 		local h, sat, v = d.Color:ToHSV()
 		-- wood scans are already brown: tinting them fully turns them orange
 		local wood = d.Material == E.WoodPlanks or d.Material == E.Wood
-		d.Color = Color3.fromHSV(h, sat * (if wood then 0.38 else 0.8), math.min(1, v ^ (if d.Material == E.Fabric then 0.9 else 0.62) * (if wood then 0.92 else 1.02)))
+		local leaf = d.Material == E.LeafyGrass -- the scan is vivid orange: wet, trodden leaves are not
+		d.Color = if leaf then Color3.fromHSV(h, sat * 0.35, v * 0.62) else Color3.fromHSV(h, sat * (if wood then 0.38 else 0.8), math.min(1, v ^ (if d.Material == E.Fabric then 0.9 else 0.62) * (if wood then 0.92 else 1.02)))
 		d:SetAttribute("Lit", true)
 	end
 	dressed += 1
@@ -72,7 +73,9 @@ for _, name in { "day", "dusk", "night" } do
 	local s = Instance.new("Sky")
 	s.Name = name
 	for _, face in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do (s :: any)["Skybox" .. face] = id("sky" .. name .. "_" .. face) end
-	s.CelestialBodiesShown, s.StarCount = false, 0
+	-- the engine dims any skybox at night, so the stars carry the night sky
+	s.CelestialBodiesShown, s.StarCount = name == "night", if name == "night" then 2600 else 0
+	s.SunAngularSize, s.MoonAngularSize = 0, 7
 	s.Parent = skies
 end
 skies.day:Clone().Parent = LightingService

@@ -2,7 +2,7 @@
 
 Sobrevivência zumbi em terceira pessoa para Roblox. Ache três peças, conserte o transmissor, aguente o cerco e embarque no helicóptero.
 
-![Combate](docs/combate.jpg)
+![Casa sitiada](docs/casa.jpg)
 
 Dica: no cerco final, não se tranque na estação. Recue, circule pelo pátio e atire.
 
@@ -19,9 +19,17 @@ Para testar celular: aba Test > Device. Para salvar recordes: publique e ligue *
 | C ou Ctrl | agachar | E | interagir |
 | Mouse esq. / dir. | atacar / mirar | Tab ou I | mochila |
 | 1–5, roda | trocar arma | H | curar |
-| F | lanterna | | |
+| F | lanterna | Q | empurrar |
 
 No celular os botões aparecem sozinhos. Há suporte a controle, não testado.
+
+## Como começa
+
+Você acorda numa casa sitiada com um pé de cadeira, que quebra com o uso. A porta da frente cede em uns 9 segundos. Lute ou saia pelos fundos. Três golpes seguidos: o terceiro é mais forte e pode derrubar. Para desligar a cena e nascer no acampamento, use `Opening.Enabled = false` em `src/shared/Config.luau`.
+
+## Texturas e céu
+
+As imagens ficam na sua conta Roblox, com os números em `tools/visual_assets.json`. Se elas não carregarem, o jogo volta sozinho aos materiais e ao céu padrão da Roblox: funciona, mas fica mais simples. O Studio pode pedir para você entrar na conta dona das imagens.
 
 ## Onde mexer
 
