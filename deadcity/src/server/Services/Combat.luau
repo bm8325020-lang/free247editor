@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Items = require(Shared.Items)
 local Net = require(Shared.Net)
 local Weapons = require(Shared.Weapons)
 local Noise = require(script.Parent.Noise)
@@ -15,6 +16,10 @@ local Zombies = require(script.Parent.Zombies)
 local Combat = {}
 local lastAttack: { [Player]: number } = {}
 local reloading: { [Player]: number } = {}
+local combo: { [Player]: number } = {}
+local lastShove: { [Player]: number } = {}
+local worn: { [Player]: number } = {} -- blows landed with a weapon that can break
+local COMBO_WINDOW = 1.5
 local LATENCY_SLACK = 0.06
 local HIT_TOLERANCE = 9 -- studs a zombie may have moved between the client's view and ours
 
@@ -58,9 +63,13 @@ local function melee(player: Player)
 	if not Survival.spendStamina(player, weapon.stamina or 8) then
 		return
 	end
+	-- third blow in a row is the heavy one
+	combo[player] = if now - (lastAttack[player] or 0) < COMBO_WINDOW then (combo[player] or 0) % 3 + 1 else 1
+	local heavy = combo[player] == 3
 	lastAttack[player] = now
+	character:SetAttribute("SwingHeavy", heavy)
 	character:SetAttribute("SwingId", ((character:GetAttribute("SwingId") :: number?) or 0) + 1)
-	Net.get("Effect"):FireAllClients("sound", { name = "Swing", position = root.Position })
+	Net.get("Effect"):FireAllClients("swing", { player = player, position = root.Position, heavy = heavy })
 	task.delay(weapon.windup, function()
 		if not root.Parent then
 			return
@@ -85,17 +94,63 @@ local function melee(player: Player)
 			local hit = candidates[index]
 			-- zombies struck while unaware take double damage
 			local sneak = if hit.brain.state ~= "Chase" and hit.brain.state ~= "Attack" and hit.brain.state ~= "Door" then 2 else 1
-			local damage = weapon.damage * sneak * (0.9 + math.random() * 0.2)
+			local down = os.clock() < hit.brain.downUntil
+			local damage = weapon.damage * sneak * (if heavy then 1.4 else 1) * (if down then 1.5 else 1) * (0.9 + math.random() * 0.2)
+			local lethal = hit.brain.humanoid.Health <= damage
 			Net.get("Effect"):FireAllClients("flesh", {
 				position = hit.brain.root.Position + Vector3.new(0, 1.2, 0) - hit.direction.Unit * 0.6,
 				player = player,
-				lethal = hit.brain.humanoid.Health <= damage,
+				lethal = lethal,
+				melee = true,
+				heavy = heavy,
+				down = down,
 			})
-			Zombies.damage(hit.brain, damage, player, hit.direction, weapon.knockback)
+			Zombies.damage(hit.brain, damage, player, hit.direction, (weapon.knockback :: number) * (if heavy then 1.7 else 1), heavy and math.random() < (weapon.floors or 0))
 		end
 		if #candidates > 0 then
 			Noise.emit(root.Position, Config.Noise[weapon.noise], player)
+			local uses = weapon.uses
+			if uses and profile.equipped and Weapons[profile.equipped] == weapon then
+				worn[player] = (worn[player] or 0) + 1
+				if worn[player] >= uses then
+					worn[player] = 0
+					local name = Items[profile.equipped].name
+					Net.get("Effect"):FireAllClients("weaponbreak", { position = root.Position + look * 2, player = player })
+					PlayerData.remove(player, profile.equipped, 1)
+					PlayerData.notify(player, name .. " quebrou!", "danger")
+				end
+			end
 		end
+	end)
+end
+
+-- Shove: no damage, buys room. Works with any weapon in hand.
+local function shove(player: Player)
+	local profile, character, _, root = living(player)
+	local S = Config.Shove
+	if not profile or not character or not root then
+		return
+	end
+	local now = os.clock()
+	if now < profile.busyUntil or now - (lastShove[player] or 0) < S.Cooldown - LATENCY_SLACK or not Survival.spendStamina(player, S.Stamina) then
+		return
+	end
+	lastShove[player] = now
+	character:SetAttribute("ShoveId", ((character:GetAttribute("ShoveId") :: number?) or 0) + 1)
+	task.delay(0.14, function()
+		if not root.Parent then
+			return
+		end
+		local look, reached = root.CFrame.LookVector, 0
+		for _, brain in Zombies.all() do
+			local offset = brain.root.Position - root.Position
+			local flat = Vector3.new(offset.X, 0, offset.Z)
+			if reached < S.MaxTargets and flat.Magnitude <= S.Range and math.abs(offset.Y) < 6 and (flat.Magnitude < 1.5 or look:Dot(flat.Unit) > math.cos(math.rad(S.Arc / 2))) and not blocked(root.Position + Vector3.new(0, 1, 0), brain.root.Position) then
+				reached += 1
+				Zombies.push(brain, if flat.Magnitude > 0.1 then flat else look, S.Knockback, S.Stagger, math.random() < S.Floor)
+			end
+		end
+		Net.get("Effect"):FireAllClients("shove", { player = player, position = root.Position + look * 2.5, hit = reached > 0 })
 	end)
 end
 
@@ -128,7 +183,7 @@ local function fire(player: Player, aimDirection: any, pellets: any)
 	local eye = if head then head.Position else root.Position + Vector3.new(0, 2, 0)
 	local aim = if aimDirection.Magnitude > 0.01 then aimDirection.Unit else root.CFrame.LookVector
 	local maxAngle = math.cos(math.rad((weapon.spread :: number) + 14))
-	local damageByBrain: { [any]: { amount: number, point: Vector3 } } = {}
+	local damageByBrain: { [any]: { amount: number, point: Vector3, head: boolean, distance: number } } = {}
 	local impacts = {}
 
 	for index = 1, weapon.pellets :: number do
@@ -147,7 +202,8 @@ local function fire(player: Player, aimDirection: any, pellets: any)
 		if brain and (brain.root.Position - pellet.point).Magnitude < HIT_TOLERANCE and not blocked(eye, pellet.point) then
 			local amount = weapon.damage * (if pellet.part.Name == "Head" then weapon.headMultiplier :: number else 1)
 			local falloff = math.clamp(1.15 - offset.Magnitude / weapon.range * 0.7, 0.45, 1)
-			local entry = damageByBrain[brain] or { amount = 0, point = pellet.point }
+			local entry = damageByBrain[brain] or { amount = 0, point = pellet.point, head = false, distance = offset.Magnitude }
+			entry.head = entry.head or pellet.part.Name == "Head"
 			entry.amount += amount * falloff
 			damageByBrain[brain] = entry
 		else
@@ -155,8 +211,10 @@ local function fire(player: Player, aimDirection: any, pellets: any)
 		end
 	end
 	for brain, entry in damageByBrain do
-		Net.get("Effect"):FireAllClients("flesh", { position = entry.point, player = player, lethal = brain.humanoid.Health <= entry.amount })
-		Zombies.damage(brain, entry.amount, player, aim, if weapon.pellets == 1 then 6 else 24)
+		Net.get("Effect"):FireAllClients("flesh", { position = entry.point, player = player, lethal = brain.humanoid.Health <= entry.amount, head = entry.head, direction = aim })
+		-- buckshot up close throws them off their feet
+		local blast = weapon.pellets :: number > 1
+		Zombies.damage(brain, entry.amount, player, aim, if blast then 30 else 8, blast and entry.distance < 20)
 	end
 	Net.get("Effect"):FireAllClients("shot", { player = player, weapon = profile.equipped, impacts = impacts })
 end
@@ -243,6 +301,11 @@ local function showWeapon(character: Model, id: string)
 	model.Parent = character
 end
 
+-- New run: nothing carries over from the last one.
+function Combat.reset(player: Player)
+	combo[player], worn[player] = nil, nil
+end
+
 function Combat.equip(player: Player, id: any)
 	local profile, character = living(player)
 	if not profile or not character or type(id) ~= "string" or not Weapons[id] then
@@ -263,12 +326,14 @@ end
 function Combat.start()
 	mapParams.FilterDescendantsInstances = { workspace.Map, workspace.Terrain }
 	Net.get("Melee").OnServerEvent:Connect(melee)
+	Net.get("Shove").OnServerEvent:Connect(shove)
 	Net.get("Fire").OnServerEvent:Connect(fire)
 	Net.get("Reload").OnServerEvent:Connect(reload)
 	Net.get("Equip").OnServerEvent:Connect(Combat.equip)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAttack[player] = nil
 		reloading[player] = nil
+		combo[player], worn[player], lastShove[player] = nil, nil, nil
 	end)
 	-- dropping the equipped weapon must also hide its model
 	local function watch(player: Player)

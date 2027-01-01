@@ -27,6 +27,13 @@ local Sounds: { [string]: { ids: { string }, volume: number, pitch: NumberRange?
 	-- combat
 	Swing = { ids = { id(9120972321), id(9120972444), id(9120972323) }, volume = 0.6, pitch = NumberRange.new(0.85, 1.1), range = 40 },
 	FleshHit = { ids = { id(9114482141), id(9114482300), id(9114482147), id(9114482569) }, volume = 1, pitch = NumberRange.new(0.85, 1.05), range = 70 },
+	-- layered under the main hit / shot: weight that a single sample does not have
+	Thud = { ids = { id(9113480915), id(9113469292) }, volume = 0.75, pitch = NumberRange.new(1.25, 1.5), range = 60 },
+	HeadHit = { ids = { id(9114482141), id(9114482569) }, volume = 1, pitch = NumberRange.new(0.6, 0.7), range = 70 },
+	WallHit = { ids = { id(9114148221), id(9120918199) }, volume = 0.6, pitch = NumberRange.new(1.25, 1.5), range = 50 },
+	PistolBody = { ids = { id(9117399569) }, volume = 0.55, pitch = NumberRange.new(0.5, 0.56), range = 300 },
+	ShotgunBody = { ids = { id(9112912191) }, volume = 0.7, pitch = NumberRange.new(0.5, 0.56), range = 400 },
+	Crack = { ids = { id(9120805690) }, volume = 0.6, pitch = NumberRange.new(1.3, 1.5), range = 60 },
 	Hurt = { ids = { id(9113487470), id(9113487341) }, volume = 0.9, range = 50 },
 	Pistol = { ids = { id(9117399569) }, volume = 1, pitch = NumberRange.new(0.96, 1.05), range = 600 },
 	Shotgun = { ids = { id(9112912191) }, volume = 1, pitch = NumberRange.new(0.95, 1.02), range = 700 },

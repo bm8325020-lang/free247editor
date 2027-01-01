@@ -28,6 +28,7 @@ type Rig = {
 	tracks: { [string]: AnimationTrack }, current: string?, seed: number,
 	attackAt: number, attackId: number, hitAt: number, hitId: number, deadAt: number?, scale: number,
 	shotAt: number, shotId: number, reloadAt: number, reloadFor: number, blend: number, nextVoice: number, nextStep: number,
+	heavy: boolean, freezeUntil: number, shoveAt: number, shoveId: number, downAt: number, downId: number, downFor: number, side: number,
 }
 local rigs: { [Model]: Rig } = {}
 
@@ -58,6 +59,8 @@ local function newRig(model: Model, zombie: boolean): Rig?
 		deadAt = nil, scale = (model:GetAttribute("BodyScale") :: number?) or 1,
 		shotAt = -10, shotId = (model:GetAttribute("ShotId") :: number?) or 0,
 		reloadAt = -10, reloadFor = 1, blend = 0, nextVoice = os.clock() + 1 + math.random() * 6, nextStep = 0,
+		heavy = false, freezeUntil = 0, shoveAt = -10, shoveId = (model:GetAttribute("ShoveId") :: number?) or 0,
+		downAt = -10, downId = (model:GetAttribute("DownId") :: number?) or 0, downFor = 1, side = 1,
 	}
 	if zombie then
 		local animator = humanoid:FindFirstChildOfClass("Animator") or humanoid:WaitForChild("Animator", 3)
@@ -131,14 +134,14 @@ local function curve(t: number, keys: { { number } }): number
 	return keys[#keys][2]
 end
 
-local function deathPose(rig: Rig, t: number)
-	local style = (rig.model:GetAttribute("DeathStyle") :: number?) or 1
+local function deathPose(rig: Rig, t: number, style: number, push: Vector3)
 	local s = rig.scale
 	local drop = rig.humanoid.HipHeight + rig.root.Size.Y / 2 - 0.55 * s
 	local fall = clamp((t - 0.12) / 0.62, 0, 1)
 	fall = fall * fall
 	local bounce = if t > 0.74 and t < 1 then sin((t - 0.74) / 0.26 * math.pi) * 0.12 else 0
 	local buckle = curve(t, { { 0, 0 }, { 0.3, 1 }, { 0.8, 0.35 } })
+	local slide = push * (1 - (1 - clamp(t / 0.85, 0, 1)) ^ 2) -- carried along by the blow
 	if style == 1 then -- thrown onto its back
 		mix(rig, "Root", CFrame.new(0, -drop * fall + bounce, 1.2 * s * fall) * A(rad(88) * fall, 0, rad(6) * fall), 1)
 		mix(rig, "RightShoulder", A(rad(40) * (1 - fall), 0, rad(75) * fall), 1)
@@ -151,6 +154,10 @@ local function deathPose(rig: Rig, t: number)
 		mix(rig, "Root", CFrame.new(0.5 * s * fall, -drop * fall + bounce, 0) * A(rad(20) * fall, rad(70) * fall, rad(84) * fall), 1)
 		mix(rig, "RightShoulder", A(rad(70) * fall, 0, rad(20) * fall), 1)
 		mix(rig, "LeftShoulder", A(rad(95) * fall, 0, 0), 1)
+	end
+	local base = rig.joints.Root
+	if base then
+		base.Transform = CFrame.new(slide) * base.Transform
 	end
 	mix(rig, "Waist", A(-rad(18) * buckle, rad(12) * fall, 0), 1)
 	mix(rig, "Neck", A(rad(25) * buckle - rad(12) * fall, rad(38) * fall, 0), 1)
@@ -175,7 +182,27 @@ local function zombiePose(rig: Rig, now: number, dt: number)
 			task.delay(0.72, SoundPlayer.at, "BodyFall", rig.root.Position)
 		end
 		-- the pose is static after the fall; keep writing because the animator resets transforms
-		deathPose(rig, math.min(now - (rig.deadAt :: number), 1.1))
+		-- killed on the ground: it just stops moving
+		local already = now - rig.downAt < rig.downFor + 20 and (rig.deadAt :: number) - rig.downAt < rig.downFor - 0.5
+		local style = (model:GetAttribute(if already then "DownStyle" else "DeathStyle") :: number?) or 1
+		deathPose(rig, if already then 1.1 else math.min(now - (rig.deadAt :: number), 1.1), style, if already then Vector3.zero else (model:GetAttribute("DeathPush") :: Vector3?) or Vector3.zero)
+		return
+	end
+	local downId = (model:GetAttribute("DownId") :: number?) or 0
+	if downId ~= rig.downId then
+		rig.downId, rig.downAt, rig.downFor = downId, now, (model:GetAttribute("DownFor") :: number?) or 2
+		task.delay(0.55, SoundPlayer.at, "BodyFall", rig.root.Position, 0.8)
+	end
+	local lying = now - rig.downAt
+	if lying < rig.downFor then
+		playBase(rig, "idle", 0.8)
+		-- the way up is the way down, slower
+		local left = rig.downFor - lying
+		deathPose(rig, if left < 0.9 then left / 0.9 * 1.05 else math.min(lying * 1.25, 1.1), (model:GetAttribute("DownStyle") :: number?) or 1, Vector3.zero)
+		if left > 0.9 then -- clawing at the air
+			offset(rig, "RightShoulder", A(rad(22) * sin(now * 7 + rig.seed), 0, 0))
+			offset(rig, "LeftShoulder", A(rad(22) * sin(now * 6 + rig.seed * 2), 0, 0))
+		end
 		return
 	end
 
@@ -241,12 +268,20 @@ local function zombiePose(rig: Rig, now: number, dt: number)
 		rig.hitId = hitId
 		rig.hitAt = now
 	end
-	local h = (now - rig.hitAt) / 0.45
+	local h = (now - rig.hitAt) / 0.6
 	if h < 1 then
-		local jerk = sin(h * math.pi) * (1 - h * 0.4)
+		-- snaps away from the blow in two frames, then sags back; the head lags behind the chest
+		local from = (model:GetAttribute("HitFrom") :: Vector3?) or Vector3.zAxis
+		local jerk = curve(h, { { 0, 0 }, { 0.1, 1 }, { 0.3, 0.75 }, { 1, 0 } })
+		local whip = curve(h, { { 0, 0 }, { 0.06, -0.5 }, { 0.24, 1.1 }, { 0.55, 0.3 }, { 1, 0 } })
 		local side = if hitId % 2 == 0 then 1 else -1
-		offset(rig, "Waist", A(rad(34) * jerk, rad(30) * jerk * side, 0))
-		offset(rig, "Neck", A(rad(25) * jerk, -rad(25) * jerk * side, 0))
+		offset(rig, "Root", CFrame.new(from.X * 0.35 * jerk, -0.22 * jerk, from.Z * 0.35 * jerk) * A(rad(10) * from.Z * jerk, 0, -rad(10) * from.X * jerk))
+		offset(rig, "Waist", A(rad(38) * from.Z * jerk, rad(34) * jerk * side, -rad(30) * from.X * jerk))
+		offset(rig, "Neck", A(rad(40) * from.Z * whip, -rad(38) * whip * side, -rad(28) * from.X * whip))
+		mix(rig, "RightShoulder", A(rad(35), 0, rad(58)), jerk * 0.8)
+		mix(rig, "LeftShoulder", A(rad(20), 0, -rad(64)), jerk * 0.8)
+		offset(rig, "RightKnee", A(-rad(26) * jerk, 0, 0))
+		offset(rig, "LeftHip", A(rad(20) * jerk, 0, 0))
 	end
 
 	if now > rig.nextVoice then
@@ -293,7 +328,11 @@ local function playerPose(rig: Rig, now: number, dt: number)
 			rig.shotId = shotId
 			rig.shotAt = now
 		end
-		local kick = math.max(0, 1 - (now - rig.shotAt) / 0.16) * (if id == "Shotgun" then 20 else 11)
+		local since = now - rig.shotAt
+		-- sharp rise, slower settle
+		local recoil = if since < 0.03 then since / 0.03 else math.max(0, 1 - (since - 0.03) / (if id == "Shotgun" then 0.42 else 0.2)) ^ 2
+		local kick = recoil * (if id == "Shotgun" then 26 else 17)
+		offset(rig, "Waist", A(rad(if id == "Shotgun" then 13 else 5) * recoil, rad(if id == "Shotgun" then 9 else 3) * recoil, 0))
 		local up = pitch * rig.blend
 		-- low ready <-> aimed
 		local lift = rad(42 + 48 * rig.blend + kick) + up
@@ -328,18 +367,37 @@ local function playerPose(rig: Rig, now: number, dt: number)
 		if player ~= Players.LocalPlayer and swingId ~= rig.attackId then
 			rig.attackId = swingId
 			rig.attackAt = now
+			rig.heavy = model:GetAttribute("SwingHeavy") == true
+		end
+		if now < rig.freezeUntil then
+			rig.attackAt += dt -- hit stop: the weapon bites for a few hundredths before following through
 		end
 		local a = (now - rig.attackAt) / math.min(0.6, weapon.cooldown * 0.85)
 		if a < 1 then
 			local side = if rig.attackId % 2 == 0 then 1 else -1
 			if id == "Fists" then
-				-- two-handed shove
-				local push = curve(a, { { 0, 0 }, { 0.25, 0.3 }, { 0.42, 1 }, { 1, 0 } })
-				mix(rig, "RightShoulder", A(rad(88), 0, 0), push)
-				mix(rig, "LeftShoulder", A(rad(88), 0, 0), push)
-				mix(rig, "RightElbow", A(rad(70 * (1 - push)), 0, 0), math.min(1, push * 2))
-				mix(rig, "LeftElbow", A(rad(70 * (1 - push)), 0, 0), math.min(1, push * 2))
-				offset(rig, "Waist", A(-rad(16) * push, 0, 0))
+				-- straight punches from a guard, alternating hands
+				local push = curve(a, { { 0, 0 }, { 0.14, -0.15 }, { 0.3, 1 }, { 0.5, 0.9 }, { 1, 0 } })
+				local lead, rear = if side == 1 then "Right" else "Left", if side == 1 then "Left" else "Right"
+				local guard = curve(a, { { 0, 0 }, { 0.12, 1 }, { 0.8, 1 }, { 1, 0 } })
+				mix(rig, lead .. "Shoulder", A(rad(45 + 45 * push), 0, rad(8) * -side), guard)
+				mix(rig, lead .. "Elbow", A(rad(95 * (1 - math.max(0, push))), 0, 0), guard)
+				mix(rig, rear .. "Shoulder", A(rad(48), 0, rad(6) * side), guard)
+				mix(rig, rear .. "Elbow", A(rad(105), 0, 0), guard)
+				offset(rig, "Waist", A(-rad(10) * push, rad(28) * push * side, 0))
+			elseif rig.heavy then
+				-- overhead finisher with both hands and the whole back
+				local lift = curve(a, { { 0, 30 }, { 0.34, 176 }, { 0.5, 52 }, { 0.72, 18 }, { 1, 20 } })
+				local bend = curve(a, { { 0, 0 }, { 0.34, 20 }, { 0.5, -36 }, { 0.75, -30 }, { 1, 0 } })
+				local elbow = curve(a, { { 0, 55 }, { 0.34, 92 }, { 0.5, 6 }, { 1, 50 } })
+				mix(rig, "RightShoulder", A(rad(lift), 0, -rad(10)), 1)
+				mix(rig, "LeftShoulder", A(rad(lift - 4), 0, rad(14)), 1)
+				mix(rig, "RightElbow", A(rad(elbow), 0, 0), 1)
+				mix(rig, "LeftElbow", A(rad(elbow + 6), 0, 0), 1)
+				offset(rig, "Waist", A(rad(bend), 0, 0))
+				offset(rig, "Neck", A(-rad(bend) * 0.6, 0, 0))
+				offset(rig, "RightHip", A(rad(18) * math.max(0, -bend / 36), 0, 0))
+				offset(rig, "RightKnee", A(-rad(26) * math.max(0, -bend / 36), 0, 0))
 			else
 				local lift = curve(a, { { 0, 25 }, { 0.32, 158 }, { 0.52, 48 }, { 0.72, 22 }, { 1, 20 } })
 				local across = curve(a, { { 0, 0 }, { 0.32, 28 }, { 0.55, -42 }, { 1, 0 } })
@@ -354,6 +412,22 @@ local function playerPose(rig: Rig, now: number, dt: number)
 		end
 	end
 
+	-- shove: both palms out, weight behind them
+	local shoveId = (model:GetAttribute("ShoveId") :: number?) or 0
+	if player ~= Players.LocalPlayer and shoveId ~= rig.shoveId then
+		rig.shoveId, rig.shoveAt = shoveId, now
+	end
+	local s = (now - rig.shoveAt) / 0.5
+	if s < 1 then
+		local push = curve(s, { { 0, 0 }, { 0.16, 0.25 }, { 0.34, 1 }, { 0.55, 0.9 }, { 1, 0 } })
+		mix(rig, "RightShoulder", A(rad(88), 0, -rad(6)), push)
+		mix(rig, "LeftShoulder", A(rad(88), 0, rad(6)), push)
+		mix(rig, "RightElbow", A(rad(70 * (1 - push)), 0, 0), math.min(1, push * 2))
+		mix(rig, "LeftElbow", A(rad(70 * (1 - push)), 0, 0), math.min(1, push * 2))
+		offset(rig, "Waist", A(-rad(22) * push, 0, 0))
+		offset(rig, "LeftHip", A(rad(26) * push, 0, 0))
+	end
+
 	if player == Players.LocalPlayer and speed > 2 and now > rig.nextStep and rig.humanoid.FloorMaterial ~= Enum.Material.Air then
 		rig.nextStep = now + clamp(5.2 / speed, 0.26, 0.9)
 		if stance ~= "crouch" then
@@ -363,12 +437,30 @@ local function playerPose(rig: Rig, now: number, dt: number)
 end
 
 -- Immediate local feedback: the swing starts on the click, not when the server answers.
-function RigAnimator.swing()
+function RigAnimator.swing(heavy: boolean?)
 	local character = Players.LocalPlayer.Character
 	local rig = character and rigs[character]
 	if rig then
 		rig.attackId += 1
 		rig.attackAt = os.clock()
+		rig.heavy = heavy == true
+	end
+end
+
+function RigAnimator.shove()
+	local character = Players.LocalPlayer.Character
+	local rig = character and rigs[character]
+	if rig then
+		rig.shoveAt = os.clock()
+	end
+end
+
+-- Holds our own swing for a moment at the instant of contact.
+function RigAnimator.hitStop(duration: number)
+	local character = Players.LocalPlayer.Character
+	local rig = character and rigs[character]
+	if rig then
+		rig.freezeUntil = os.clock() + duration
 	end
 end
 

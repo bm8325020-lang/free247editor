@@ -251,7 +251,7 @@ home(bx - 42, -23 - 11 - 48, 180, 2, { upstairs = 2, kinds = "Listener" })
 home(bx + 44, -23 - 11 - 48, 180, 1, {})
 bx, bz = block(1, 3)
 home(bx - 44, 23 + 11 + 48, 0, 2, { zombies = 2 })
-home(bx + 42, 23 + 11 + 48, 0, 1, { zombies = 1, kinds = "Runner" })
+home(bx + 42, 23 + 11 + 48, 0, 1, {}) -- the run starts here (see build_hero.luau)
 local S = home(bx - 42, 211 - 11 - 48, 180, 1, { zombies = 1 })
 S:quest(-20, 0.4, -1.5, "Fuse")
 S = home(bx + 44, 211 - 11 - 48, 180, 2, { zombies = 2, upstairs = 1, kinds = "Walker,Listener" })
@@ -985,6 +985,7 @@ for _, p in { { -300, "building_11" }, { 120, "building_05" }, { 380, "building_
 for name, p in { HOSPITAL = V(359, 5, -117), DELEGACIA = V(129, 5, -117), MERCADO = V(-150, 5, -140), POSTO = V(-119, 5, 97), ["ACAMPAMENTO MILITAR"] = V(129, 5, -349), ["EDIFÍCIO AURORA"] = V(349, 5, 93), ["DEPÓSITO"] = V(359, 5, 340) } do
 	marker("Landmark", V(1, 1, 1), C(p), {}, name)
 end
+marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(-343, 4.2, -15), V(-316, 6.5, 40)), {}, "0")
 marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(-20, 5, 62), V(14, 12, -120)), {}, "1")
 marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(-196, 9, 66), V(-90, 6, 130)), {}, "2")
 marker("MenuShot", V(1, 1, 1), CFrame.lookAt(V(310, 7, -28), V(366, 20, -120)), {}, "3")
@@ -1098,26 +1099,30 @@ for _ = 1, 620 do
 	end
 end
 
------------------------------------------------------------------- light, sky, air
+--@HERO@
+------------------------------------------------------------------ light, sky, air (the client grades it from here, see Ambience)
 for _, c in Lighting:GetChildren() do c:Destroy() end
-Lighting.ClockTime, Lighting.GeographicLatitude = 16.4, -24
-Lighting.Brightness, Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 2.6, 0.6, 0.5
-Lighting.GlobalShadows, Lighting.ShadowSoftness = true, 0.25
-Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.ColorShift_Top = rgb(98, 98, 100), rgb(150, 146, 140), rgb(255, 214, 170)
+Lighting.ClockTime, Lighting.GeographicLatitude = 16.5, -24
+Lighting.Brightness, Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 3.6, 1, 1
+Lighting.GlobalShadows, Lighting.ShadowSoftness = true, 0.45
+Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.ColorShift_Top = rgb(62, 64, 72), rgb(128, 134, 150), rgb(255, 190, 120)
 Lighting.ExposureCompensation = 0.35
 pcall(function() Lighting.Technology = Enum.Technology.Future end)
-local function fx(class, props)
+pcall(function() (Lighting :: any).LightingStyle = (Enum :: any).LightingStyle.Realistic end)
+local function fx(class, props, name)
 	local i = Instance.new(class)
 	for k, v in props do i[k] = v end
+	i.Name = name or class
 	i.Parent = Lighting
 end
-fx("Atmosphere", { Density = 0.38, Offset = 0.15, Color = rgb(198, 188, 168), Decay = rgb(122, 110, 92), Glare = 0.2, Haze = 2.1 })
-fx("ColorCorrectionEffect", { Saturation = -0.28, Contrast = 0.1, TintColor = rgb(255, 249, 238) })
-fx("BloomEffect", { Intensity = 0.35, Size = 24, Threshold = 1.6 })
-fx("SunRaysEffect", { Intensity = 0.06, Spread = 0.7 })
-fx("Sky", { SunAngularSize = 9, MoonAngularSize = 9, StarCount = 1800, CelestialBodiesShown = true })
-local clouds = T:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-clouds.Cover, clouds.Density, clouds.Color, clouds.Parent = 0.78, 0.5, rgb(176, 172, 164), T
+fx("Atmosphere", { Density = 0.3, Offset = 0.1, Color = rgb(206, 190, 164), Decay = rgb(128, 104, 80), Glare = 0.6, Haze = 1.5 })
+fx("ColorCorrectionEffect", { Saturation = -0.06, Contrast = 0.12, TintColor = rgb(255, 248, 238) })
+fx("BloomEffect", { Intensity = 0.5, Size = 30, Threshold = 1.3 })
+fx("SunRaysEffect", { Intensity = 0.12, Spread = 0.8 })
+fx("BlurEffect", { Size = 0 }, "MotionBlur")
+fx("DepthOfFieldEffect", { FarIntensity = 0.12, NearIntensity = 0, FocusDistance = 30, InFocusRadius = 60 })
+local clouds = T:FindFirstChildOfClass("Clouds")
+if clouds then clouds:Destroy() end -- the HDRI sky already has them
 
 local players, sp = game:GetService("Players"), game:GetService("StarterPlayer")
 players.CharacterAutoLoads, players.RespawnTime = false, 3

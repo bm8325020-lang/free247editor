@@ -19,7 +19,7 @@ local HELP = {
 	{ "Corpo", "Coma e beba acima da metade para recuperar vida. Sangrando? Bandagem." },
 }
 local KEYS = {
-	{ "WASD", "andar" }, { "Shift", "correr" }, { "C", "agachar" }, { "Mouse", "atacar / mirar" }, { "R", "recarregar" },
+	{ "WASD", "andar" }, { "Shift", "correr" }, { "C", "agachar" }, { "Mouse", "atacar / mirar" }, { "Q", "empurrar" }, { "R", "recarregar" },
 	{ "E", "interagir" }, { "Tab", "mochila" }, { "1–5", "armas" }, { "H", "curar" }, { "F", "lanterna" },
 }
 

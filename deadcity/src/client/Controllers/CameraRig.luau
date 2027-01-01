@@ -6,6 +6,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Ambience = require(script.Parent.Ambience)
 local State = require(script.Parent.State)
 
 local CameraRig = {}
@@ -13,6 +14,8 @@ local player = Players.LocalPlayer
 local yaw, pitch = 0, -0.1
 local recoil, recoilTarget = 0, 0
 local shakePower = 0
+local jolt, joltTarget = Vector3.zero, Vector3.zero -- pitch, yaw, roll pushed by blows
+local fovPunch = 0
 local distance, shoulder, height, fov = 7.8, 2.5, 2.2, 70
 local focus: Vector3? = nil
 local lookTouch: InputObject? = nil
@@ -25,7 +28,20 @@ params.FilterType = Enum.RaycastFilterType.Include
 
 function CameraRig.kick(amount: number)
 	recoilTarget += math.rad(amount)
-	yaw += math.rad((math.random() - 0.5) * amount * 0.5)
+	-- part of the climb stays until the player pulls it back down
+	pitch += math.rad(amount * 0.22)
+	yaw += math.rad((math.random() - 0.42) * amount * 0.55)
+	fovPunch = math.min(7, fovPunch + amount * 1.5)
+end
+
+-- Directional knock in degrees: a swing that lands drags the view with it, a blow taken throws it.
+function CameraRig.jolt(up: number, side: number, roll: number, zoom: number?)
+	joltTarget += Vector3.new(math.rad(up), math.rad(side), math.rad(roll))
+	fovPunch = math.clamp(fovPunch + (zoom or 0), -6, 7)
+end
+
+function CameraRig.yaw(): number
+	return yaw
 end
 
 function CameraRig.shake(power: number)
@@ -109,11 +125,16 @@ local function step(dt: number)
 	pitch = math.clamp(pitch, math.rad(-72), math.rad(68))
 	recoil += (recoilTarget - recoil) * math.min(1, dt * 26)
 	recoilTarget *= math.max(0, 1 - dt * 7)
+	jolt += (joltTarget - jolt) * math.min(1, dt * 34)
+	joltTarget *= math.max(0, 1 - dt * 9)
+	fovPunch *= math.max(0, 1 - dt * 9)
 
 	local ease = math.min(1, dt * 11)
 	local sprinting = player:GetAttribute("Stance") == "sprint" and humanoid.MoveDirection.Magnitude > 0.1
-	distance += ((if data.aiming then 4.1 else 7.6) - distance) * ease
-	shoulder += ((if data.aiming then 2 else 2.5) - shoulder) * ease
+	-- rooms are small: stay close so that walls do not fill the screen
+	local indoors = Ambience.indoors
+	distance += ((if data.aiming then 4.1 elseif indoors then 5.4 else 7.6) - distance) * ease
+	shoulder += ((if data.aiming or indoors then 1.9 else 2.5) - shoulder) * ease
 	height += ((if data.crouching then 0.9 else 2.1) - height) * ease
 	fov += ((if data.aiming then 50 elseif sprinting then 76 else 70) - fov) * ease
 
@@ -136,8 +157,8 @@ local function step(dt: number)
 	local wall = workspace:Spherecast(shoulderPoint, 0.45, back, params)
 	local position = shoulderPoint + (if wall then back.Unit * math.max(0.4, wall.Distance - 0.15) else back)
 
-	camera.FieldOfView = fov
-	camera.CFrame = CFrame.new(position) * rotation * shakeOffset(now)
+	camera.FieldOfView = fov + fovPunch
+	camera.CFrame = CFrame.new(position) * rotation * CFrame.Angles(jolt.X, jolt.Y, jolt.Z) * shakeOffset(now)
 	camera.Focus = CFrame.new(follow)
 	data.cameraYaw = yaw
 
@@ -152,7 +173,14 @@ local function step(dt: number)
 	local facing = data.aiming or now < data.faceCameraUntil
 	humanoid.AutoRotate = not facing
 	if facing and humanoid.Health > 0 then
-		local target = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+		-- melee turns towards the picked target, guns always follow the crosshair
+		local heading = yaw
+		local prey = data.meleeTarget
+		if prey and prey.Parent and not data.aiming then
+			local offset = prey.Position - root.Position
+			heading = math.atan2(-offset.X, -offset.Z)
+		end
+		local target = CFrame.new(root.Position) * CFrame.Angles(0, heading, 0)
 		root.CFrame = root.CFrame:Lerp(target, math.min(1, dt * 18))
 	end
 end

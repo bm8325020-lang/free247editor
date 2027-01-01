@@ -275,6 +275,18 @@ function Hud.start()
 	end)
 
 	local function refreshObjective(state: any)
+		local scene = player:GetAttribute("Scene")
+		if state.phase == "parts" and (scene == "door" or scene == "inside") then
+			title.Text = if scene == "door" then "ELES ESTÃO NA PORTA" else "SAIA DA CASA"
+			title.TextColor3 = Theme.Alert
+			lines[1].Text = if scene == "door" then "Não vai segurar por muito tempo." else "Os fundos dão para o quintal."
+			lines[2].Text = if Theme.isTouch() then "ATACAR bate, EMPURRAR abre espaço." else "Clique bate, Q empurra."
+			lines[3].Text = "O terceiro golpe seguido é mais forte."
+			for index = 1, 3 do
+				lines[index].TextColor3 = Theme.Muted
+			end
+			return
+		end
 		if state.phase == "parts" then
 			title.Text = "CONSERTE O TRANSMISSOR"
 			title.TextColor3 = Theme.Text
@@ -297,6 +309,9 @@ function Hud.start()
 		lines[2].Text, lines[3].Text = "", ""
 	end
 	State.on("objective", refreshObjective)
+	player:GetAttributeChangedSignal("Scene"):Connect(function()
+		refreshObjective(State.data.objective)
+	end)
 	State.on("inventory", function()
 		refreshObjective(State.data.objective)
 	end)
@@ -339,6 +354,7 @@ function Hud.start()
 		local aiming = State.data.aiming
 		local speed = if humanoid and humanoid.RootPart then humanoid.RootPart.AssemblyLinearVelocity.Magnitude else 0
 		local gap = if aiming then 7 else 13 + math.min(10, speed * 0.5)
+		gap += State.data.bloom * 12
 		for index, tick in ticks do
 			tick.Visible = isGun and not State.data.panelOpen
 			tick.Position = ({ UDim2.fromOffset(0, -gap), UDim2.fromOffset(0, gap), UDim2.fromOffset(-gap, 0), UDim2.fromOffset(gap, 0) })[index]

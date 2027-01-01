@@ -27,6 +27,7 @@ local Items: { [string]: Item } = {
 	PistolAmmo = { name = "Munição 9mm", desc = "Balas de pistola.", kind = "ammo", stack = 48 },
 	Shells = { name = "Cartuchos cal. 12", desc = "Munição de escopeta.", kind = "ammo", stack = 24 },
 
+	ChairLeg = { name = "Pé de cadeira", desc = "Melhor que nada. Não vai durar.", kind = "weapon", stack = 1 },
 	Pipe = { name = "Cano de ferro", desc = "Rápido e confiável.", kind = "weapon", stack = 1 },
 	Bat = { name = "Taco", desc = "Arco largo, derruba o alvo.", kind = "weapon", stack = 1 },
 	Machete = { name = "Facão", desc = "Corta fundo.", kind = "weapon", stack = 1 },

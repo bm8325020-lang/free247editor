@@ -7,9 +7,10 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Noise = require(script.Parent.Noise)
+local PlayerData = require(script.Parent.PlayerData)
 
 local Doors = {}
-type Door = { model: Model, panel: BasePart, hinge: CFrame, offset: CFrame, open: boolean, health: number, moving: boolean, prompt: ProximityPrompt }
+type Door = { model: Model, panel: BasePart, hinge: CFrame, offset: CFrame, open: boolean, health: number, moving: boolean, prompt: ProximityPrompt, full: number }
 local doors: { [Instance]: Door } = {}
 
 local function setOpen(door: Door, open: boolean, awayFrom: Vector3?)
@@ -72,11 +73,26 @@ function Doors.hit(door: Door, damage: number)
 	local position = door.panel.Position
 	Noise.emit(position, Config.Noise.Door, nil)
 	if door.health > 0 then
-		Net.get("Effect"):FireAllClients("doorhit", { position = position, panel = door.panel })
+		-- planks nailed across it come off one by one
+		local boards = {}
+		for _, item in door.model:GetChildren() do
+			if item.Name == "Board" and item:IsA("BasePart") then
+				table.insert(boards, item)
+			end
+		end
+		local loose = nil
+		local total = (door.model:GetAttribute("Boards") :: number?) or #boards
+		door.model:SetAttribute("Boards", total)
+		if #boards > 0 and door.health / door.full < #boards / (total + 1) then
+			local board = boards[1]
+			loose = { cframe = board.CFrame, size = board.Size, color = board.Color }
+			board:Destroy()
+		end
+		Net.get("Effect"):FireAllClients("doorhit", { position = position, panel = door.panel, board = loose })
 		return
 	end
 	Noise.emit(position, Config.Noise.DoorBreak, nil)
-	Net.get("Effect"):FireAllClients("doorbreak", { position = position })
+	Net.get("Effect"):FireAllClients("doorbreak", { position = position, cframe = door.panel.CFrame, size = door.panel.Size, color = door.panel.Color })
 	doors[door.panel] = nil
 	door.model:Destroy()
 end
@@ -101,6 +117,7 @@ local function register(model: Instance)
 		offset = hinge:ToObjectSpace(panel.CFrame),
 		open = false,
 		health = (model:GetAttribute("Health") :: number?) or 100,
+		full = (model:GetAttribute("Health") :: number?) or 100,
 		moving = false,
 		prompt = prompt,
 	}
@@ -110,7 +127,9 @@ local function register(model: Instance)
 	prompt.Triggered:Connect(function(player)
 		local character = player.Character
 		local root = character and character.PrimaryPart
-		if root then
+		if model:FindFirstChild("Board") then
+			PlayerData.notify(player, "A porta está pregada por dentro.", "warn")
+		elseif root then
 			setOpen(door, not door.open, root.Position)
 			Noise.emit(panel.Position, Config.Noise.Door, player)
 		end
@@ -118,6 +137,30 @@ local function register(model: Instance)
 	if model:GetAttribute("StartOpen") then
 		setOpen(door, true, (hinge * CFrame.new(0, 0, 3)).Position)
 	end
+end
+
+-- Puts a door back (the first house is used by every new run).
+function Doors.add(model: Model)
+	local panel = model:FindFirstChild("Panel") :: BasePart
+	local known = #Doors.openings
+	register(model)
+	-- the opening itself was already on the list
+	if #Doors.openings > known then
+		for index = 1, known do
+			if (Doors.openings[index].center - panel.Position).Magnitude < 1 then
+				table.remove(Doors.openings)
+				break
+			end
+		end
+	end
+end
+
+function Doors.forget(model: Instance)
+	local panel = model:FindFirstChild("Panel")
+	if panel then
+		doors[panel] = nil
+	end
+	model:Destroy()
 end
 
 function Doors.start()

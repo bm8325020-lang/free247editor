@@ -25,7 +25,7 @@ task.spawn(function()
 end)
 
 for _, path in {
-	"Controllers/SoundPlayer", "Controllers/RigAnimator", "Controllers/Effects", "Controllers/Ambience",
+	"Controllers/SoundPlayer", "Controllers/RigAnimator", "Controllers/Effects", "Controllers/Ambience", "Controllers/Visuals",
 	"Controllers/CameraRig", "Controllers/Weapon", "UI/Hud", "UI/Inventory", "UI/Prompts", "UI/Touch", "UI/Screens", "Controllers/Input",
 } do
 	local folder, name = table.unpack(string.split(path, "/"))

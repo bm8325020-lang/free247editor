@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Weapons = require(Shared.Weapons)
 local CameraRig = require(script.Parent.CameraRig)
@@ -11,11 +12,13 @@ local Effects = require(script.Parent.Effects)
 local RigAnimator = require(script.Parent.RigAnimator)
 local SoundPlayer = require(script.Parent.SoundPlayer)
 local State = require(script.Parent.State)
+local Visuals = require(script.Parent.Visuals)
 
 local Weapon = {}
 local player = Players.LocalPlayer
 local held, pressed = false, false
-local nextAttack = 0
+local nextAttack, nextShove = 0, 0
+local comboStep, lastSwing = 0, 0
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 params.IgnoreWater = true
@@ -60,7 +63,7 @@ local function shoot(id: string, character: Model)
 	local skip = math.max(0, (head.Position - camera.CFrame.Position):Dot(forward))
 	local origin = camera.CFrame.Position + forward * skip
 	local center = Weapon.trace(origin, forward, weapon.range :: number)
-	local spread = (if State.data.aiming then weapon.aimSpread else weapon.spread) :: number
+	local spread = (if State.data.aiming then weapon.aimSpread else weapon.spread) :: number * (1 + State.data.bloom * 0.9)
 	local pellets, points = {}, {}
 	for index = 1, weapon.pellets :: number do
 		local point, part, normal = Weapon.trace(origin, spreadDirection(forward, spread), weapon.range :: number)
@@ -70,7 +73,59 @@ local function shoot(id: string, character: Model)
 	Net.get("Fire"):FireServer(center - head.Position, pellets)
 	Effects.localShot(id, points)
 	CameraRig.kick((weapon.recoil :: number) * (if State.data.aiming then 0.75 else 1))
-	CameraRig.shake(if id == "Shotgun" then 0.55 else 0.3)
+	CameraRig.shake(if id == "Shotgun" then 0.7 else 0.34)
+	State.data.bloom = math.min(1, State.data.bloom + (if id == "Shotgun" then 0.8 else 0.34))
+	if id == "Shotgun" then
+		Visuals.punch(5)
+	end
+end
+
+type Prey = { root: BasePart, distance: number, direction: Vector3 }
+-- Zombies in front of us, nearest first. Same test as the server, a little more generous.
+local function inReach(root: BasePart, heading: Vector3, range: number, arc: number): { Prey }
+	local list = {}
+	local folder = workspace:FindFirstChild("Zombies")
+	for _, model in if folder then folder:GetChildren() else {} do
+		local body = model:FindFirstChild("HumanoidRootPart")
+		if body and body:IsA("BasePart") and model:GetAttribute("State") ~= "Dead" then
+			local offset = body.Position - root.Position
+			local flat = Vector3.new(offset.X, 0, offset.Z)
+			if flat.Magnitude <= range + body.Size.Y * 0.5 - 1 and math.abs(offset.Y) < 6 and (flat.Magnitude < 1.5 or heading:Dot(flat.Unit) > math.cos(math.rad(arc / 2))) then
+				table.insert(list, { root = body, distance = flat.Magnitude, direction = if flat.Magnitude > 0.1 then flat.Unit else heading })
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.distance < b.distance
+	end)
+	return list
+end
+
+-- Contact is felt on this screen at once; damage is still decided by the server.
+local function contact(id: string, root: BasePart, heavy: boolean, side: number)
+	local weapon = Weapons[id]
+	local prey = inReach(root, root.CFrame.LookVector, weapon.range, weapon.arc :: number)
+	if prey[1] then
+		for index = 1, math.min(#prey, weapon.maxTargets :: number) do
+			local target = prey[index]
+			Effects.meleeHit(target.root.Position + Vector3.new(0, if heavy then 1.7 else 1.1, 0) - target.direction * 0.7, target.direction, id, heavy)
+		end
+		RigAnimator.hitStop(if heavy then 0.11 elseif id == "Fists" then 0.035 else 0.065)
+		CameraRig.jolt(if heavy then -3.4 else -0.9, if heavy then 0 else side * 2.2, if heavy then 0 else side * 1.6, if heavy then -4 else -2)
+		CameraRig.shake(if heavy then 0.62 else 0.38)
+		if heavy then
+			Visuals.punch(5)
+		end
+		return
+	end
+	-- nothing alive in reach: the weapon may still strike the wall
+	local origin = root.Position + Vector3.new(0, 1, 0)
+	local point, part, normal = Weapon.trace(origin, root.CFrame.LookVector, weapon.range * 0.72)
+	if part and id ~= "Fists" then
+		Effects.wallHit(point, normal, part)
+		RigAnimator.hitStop(0.05)
+		CameraRig.shake(0.3)
+	end
 end
 
 local function attack()
@@ -93,9 +148,28 @@ local function attack()
 			return
 		end
 		nextAttack = now + weapon.cooldown
-		RigAnimator.swing()
+		comboStep = if now - lastSwing < 1.5 then comboStep % 3 + 1 else 1
+		lastSwing = now
+		local heavy = comboStep == 3
+		local side = if comboStep == 1 then 1 else -1
+		local root = humanoid.RootPart :: BasePart
+		-- turn to whoever is closest to where the camera looks, and lean into the blow
+		local yaw = CameraRig.yaw()
+		local heading = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+		local prey = inReach(root, heading, weapon.range + 2.5, 130)[1]
+		State.data.meleeTarget = if prey then prey.root else nil
+		if prey and prey.distance > 3.2 then
+			root.AssemblyLinearVelocity += prey.direction * math.min(16, (prey.distance - 2.4) * 6)
+		end
+		RigAnimator.swing(heavy)
+		CameraRig.jolt(if heavy then 1.6 else 0.3, if heavy then 0 else -side * 1.1, 0)
+		SoundPlayer.at("Swing", root.Position, if heavy then 1.25 else 1)
 		Net.get("Melee"):FireServer()
-		task.delay(weapon.windup, CameraRig.shake, 0.18)
+		task.delay(weapon.windup, function()
+			if player.Character == character and humanoid.Health > 0 then
+				contact(id, root, heavy, side)
+			end
+		end)
 		return
 	end
 	if ((player:GetAttribute("Mag") :: number?) or 0) <= 0 then
@@ -108,6 +182,33 @@ local function attack()
 	end
 	nextAttack = now + weapon.cooldown
 	shoot(id, character)
+end
+
+function Weapon.shove()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = humanoid and humanoid.RootPart
+	local now = os.clock()
+	if not humanoid or not root or humanoid.Health <= 0 or now < nextShove or State.data.panelOpen or ((player:GetAttribute("Stamina") :: number?) or 0) < Config.Shove.Stamina * 0.5 then
+		return
+	end
+	nextShove = now + Config.Shove.Cooldown
+	nextAttack = math.max(nextAttack, now + 0.35)
+	local yaw = CameraRig.yaw()
+	local heading = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+	local prey = inReach(root, heading, Config.Shove.Range + 1, 140)[1]
+	State.data.meleeTarget = if prey then prey.root else nil
+	State.data.faceCameraUntil = now + 0.45
+	RigAnimator.shove()
+	SoundPlayer.at("Swing", root.Position, 0.7)
+	Net.get("Shove"):FireServer()
+	task.delay(0.14, function()
+		if prey then
+			CameraRig.jolt(-1.4, 0, 0, -3)
+			CameraRig.shake(0.4)
+			SoundPlayer.at("Thud", root.Position)
+		end
+	end)
 end
 
 function Weapon.setHeld(on: boolean)
@@ -135,8 +236,9 @@ function Weapon.owned(): { string }
 end
 
 function Weapon.start()
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt)
 		local data = State.data
+		data.bloom = math.max(0, data.bloom - dt * 2.4)
 		if not data.playing or data.panelOpen then
 			held, pressed = false, false
 			return

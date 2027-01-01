@@ -85,6 +85,20 @@ Config.Objective = {
 }
 
 Config.DayLength = 32 * 60 -- real seconds per in-game day
-Config.StartClock = 13.2
+Config.StartClock = 16.3 -- a run opens in low golden light
+Config.GoldenRate = 0.35 -- clock speed between 16h and 18.2h, so that light lasts as long as the old afternoon did
+
+Config.Shove = { Cooldown = 1.05, Stamina = 11, Range = 6.2, Arc = 110, MaxTargets = 3, Knockback = 34, Stagger = 0.9, Floor = 0.35 }
+
+-- The first minutes: a boarded house, one weak weapon and something at the door.
+Config.Opening = {
+	Enabled = true,
+	FirstHit = 2.4, -- seconds after the spawn until the zombie outside starts on the door
+	DoorHealth = 70,
+	Reinforcements = 3,
+	SecondWaveAfter = 9, -- seconds after the door gives in
+	SafeDistance = 48, -- the scene ends when the player gets this far from the house
+	MaxTime = 90,
+}
 
 return Config

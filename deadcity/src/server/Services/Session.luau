@@ -1,6 +1,5 @@
 --!strict
 -- Player lifecycle: menu -> spawn -> death (bag dropped) -> menu, plus victory and the best-run record.
-local CollectionService = game:GetService("CollectionService")
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +7,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Combat = require(script.Parent.Combat)
 local Loot = require(script.Parent.Loot)
 local Objective = require(script.Parent.Objective)
+local Opening = require(script.Parent.Opening)
 local Outfit = require(script.Parent.Outfit)
 local PlayerData = require(script.Parent.PlayerData)
 local Survival = require(script.Parent.Survival)
@@ -47,11 +47,11 @@ local function spawnPlayer(player: Player)
 	spawning[player] = true
 	PlayerData.reset(player)
 	Survival.reset(player)
-	for name, value in { Kills = 0, Threat = 0, Extracting = 0, Backpack = false, Reloading = false, Flashlight = false } :: { [string]: any } do
+	for name, value in { Kills = 0, Threat = 0, Extracting = 0, Backpack = false, Reloading = false, Flashlight = false, Scene = "" } :: { [string]: any } do
 		player:SetAttribute(name, value)
 	end
-	local spawns = CollectionService:GetTagged("PlayerSpawn")
-	local point = spawns[math.random(#spawns)] :: BasePart
+	Combat.reset(player)
+	local point, opening = Opening.choose(player)
 	player:LoadCharacter()
 	local new = player.Character or player.CharacterAdded:Wait()
 	local newHumanoid = new:WaitForChild("Humanoid") :: Humanoid
@@ -61,8 +61,12 @@ local function spawnPlayer(player: Player)
 	Outfit.dress(new)
 	PlayerData.add(player, "Bandage", 1)
 	PlayerData.add(player, "Water", 1)
-	Combat.equip(player, "Fists")
+	PlayerData.add(player, "ChairLeg", 1)
+	Combat.equip(player, "ChairLeg")
 	Objective.broadcast(player)
+	if opening then
+		Opening.begin(player)
+	end
 	spawning[player] = nil
 
 	newHumanoid.Died:Once(function()

@@ -36,6 +36,7 @@ export type Brain = typeof(setmetatable(
 		nextAttack: number,
 		attacking: boolean,
 		staggerUntil: number,
+		downUntil: number,
 		searchPoint: Vector3?,
 		searchUntil: number,
 		pauseUntil: number,
@@ -73,6 +74,7 @@ function Brain.new(model: Model, kindName: string, group: Group, dormant: boolea
 		nextAttack = 0,
 		attacking = false,
 		staggerUntil = 0,
+		downUntil = 0,
 		searchPoint = nil,
 		searchUntil = 0,
 		pauseUntil = now + math.random() * 4,
@@ -392,6 +394,21 @@ function Brain.stagger(self: Brain, duration: number)
 	self.staggerUntil = math.max(self.staggerUntil, os.clock() + duration)
 	self.nav:stop()
 	self.model:SetAttribute("HitId", ((self.model:GetAttribute("HitId") :: number?) or 0) + 1)
+end
+
+-- Thrown to the ground: helpless for a moment, then gets up. Lying still also interrupts its attack.
+function Brain.knockDown(self: Brain, push: Vector3)
+	local now = os.clock()
+	if now < self.downUntil then
+		return
+	end
+	local duration = 2.1 + math.random() * 0.5
+	self.downUntil = now + duration
+	local side = if push.Magnitude > 0.1 then self.root.CFrame:VectorToObjectSpace(push.Unit).Z else 1
+	self.model:SetAttribute("DownStyle", if side >= -0.2 then 1 else 2)
+	self.model:SetAttribute("DownFor", duration)
+	self.model:SetAttribute("DownId", ((self.model:GetAttribute("DownId") :: number?) or 0) + 1)
+	self:stagger(duration)
 end
 
 function Brain.destroy(self: Brain)

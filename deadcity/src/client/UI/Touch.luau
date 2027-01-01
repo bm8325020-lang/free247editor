@@ -44,6 +44,7 @@ function Touch.start()
 	end
 	local attack = button("ATACAR", 330, 190, 138)
 	hold(attack, Weapon.setHeld)
+	button("EMPURRAR", 480, 345, 84).Activated:Connect(Weapon.shove)
 	local aim = button("MIRAR", 190, 350, 100)
 	aim.Activated:Connect(function()
 		Input.setAim(not State.data.aiming)

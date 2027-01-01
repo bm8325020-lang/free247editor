@@ -103,13 +103,20 @@ local function remove(brain: Brain.Brain)
 	brain:destroy()
 end
 
-local function die(brain: Brain.Brain, killer: Player?, direction: Vector3?)
+local function die(brain: Brain.Brain, killer: Player?, direction: Vector3?, force: number?)
 	local model = brain.model
 	remove(brain)
 	model:RemoveTag("Zombie")
-	model:SetAttribute("State", "Dead")
-	model:SetAttribute("DeathStyle", math.random(1, 3))
-	model:SetAttribute("DeathPush", direction or Vector3.zero)
+	-- it falls the way it was hit: struck from the front it goes onto its back, from behind onto its face
+	local push = Vector3.new(if direction then direction.X else 0, 0, if direction then direction.Z else 0)
+	local style = math.random(1, 3)
+	if push.Magnitude > 0.1 then
+		push = brain.root.CFrame:VectorToObjectSpace(push.Unit)
+		style = if push.Z > 0.45 then 1 elseif push.Z < -0.45 then 2 else 3
+	end
+	model:SetAttribute("DeathStyle", style)
+	model:SetAttribute("DeathPush", push * math.clamp((force or 12) / 9, 0.6, 3.4))
+	model:SetAttribute("State", "Dead") -- last: clients start the fall on this
 	-- freeze the corpse where it stands; the fall itself is animated on the clients
 	brain.root.Anchored = true
 	for _, part in model:GetDescendants() do
@@ -148,18 +155,40 @@ function Zombies.count(): number
 	return count
 end
 
-function Zombies.damage(brain: Brain.Brain, amount: number, attacker: Player?, direction: Vector3?, knockback: number?)
+-- Shove or blow that only moves: no damage, interrupts whatever it was doing.
+function Zombies.push(brain: Brain.Brain, direction: Vector3, knockback: number, stagger: number, floor: boolean)
+	if not brain.alive then
+		return
+	end
+	local push = Vector3.new(direction.X, 0, direction.Z)
+	if push.Magnitude > 0.01 then
+		brain.root.AssemblyLinearVelocity += push.Unit * knockback / brain.kind.Scale ^ 2
+		brain.model:SetAttribute("HitFrom", brain.root.CFrame:VectorToObjectSpace(push.Unit))
+	end
+	if floor and brain.kindName ~= "Brute" then
+		brain:knockDown(push)
+	else
+		brain:stagger(stagger / brain.kind.Scale)
+	end
+end
+
+function Zombies.damage(brain: Brain.Brain, amount: number, attacker: Player?, direction: Vector3?, knockback: number?, floor: boolean?)
 	if not brain.alive then
 		return
 	end
 	brain.humanoid.Health = math.max(0, brain.humanoid.Health - amount)
 	if brain.humanoid.Health <= 0 then
-		die(brain, attacker, direction)
+		die(brain, attacker, direction, knockback)
 		return
 	end
 	local heavy = amount / brain.kind.Health
-	if heavy > 0.18 then
-		brain:stagger(math.clamp(heavy * 1.3, 0.25, 0.75))
+	if direction and direction.Magnitude > 0.01 then
+		brain.model:SetAttribute("HitFrom", brain.root.CFrame:VectorToObjectSpace(direction.Unit))
+	end
+	if floor and brain.kindName ~= "Brute" then
+		brain:knockDown(direction or Vector3.zero)
+	elseif heavy > 0.1 then
+		brain:stagger(math.clamp(heavy * 1.5, 0.3, 0.85))
 	end
 	if knockback and direction then
 		local push = Vector3.new(direction.X, 0, direction.Z)
@@ -265,8 +294,9 @@ local function cull()
 	end
 end
 
--- Siege used by the finale: everyone runs to `center` from hidden spawn points around it.
-function Zombies.siege(center: Vector3, amount: number)
+-- Siege: everyone runs to `center` from hidden spawn points around it. `only` limits the kinds.
+function Zombies.siege(center: Vector3, amount: number, only: string?): { Brain.Brain }
+	local sent = {}
 	local targets = Senses.targets()
 	local spots = {}
 	for _, point in points do
@@ -276,23 +306,25 @@ function Zombies.siege(center: Vector3, amount: number)
 		end
 	end
 	if #spots == 0 then
-		return
+		return sent
 	end
 	local group: Brain.Group = { members = {}, home = center, roam = 25, goal = center, goalUntil = os.clock() + 60 }
 	for _ = 1, amount do
 		if count >= Z.MaxActive + 6 then
-			return
+			return sent
 		end
 		local spot = spots[math.random(#spots)] + Vector3.new(math.random(-8, 8), 0, math.random(-8, 8))
 		local roll = math.random()
-		local brain = Zombies.spawn(spot, if roll < 0.5 then "Walker" elseif roll < 0.88 then "Runner" elseif roll < 0.95 then "Listener" else "Brute", group, false)
+		local brain = Zombies.spawn(spot, if only then only elseif roll < 0.5 then "Walker" elseif roll < 0.88 then "Runner" elseif roll < 0.95 then "Listener" else "Brute", group, false)
 		if brain then
 			brain.siege = true
 			brain.lastKnown = center
 			brain:setState("Investigate")
 			brain.humanoid.WalkSpeed = brain.kind.ChaseSpeed
+			table.insert(sent, brain)
 		end
 	end
+	return sent
 end
 
 -- The horde goes back to ordinary senses once the siege is over.
@@ -302,11 +334,13 @@ function Zombies.endSiege()
 	end
 end
 
-function Zombies.clear()
+function Zombies.clear(center: Vector3?, radius: number?)
 	for _, brain in active do
-		local model = brain.model
-		remove(brain)
-		model:Destroy()
+		if not center or (brain.root.Position - center).Magnitude < (radius :: number) then
+			local model = brain.model
+			remove(brain)
+			model:Destroy()
+		end
 	end
 end
 

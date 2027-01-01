@@ -9,6 +9,7 @@ local function variant(name, map, base, studs, metal)
 	v.Name, v.BaseMaterial, v.StudsPerTile, v.MaterialPattern = name, base, studs, Enum.MaterialPattern.Organic
 	v.ColorMap, v.NormalMap, v.RoughnessMap = id(map .. "_c"), id(map .. "_n"), id(map .. "_r")
 	if metal then v.CustomPhysicalProperties = PhysicalProperties.new(metal) end
+	v:SetAttribute("Probe", id(map .. "_c")) -- scripts may not read ColorMap at run time
 	v.Parent = MS
 	return v
 end
@@ -51,7 +52,9 @@ local function dress(d)
 	-- the scans already carry dirt and occlusion, so the tint on top has to be lighter than it was over flat materials
 	if not d:GetAttribute("Lit") then
 		local h, sat, v = d.Color:ToHSV()
-		d.Color = Color3.fromHSV(h, sat * 0.8, math.min(1, v ^ 0.62 * 1.02))
+		-- wood scans are already brown: tinting them fully turns them orange
+		local wood = d.Material == E.WoodPlanks or d.Material == E.Wood
+		d.Color = Color3.fromHSV(h, sat * (if wood then 0.38 else 0.8), math.min(1, v ^ (if d.Material == E.Fabric then 0.9 else 0.62) * (if wood then 0.92 else 1.02)))
 		d:SetAttribute("Lit", true)
 	end
 	dressed += 1

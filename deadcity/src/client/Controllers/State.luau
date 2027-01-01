@@ -14,6 +14,8 @@ local State = {
 	cameraYaw = 0,
 	hitAt = 0, -- last confirmed hit, for the hit marker
 	hitLethal = false,
+	meleeTarget = nil :: BasePart?, -- who the current swing is meant for
+	bloom = 0, -- extra spread from firing fast, 0..1
 }
 
 local listeners: { [string]: { (any) -> () } } = {}
