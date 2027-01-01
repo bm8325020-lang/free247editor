@@ -1,0 +1,87 @@
+--!strict
+-- Central tuning. Every gameplay number that a designer may want to change lives here.
+local Config = {}
+
+Config.Player = {
+	WalkSpeed = 11,
+	SprintSpeed = 19,
+	CrouchSpeed = 6,
+	AimSpeed = 7,
+	MaxStamina = 100,
+	StaminaDrain = 13, -- per second while sprinting
+	StaminaRegen = 16,
+	StaminaMinToSprint = 15,
+	HungerDrain = 100 / (22 * 60), -- full to empty in 22 minutes
+	ThirstDrain = 100 / (16 * 60),
+	SprintNeedsMultiplier = 1.8,
+	StarveDamage = 1.2, -- per second at zero
+	RegenPerSecond = 0.7,
+	RegenNeedsAbove = 55,
+	BleedDamage = 1.1,
+	BaseSlots = 12,
+	BackpackSlots = 20,
+}
+
+-- Radius (studs) at which a noise can be heard by a zombie with normal hearing.
+Config.Noise = {
+	Walk = 13,
+	Sprint = 34,
+	Crouch = 3,
+	Melee = 20,
+	Door = 20,
+	DoorBreak = 45,
+	Search = 11,
+	Pistol = 130,
+	Shotgun = 175,
+}
+
+Config.Zombies = {
+	MaxActive = 34,
+	MaxPerPlayer = 22,
+	SpawnMin = 75,
+	SpawnMax = 210,
+	UnseenDistance = 120, -- beyond this a spawn may happen inside the view cone
+	DespawnDistance = 300,
+	GroupCooldown = 260, -- seconds before a cleared group may come back
+	SpawnInterval = 1.2,
+	CorpseTime = 14,
+	AgentRadius = 2,
+	AgentHeight = 5,
+}
+
+Config.ZombieTypes = {
+	Walker = {
+		Health = 100, WalkSpeed = 4.5, ChaseSpeed = 10, Damage = 13, AttackRange = 4.6, AttackCooldown = 1.5,
+		Windup = 0.5, Vision = 62, Hearing = 1, Fov = 115, Scale = 1, BleedChance = 0.22, Weight = 62,
+	},
+	Runner = {
+		Health = 65, WalkSpeed = 6, ChaseSpeed = 17.2, Damage = 9, AttackRange = 4.4, AttackCooldown = 1.1,
+		Windup = 0.35, Vision = 75, Hearing = 1.1, Fov = 125, Scale = 0.96, BleedChance = 0.28, Weight = 20,
+	},
+	Brute = {
+		Health = 340, WalkSpeed = 4, ChaseSpeed = 9, Damage = 30, AttackRange = 6, AttackCooldown = 2.3,
+		Windup = 0.75, Vision = 55, Hearing = 0.9, Fov = 110, Scale = 1.32, BleedChance = 0.45, Weight = 6,
+	},
+	-- Blind. Ignores sight completely but hears almost everything: crouch or be found.
+	Listener = {
+		Health = 130, WalkSpeed = 4, ChaseSpeed = 15.5, Damage = 20, AttackRange = 4.6, AttackCooldown = 1.4,
+		Windup = 0.45, Vision = 0, Hearing = 2.1, Fov = 0, Scale = 1.05, BleedChance = 0.5, Weight = 12,
+	},
+}
+
+Config.Loot = {
+	ContainerRespawn = 9 * 60,
+	PickupRespawn = 7 * 60,
+}
+
+Config.Objective = {
+	SiegeDuration = 95,
+	SiegeZombies = 26,
+	ExtractionHold = 6,
+	RestartDelay = 75,
+}
+
+Config.DayLength = 32 * 60 -- real seconds per in-game day
+Config.StartClock = 15
+
+return Config

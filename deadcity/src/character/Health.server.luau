@@ -1,0 +1,1 @@
+-- Replaces Roblox's default passive regeneration: healing is owned by SurvivalService.
