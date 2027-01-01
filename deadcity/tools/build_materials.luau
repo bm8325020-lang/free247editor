@@ -68,10 +68,12 @@ local detail = Instance.new("Folder")
 detail.Name = "Detail"
 local cells = {}
 local CELL = 60
+local VENDOR = { NoHighlight = true, NotGrabbable = true } -- left over from the furniture pack, read by nothing here
 local function plain(d) -- nothing in it that a script looks for
 	for _, tag in CS:GetTags(d) do if tag ~= "Container" then return false end end -- searching is the server's business: it keeps every cell
 	for _, x in d:GetDescendants() do
-		if #CS:GetTags(x) > 0 or x:IsA("ProximityPrompt") or x:IsA("Light") or x:IsA("ParticleEmitter") or x:IsA("Attachment") and x.Name ~= "RigidAttachment" then return false end
+		for _, tag in CS:GetTags(x) do if not VENDOR[tag] then return false end end
+		if x:IsA("ProximityPrompt") or x:IsA("Light") or x:IsA("ParticleEmitter") or x:IsA("Beam") then return false end
 	end
 	for key in d:GetAttributes() do if not (key == "Lit" or key == "SeeThrough" or key == "Foliage" or key == "Label" or key == "Loot" or key == "PromptAt") then return false end end
 	return true
@@ -81,7 +83,23 @@ local function solid(d)
 	for _, x in d:GetDescendants() do if x:IsA("BasePart") and x.CanCollide then return true end end
 	return false
 end
-local moved = { Small = 0, Large = 0, Block = 0, Bulk = 0 }
+local moved = { Small = 0, Large = 0, Block = 0, Bulk = 0, Car = 0, Inner = 0, Mirror = 0 }
+local function file(d, class, at)
+	local key = string.format("%s:%d:%d", class, at.X // CELL, at.Z // CELL)
+	local cell = cells[key]
+	if not cell then
+		cell = Instance.new("Folder")
+		cell.Name = key
+		cell:SetAttribute("At", Vector3.new((at.X // CELL + 0.5) * CELL, 0, (at.Z // CELL + 0.5) * CELL))
+		cell:SetAttribute("Class", class)
+		cell.Parent = detail
+		cells[key] = cell
+	end
+	d.Parent = cell
+	moved[class] += 1
+end
+-- what can only be seen with your nose against the car window
+local function inner(name) return name:find("_int$") or name:find("interior") or name:find("_mirror") or name:find("wheel_trim") or name:find("tail_glass") end
 for _, section in map:GetChildren() do
 	for _, d in section:GetChildren() do
 		local isModel = d:IsA("Model")
@@ -90,21 +108,23 @@ for _, section in map:GetChildren() do
 			if isModel then local cf, s = d:GetBoundingBox() size, at = s, cf.Position else size, at = d.Size, d.Position end
 			if math.abs(at.X) < 520 and math.abs(at.Z) < 520 and size.Magnitude < 42 then
 				local class = if solid(d) then (if size.Magnitude < 17 then "Block" else "Bulk") elseif size.Magnitude < 9 then "Small" else "Large"
-				local key = string.format("%s:%d:%d", class, at.X // CELL, at.Z // CELL)
-				local cell = cells[key]
-				if not cell then
-					cell = Instance.new("Folder")
-					cell.Name = key
-					cell:SetAttribute("At", Vector3.new((at.X // CELL + 0.5) * CELL, 0, (at.Z // CELL + 0.5) * CELL))
-					cell:SetAttribute("Class", class)
-					cell.Parent = detail
-					cells[key] = cell
+				if isModel and (d.Name == "Body" or d:FindFirstChild("Body")) then
+					class = if solid(d) then "Car" else class
+					for _, x in d:GetDescendants() do if x:IsA("MeshPart") and inner(x.Name) then file(x, "Inner", at) end end
 				end
-				d.Parent = cell
-				moved[class] += 1
+				file(d, class, at)
 			end
 		end
 	end
 end
+-- the upside-down copy of the street only matters to somebody standing near the water
+for _, mirror in map:GetDescendants() do
+	if mirror.Name == "Mirror" and mirror:IsA("Folder") then
+		for _, d in mirror:GetChildren() do
+			local at = if d:IsA("Model") then d:GetPivot().Position elseif d:IsA("BasePart") then d.Position else nil
+			if at then file(d, "Mirror", at) end
+		end
+	end
+end
 detail.Parent = map
-print("look: coloured", dressed, "shadows", shadows, "->", kept, "cells: small", moved.Small, "large", moved.Large, "block", moved.Block, "bulk", moved.Bulk)
+print("look: coloured", dressed, "shadows", shadows, "->", kept, "cells: small", moved.Small, "large", moved.Large, "block", moved.Block, "bulk", moved.Bulk, "car", moved.Car, "inner", moved.Inner, "mirror", moved.Mirror)

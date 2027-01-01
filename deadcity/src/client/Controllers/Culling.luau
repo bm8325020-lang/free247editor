@@ -8,7 +8,8 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local Culling = {}
 type Cell = { folder: Folder, at: Vector2, range: number, shown: boolean }
 -- studs, { phone, computer }. Small: bottles, papers. Large: crowns, awnings. Block: furniture, cars. Bulk: walls, floors.
-local RANGE = { Small = { 100, 210 }, Large = { 230, 420 }, Block = { 170, 360 }, Bulk = { 330, 620 } }
+-- Car: whole cars. Inner: seats and door linings. Mirror: the copy of the street under the puddles.
+local RANGE = { Small = { 100, 210 }, Large = { 230, 420 }, Block = { 170, 360 }, Bulk = { 330, 620 }, Car = { 210, 460 }, Inner = { 55, 130 }, Mirror = { 95, 190 } }
 local JUMP = 40 -- a move this long in one frame is a teleport: the ground there has to exist at once
 
 function Culling.start()
