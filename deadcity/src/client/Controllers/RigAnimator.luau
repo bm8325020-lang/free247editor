@@ -29,6 +29,7 @@ type Rig = {
 	attackAt: number, attackId: number, hitAt: number, hitId: number, deadAt: number?, scale: number,
 	shotAt: number, shotId: number, reloadAt: number, reloadFor: number, blend: number, nextVoice: number, nextStep: number,
 	heavy: boolean, freezeUntil: number, shoveAt: number, shoveId: number, downAt: number, downId: number, downFor: number, side: number,
+	wallAt: number, squeeze: number, press: number,
 }
 local rigs: { [Model]: Rig } = {}
 
@@ -61,6 +62,7 @@ local function newRig(model: Model, zombie: boolean): Rig?
 		reloadAt = -10, reloadFor = 1, blend = 0, nextVoice = os.clock() + 1 + math.random() * 6, nextStep = 0,
 		heavy = false, freezeUntil = 0, shoveAt = -10, shoveId = (model:GetAttribute("ShoveId") :: number?) or 0,
 		downAt = -10, downId = (model:GetAttribute("DownId") :: number?) or 0, downFor = 1, side = 1,
+		wallAt = 0, squeeze = 0, press = 0,
 	}
 	if zombie then
 		local animator = humanoid:FindFirstChildOfClass("Animator") or humanoid:WaitForChild("Animator", 3)
@@ -116,6 +118,32 @@ local function offset(rig: Rig, name: string, delta: CFrame)
 	if joint then
 		joint.Transform *= delta
 	end
+end
+
+-- How cramped a zombie is by the wall or closed door ahead. Limbs and heads have no collision of their own,
+-- so the pose has to keep them on the right side of it.
+local WALL_REACH = 4
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Include
+wallParams.RespectCanCollide = true
+local function feelWall(rig: Rig, now: number, dt: number)
+	if now >= rig.wallAt then
+		rig.wallAt = now + 0.12
+		local map = workspace:FindFirstChild("Map")
+		rig.press = 0
+		if map then
+			wallParams.FilterDescendantsInstances = { map }
+			local frame = rig.root.CFrame
+			for _, turn in { 0, 0.5, -0.5 } do
+				local direction = (frame * CFrame.Angles(0, turn, 0)).LookVector
+				local hit = workspace:Raycast(frame.Position + Vector3.new(0, 0.9, 0), direction * WALL_REACH, wallParams)
+				if hit then
+					rig.press = math.max(rig.press, WALL_REACH - math.abs((hit.Position - frame.Position):Dot(hit.Normal)))
+				end
+			end
+		end
+	end
+	rig.squeeze += (rig.press - rig.squeeze) * math.min(1, dt * 14)
 end
 
 -- Piecewise-linear curve over {time, value} keys.
@@ -235,6 +263,8 @@ local function zombiePose(rig: Rig, now: number, dt: number)
 		offset(rig, "Neck", A(twitch * 0.35, twitch * 0.3, rad(12) * math.sign(rig.seed - 50)))
 	end
 
+	feelWall(rig, now, dt)
+	local cramped = clamp(rig.squeeze / 1.4, 0, 1) -- 1 = the wall is within arm's length
 	local reach = rig.blend * (if kind == "Brute" then 0.55 else 0.85)
 	if reach > 0.02 then
 		local bob = sin(t * 5) * 0.12
@@ -242,6 +272,13 @@ local function zombiePose(rig: Rig, now: number, dt: number)
 		mix(rig, "LeftShoulder", A(rad(68) - bob + twitch * 0.25, 0, rad(8)), reach)
 		mix(rig, "RightElbow", A(rad(18) + bob, 0, 0), reach)
 		mix(rig, "LeftElbow", A(rad(30) - bob, 0, 0), reach)
+	end
+	if cramped > 0.02 then
+		-- hands up against the surface, body held back from it
+		mix(rig, "RightElbow", A(rad(105), 0, 0), cramped * reach)
+		mix(rig, "LeftElbow", A(rad(112), 0, 0), cramped * reach)
+		offset(rig, "Waist", A(rad(14) * cramped * rig.blend, 0, 0))
+		offset(rig, "Root", CFrame.new(0, 0, math.min(1.7, rig.squeeze * 0.75)))
 	end
 
 	local attackId = (model:GetAttribute("AttackId") :: number?) or 0
@@ -253,13 +290,13 @@ local function zombiePose(rig: Rig, now: number, dt: number)
 	local a = (now - rig.attackAt) / length
 	if a < 1 then
 		-- arms go up, torso coils back, then everything slams forward
-		local lift = curve(a, { { 0, 80 }, { 0.38, 165 }, { 0.62, 35 }, { 1, 80 } })
-		local lean = curve(a, { { 0, 0 }, { 0.38, 16 }, { 0.62, -38 }, { 1, 0 } })
+		local lift = curve(a, { { 0, 80 }, { 0.38, 165 }, { 0.62, 35 + 60 * cramped }, { 1, 80 } })
+		local lean = curve(a, { { 0, 0 }, { 0.38, 16 }, { 0.62, -38 }, { 1, 0 } }) * (1 - 0.85 * cramped)
 		local other = if rig.attackId % 2 == 0 then lift else math.min(lift, 110)
 		mix(rig, "RightShoulder", A(rad(lift), 0, -rad(8)), 0.95)
 		mix(rig, "LeftShoulder", A(rad(other), 0, rad(8)), 0.95)
-		mix(rig, "RightElbow", A(rad(25), 0, 0), 0.9)
-		mix(rig, "LeftElbow", A(rad(25), 0, 0), 0.9)
+		mix(rig, "RightElbow", A(rad(25 + 60 * cramped), 0, 0), 0.9)
+		mix(rig, "LeftElbow", A(rad(25 + 60 * cramped), 0, 0), 0.9)
 		offset(rig, "Waist", A(rad(lean), rad(lean) * 0.5 * (if rig.attackId % 2 == 0 then 1 else -1), 0))
 	end
 
