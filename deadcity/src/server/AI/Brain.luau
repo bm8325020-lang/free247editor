@@ -246,6 +246,11 @@ function Brain.chase(self: Brain, seen: Senses.Target?, now: number)
 		self.lastKnown = seen.root.Position
 		self.lastSeen = now
 	end
+	if self.siege then
+		-- the horde never loses the trail, but still needs a door or a clear line to hurt anyone
+		self.lastKnown = target.root.Position
+		self.lastSeen = math.max(self.lastSeen, now - 1.5)
+	end
 	local visible = now - self.lastSeen < 0.6
 	local offset = target.root.Position - self.root.Position
 	if offset.Magnitude <= self.kind.AttackRange and visible then
@@ -280,6 +285,20 @@ function Brain.chase(self: Brain, seen: Senses.Target?, now: number)
 	end
 end
 
+-- Nearest living player still defending the place under siege.
+function Brain.siegeTarget(self: Brain): Senses.Target?
+	local best, bestDistance = nil, math.huge
+	for _, target in Senses.targets() do
+		if target.humanoid.Health > 0 and (target.root.Position - self.group.home).Magnitude < 130 then
+			local distance = (target.root.Position - self.root.Position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = target, distance
+			end
+		end
+	end
+	return best
+end
+
 function Brain.think(self: Brain, now: number)
 	local dt = math.min(now - self.lastThink, 1)
 	self.lastThink = now
@@ -289,6 +308,13 @@ function Brain.think(self: Brain, now: number)
 	local seen = self:look(dt)
 	if seen and self.awareness >= 1 and self.state ~= "Chase" and self.state ~= "Attack" then
 		self:engage(seen)
+	end
+
+	if self.siege and self.state ~= "Chase" and self.state ~= "Attack" then
+		local prey = self:siegeTarget()
+		if prey then
+			self:engage(prey)
+		end
 	end
 
 	local state = self.state

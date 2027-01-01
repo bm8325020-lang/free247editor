@@ -295,6 +295,13 @@ function Zombies.siege(center: Vector3, amount: number)
 	end
 end
 
+-- The horde goes back to ordinary senses once the siege is over.
+function Zombies.endSiege()
+	for _, brain in active do
+		brain.siege = false
+	end
+end
+
 function Zombies.clear()
 	for _, brain in active do
 		local model = brain.model

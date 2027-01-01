@@ -18,6 +18,8 @@ Config.Player = {
 	RegenPerSecond = 0.7,
 	RegenNeedsAbove = 55,
 	BleedDamage = 1.1,
+	PackHitWindow = 0.7, -- a hit this soon after another one only does PackHitScale of its damage
+	PackHitScale = 0.35,
 	BaseSlots = 12,
 	BackpackSlots = 20,
 }
@@ -45,7 +47,7 @@ Config.Zombies = {
 	GroupCooldown = 260, -- seconds before a cleared group may come back
 	SpawnInterval = 1.2,
 	CorpseTime = 14,
-	AgentRadius = 2,
+	AgentRadius = 1.5,
 	AgentHeight = 5,
 }
 
@@ -76,7 +78,7 @@ Config.Loot = {
 
 Config.Objective = {
 	SiegeDuration = 95,
-	SiegeZombies = 20,
+	SiegeZombies = 15,
 	SiegePerExtraPlayer = 6,
 	ExtractionHold = 6,
 	RestartDelay = 75,

@@ -209,7 +209,8 @@ end
 -- Wall from (x1,z1) to (x2,z2). openings: {t, w, sill, h, kind, extra}. `skin` is an optional inner finish.
 function Site:wall(x1, z1, x2, z2, y0, h, color, material, openings, skin, thick)
 	local d = V(x2 - x1, 0, z2 - z1)
-	local len, t = d.Magnitude, thick or 0.9
+	-- never under 1.1: thinner walls can slip between the samples of a coarse navmesh, and agents then route through them
+	local len, t = d.Magnitude, math.max(thick or 0, 1.1)
 	local base = self.cf * CFrame.lookAt(V(x1, y0, z1), V(x2, y0, z2)) * A(0, rad(-90), 0) -- local X runs along the wall, +Z is its left side
 	base = self.cf * (CFrame.fromMatrix(V(x1, y0, z1), d.Unit, V(0, 1, 0)))
 	local function slab(a, b, lo, hi)
@@ -406,7 +407,7 @@ local function fireBarrel(x, z, y)
 	for _, h in { 0.5, 1.9, 3.3 } do part(V(0.2, 2.75, 2.75), C(x, (y or 0.9) + h, z) * A(0, 0, rad(90)), rgb(66, 48, 40), M.Metal, { cyl = true, ghost = true, shadow = false }) end
 	local p = part(V(1.6, 0.3, 1.6), C(x, (y or 0.9) + 3.9, z), rgb(255, 130, 50), M.Neon, { ghost = true, alpha = 0.4, shadow = false })
 	local f = Instance.new("Fire")
-	f.Size, f.Heat, f.Color, f.SecondaryColor, f.Parent = 4, 7, rgb(255, 150, 60), rgb(120, 40, 20), p
+	f.Size, f.Heat, f.Color, f.SecondaryColor, f.Parent = 2.6, 5, rgb(255, 150, 60), rgb(120, 40, 20), p
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = rgb(255, 168, 96), 26, 1.5, true, p
 	l:AddTag("Flicker")
@@ -431,7 +432,8 @@ local function fence(x1, z1, x2, z2, h, y)
 		part(V(0.35, h + 0.4, 0.35), C(a:Lerp(b, i / n) + V(0, h / 2, 0)), rgb(112, 116, 114), M.Metal, { ghost = true, shadow = false })
 	end
 	part(V(0.25, 0.25, len), cf * C(0, h, 0), rgb(112, 116, 114), M.Metal, { ghost = true })
-	part(V(0.12, h, len), cf * C(0, h / 2, 0), rgb(128, 134, 132), M.DiamondPlate, { alpha = 0.68, through = true, shadow = false, name = "Mesh" })
+	part(V(0.12, h, len), cf * C(0, h / 2, 0), rgb(128, 134, 132), M.DiamondPlate, { alpha = 0.68, ghost = true, shadow = false, name = "Mesh" })
+	part(V(1.1, h, len), cf * C(0, h / 2, 0), rgb(128, 134, 132), M.SmoothPlastic, { alpha = 1, through = true, shadow = false, name = "FenceBlock" })
 end
 local function woodFence(x1, z1, x2, z2)
 	local a, b = V(x1, 0, z1), V(x2, 0, z2)
@@ -440,7 +442,8 @@ local function woodFence(x1, z1, x2, z2)
 	for i = 0, n - 1 do
 		local mid = a:Lerp(b, (i + 0.5) / n)
 		if R(0, 1) < 0.88 then
-			part(V(0.4, R(5.4, 6.3), len / n - 0.1), CFrame.lookAt(mid + V(0, 2.9, 0), b + V(0, 2.9, 0)) * A(0, 0, rad(R(-4, 4))), rgb(118, 100, 78):Lerp(rgb(84, 78, 68), R(0, 1)), M.WoodPlanks, { name = "Fence" })
+			part(V(1.1, 7, len / n), CFrame.lookAt(mid + V(0, 3, 0), b + V(0, 3, 0)), rgb(110, 100, 80), M.SmoothPlastic, { alpha = 1, shadow = false, name = "FenceBlock" })
+			part(V(0.4, R(5.4, 6.3), len / n - 0.1), CFrame.lookAt(mid + V(0, 2.9, 0), b + V(0, 2.9, 0)) * A(0, 0, rad(R(-4, 4))), rgb(118, 100, 78):Lerp(rgb(84, 78, 68), R(0, 1)), M.WoodPlanks, { ghost = true, name = "Fence" })
 		end
 	end
 end

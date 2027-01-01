@@ -81,6 +81,10 @@ function Navigator.clearWalk(from: Vector3, to: Vector3): boolean
 		return false
 	end
 	local dir = delta.Unit
+	-- a shape cast ignores whatever it already touches, so someone leaning on a wall would see "clear": ask with a ray first
+	if workspace:Raycast(from + Vector3.new(0, 0.9, 0), dir * distance, mapParams) then
+		return false
+	end
 	-- box starts above step height, so curbs do not count as walls
 	if workspace:Blockcast(CFrame.lookAlong(from + Vector3.new(0, 0.9, 0), dir), Vector3.new(2.4, 2.6, 0.6), dir * distance, mapParams) then
 		return false

@@ -62,7 +62,8 @@ function Survival.damage(player: Player, amount: number, bleedChance: number?, f
 	if not humanoid or not v or humanoid.Health <= 0 then
 		return
 	end
-	humanoid:TakeDamage(amount)
+	-- a pack may surround you, but blows landing on top of each other are softened: dying should take mistakes, not one frame
+	humanoid:TakeDamage(if os.clock() - v.lastHit < P.PackHitWindow then amount * P.PackHitScale else amount)
 	v.lastHit = os.clock()
 	if bleedChance and not v.bleeding and math.random() < bleedChance then
 		v.bleeding = true

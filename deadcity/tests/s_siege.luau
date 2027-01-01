@@ -1,0 +1,7 @@
+local pl repeat task.wait(.2) pl=game.Players:GetPlayers()[1] until pl and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+local hum=pl.Character.Humanoid task.wait(.5) local lost=0 hum.HealthChanged:Connect(function(h) if h<100 then lost+=100-h hum.Health=100 end end)
+local CS=game:GetService("CollectionService") local PFS=game:GetService("PathfindingService")
+local R=CS:GetTagged("Radio")[1].Position
+for _,d in CS:GetTagged("Door") do if d:IsDescendantOf(workspace.Map.RadioHill) then print("door",d.Panel.Position,d:GetAttribute("Open"),d:GetAttribute("Health")) end end
+for _,o in {Vector3.new(0,1,40),Vector3.new(0,1,-40),Vector3.new(40,1,0),Vector3.new(-30,1,0)} do local p=PFS:CreatePath({AgentRadius=2,AgentHeight=5,AgentCanJump=false,WaypointSpacing=6,Costs={Door=6}}) p:ComputeAsync(Vector3.new(R.X,1,R.Z)+o,pl.Character:GetPivot().Position) print("path to player from",o,p.Status.Name) p:ComputeAsync(Vector3.new(R.X,1,R.Z)+o,R) print("  to radio",p.Status.Name) end
+while true do task.wait(8) print("player",pl.Character and pl.Character:GetPivot().Position,"lost",math.floor(lost)) local s="" local n=0 for _,m in workspace.Zombies:GetChildren() do local p=m:GetPivot().Position if (p-R).Magnitude<60 then n+=1 if n<9 then s..=m:GetAttribute("State"):sub(1,5)..string.format("(%.0f,%.0f,%.0f) ",p.X-R.X,p.Y,p.Z-R.Z) end end end print(n,s) local s="" for _,d in CS:GetTagged("Door") do if d:IsDescendantOf(workspace.Map.RadioHill) then s..="D " end end print("doors",s) end

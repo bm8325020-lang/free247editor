@@ -4,6 +4,8 @@ Sobrevivência zumbi em terceira pessoa para Roblox. Ache três peças, conserte
 
 ![Combate](docs/combate.jpg)
 
+Dica: no cerco final, não se tranque na estação. Recue, circule pelo pátio e atire.
+
 ## Jogar
 
 1. Abra `UltimoSinal.rbxl` no Roblox Studio (Arquivo > Abrir do arquivo).

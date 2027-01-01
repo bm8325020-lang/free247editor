@@ -1,0 +1,3 @@
+local pl repeat task.wait(.2) pl=game.Players:GetPlayers()[1] until pl and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+local hum=pl.Character.Humanoid local last=hum.Health local t0=os.clock() task.wait(18)
+hum.HealthChanged:Connect(function(h) if last-h>1 then local s="" for _,m in workspace.Zombies:GetChildren() do local d=(m:GetPivot().Position-pl.Character:GetPivot().Position).Magnitude if d<30 and m:GetAttribute("State")~="Dead" then s..=(m:GetAttribute("Kind") or "?"):sub(1,2)..math.floor(d)..(m:GetAttribute("State") or ""):sub(1,1).." " end end print(string.format("%.1f hit %.0f -> %.0f  %s %s",os.clock()-t0,last-h,h,tostring(pl:GetAttribute("Equipped")),s)) end last=h end)

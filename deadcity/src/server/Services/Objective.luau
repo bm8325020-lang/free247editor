@@ -83,6 +83,7 @@ end
 local helicopter: Model? = nil
 local function startExtraction()
 	Objective.phase = "extraction"
+	Zombies.endSiege()
 	broadcast()
 	local zone = marker("Extraction") :: BasePart
 	for _, player in Players:GetPlayers() do

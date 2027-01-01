@@ -137,7 +137,7 @@ local function bungalow(S, st, o)
 		F = { win(-16, 7), door(-4), win(13, 7) }, B = { win(-15), door(-2), win(8, 3), win(18, 5) }, L = { win(-9), win(10) }, R = { win(-8), win(9, 5) },
 	})
 	local inner = st.inner:Lerp(rgb(255, 255, 255), 0.06)
-	S:wall(-23, 1, 23, 1, 1, 12, inner, M.Plaster, { door(8), gap(21, 6), door(41) }, nil, 0.6)
+	S:wall(-23, 1, 23, 1, 1, 12, inner, M.Plaster, { door(8), gap(21, 6), door(39.4) }, nil, 0.6)
 	S:wall(3, -18, 3, 1, 1, 12, inner, M.Plaster, { gap(11, 8) }, nil, 0.6)
 	S:wall(-7, 1, -7, 18, 1, 12, inner, M.Plaster, {}, nil, 0.6)
 	S:wall(3, 1, 3, 18, 1, 12, inner, M.Plaster, { door(9) }, nil, 0.6)
@@ -148,14 +148,14 @@ local function bungalow(S, st, o)
 	-- living
 	S:put("Couch", -18, -8, -90, { scale = 0.85, solid = 0.9, solidY = 0.6, each = function(d) d.Color = pick({ rgb(92, 74, 62), rgb(84, 88, 78) }) d.Material = M.Fabric end })
 	S:put(FF .. "Tables|Desks/Furniture_CoffeeTable", -12, -8, 90, { solid = 0.9 })
-	S:put(FF .. "Shelves/Furniture_Bookshelf_B", -13, -0.6, 0, { solid = 0.95, container = { "House", "Estante" } })
+	S:put(FF .. "Shelves/Furniture_Bookshelf_B", -20, -0.6, 0, { solid = 0.95, container = { "House", "Estante" } })
 	S:put(FF .. "Chairs/ArmChair", -6, -5, 30, { solid = 0.8, solidY = 0.5 })
 	S:loot(-12, 2, -8, "#House")
 	-- kitchen
-	S:put(FF .. "Kitchen/Furniture_Kitchen_Oven", 20.8, -4, 90, { solid = 0.95 })
-	S:put(FF .. "Kitchen/Furniture_Kitchen_LowerCabinetDoors_Sink", 20.8, -9, 90, { solid = 0.95, container = { "Kitchen", "Armário da pia" } })
-	S:put(FF .. "Kitchen/LowerCabinetMicrowave", 20.8, -13, 90, { solid = 0.95 })
-	S:put("Fridge", 17, -1.2, 0, { scale = 0.9, solid = 0.95, container = { "Kitchen", "Geladeira" }, each = function(d) d.Color = rgb(170, 168, 156) end })
+	S:put(FF .. "Kitchen/Furniture_Kitchen_Oven", 20.8, -5.8, 90, { solid = 0.95 })
+	S:put(FF .. "Kitchen/Furniture_Kitchen_LowerCabinetDoors_Sink", 20.8, -10.4, 90, { solid = 0.95, container = { "Kitchen", "Armário da pia" } })
+	S:put(FF .. "Kitchen/LowerCabinetMicrowave", 20.8, -14.4, 90, { solid = 0.95 })
+	S:put("Fridge", 9, -1.2, 0, { scale = 0.9, solid = 0.95, container = { "Kitchen", "Geladeira" }, each = function(d) d.Color = rgb(170, 168, 156) end })
 	S:put(FF .. "Tables|Desks/Kitchen_DiningTable", 10.5, -11, 90, { scale = 0.85, solid = 0.9 })
 	S:put(FF .. "Chairs/Kitchen_DiningChair", 7.5, -10, -80, {})
 	S:put(FF .. "Chairs/Kitchen_DiningChair", 14.5, -13, 120, {})
@@ -201,7 +201,7 @@ local function twoStorey(S, st, o)
 	S:loot(-9, 3, 9, "#Kitchen")
 	S.floor = 13
 	bedroom(S, -11, -9, 180, true)
-	S:put(FF .. "Bedroom/Amoire_A", 2, 0.4, 0, { solid = 0.95, container = { "House", "Armário" } })
+	S:put(FF .. "Bedroom/Amoire_A", -3.6, 0.4, 0, { solid = 0.95, container = { "House", "Armário" } })
 	bedroom(S, -12, 11, 0, false)
 	S:loot(4, 0, 10, "#House")
 	if o.upstairs then S:zombies(2, 12, o.upstairs, o.kinds, true) end
@@ -272,7 +272,7 @@ for _ = 1, 40 do weeds(R(-430, -290), R(262, 430), R(-430, -290), R(262, 430), 2
 part(V(9, 7, 0.3), C(-342, 3, 398) * A(rad(50), 0, 0), rgb(82, 88, 66), M.Fabric) -- lean-to camp
 part(V(9, 7, 0.3), C(-342, 3, 403.4) * A(rad(-50), 0, 0), rgb(76, 82, 62), M.Fabric)
 part(V(6, 0.4, 3), C(-342, 0.3, 400.6), rgb(112, 92, 70), M.Fabric, { ghost = true })
-fireBarrel(-332, 392, 0)
+fireBarrel(-321, 402, 0) -- behind the spawn cameras: the first thing a player sees must be the city
 part(V(2, 1.6, 7), C(-326, 0.7, 398) * A(0, 0.4, 0), rgb(94, 72, 52), M.Wood, {})
 S = site(-340, 392)
 S.floor = 0
@@ -292,7 +292,7 @@ bl.Color, bl.Range, bl.Brightness, bl.Parent = rgb(255, 50, 36), 60, 6, beacon
 bl:AddTag("Flicker")
 S = site(bx, bz + 4, 180)
 S:box(0, 0.5, 0, 31, 1, 25, rgb(104, 104, 100), M.Concrete)
-shell(S, 0, 0, 30, 24, 1, 11, rgb(120, 124, 116), M.Concrete, { side = 1, color = rgb(128, 134, 122) }, { F = { win(-9, 6, "broken"), door(3, { health = 260, color = rgb(84, 92, 88), material = M.Metal }) }, L = { win(0, 5, "boarded") }, R = { win(2, 6, "broken") }, B = { door(-9, { health = 260, color = rgb(84, 92, 88), material = M.Metal }) } })
+shell(S, 0, 0, 30, 24, 1, 11, rgb(120, 124, 116), M.Concrete, { side = 1, color = rgb(128, 134, 122) }, { F = { win(-9, 6, "broken"), door(3, { health = 340, color = rgb(84, 92, 88), material = M.Metal }) }, L = { win(0, 5, "boarded") }, R = { win(2, 6, "broken") }, B = { door(-9, { health = 340, color = rgb(84, 92, 88), material = M.Metal }) } })
 S:flatRoof(0, 0, 32, 26, 12, rgb(96, 98, 92), M.Concrete)
 S:interior(0, 0, 29, 23, 11)
 text(part(V(18, 3, 0.3), S:at(-3, 11, -12.7), rgb(52, 58, 54), M.Metal, { shadow = false }), Enum.NormalId.Front, "ESTAÇÃO DE RÁDIO 89.7", rgb(206, 196, 160))
@@ -311,7 +311,7 @@ do -- transmitter console
 	glow.Color, glow.Range, glow.Brightness, glow.Parent = rgb(150, 210, 180), 11, 0.7, base
 end
 desk(S, -10, -7, 0, "Office", true)
-cabinet(S, -11, 10.6, 0, "Office", "Armário de ferramentas", rgb(112, 60, 48))
+cabinet(S, -4, 10.6, 0, "Office", "Armário de ferramentas", rgb(112, 60, 48))
 S:loot(-10, 3, -7, "PistolAmmo", 10)
 S:loot(11, 0, 4, "Medkit")
 S:loot(12, 0, 8, "Shells", 6)
@@ -469,7 +469,7 @@ S = site(bx - 30, bz + 52)
 do
 	local w, d = 52, 34
 	S:box(0, 0.5, 0, w + 1, 1, d + 1, rgb(138, 134, 122), M.CeramicTiles)
-	shell(S, 0, 0, w, d, 1, 12, rgb(150, 144, 128), M.Plaster, { side = 1, color = rgb(154, 150, 138) }, { F = { { -15, 14, 1.4, 7.5, "window", "broken" }, door(2), { 15, 12, 1.4, 7.5, "window", "dirty" } }, B = { door(-18) }, L = { win(0) }, R = { win(6, 5) } })
+	shell(S, 0, 0, w, d, 1, 12, rgb(150, 144, 128), M.Plaster, { side = 1, color = rgb(154, 150, 138) }, { F = { { -15, 14, 1.4, 7.5, "window", "broken" }, door(2), { 15, 12, 1.4, 7.5, "window", "dirty" } }, B = { door(-3) }, L = { win(0) }, R = { win(6, 5) } })
 	S:wall(10, 17, 10, -17, 1, 12, rgb(150, 148, 136), M.Plaster, { door(10) }, nil, 0.6)
 	S:flatRoof(0, 0, w + 2, d + 2, 13, rgb(118, 54, 42), M.Concrete)
 	S:interior(0, 0, w - 1, d - 1, 12)
@@ -519,7 +519,7 @@ do
 	local wallc, skin = rgb(124, 122, 112), { side = 1, color = rgb(138, 142, 136) }
 	S:box(0, 0.5, 0, w + 1, 1, d + 1, rgb(122, 122, 116), M.Concrete)
 	S:box(0, 13.3, 0, w, 0.6, d, rgb(150, 148, 140), M.Plaster)
-	shell(S, 0, 0, w, d, 1, 12, wallc, M.Limestone, skin, { F = { win(-36, 7, "boarded"), win(-22, 7), gap(0, 9, 9.5), win(20, 7, "broken"), win(36, 7) }, B = { door(-30, { health = 200, material = M.Metal }), win(0, 5), win(30, 5, "boarded") }, L = { win(-16), win(12) }, R = { win(-14, 6, "boarded") } })
+	shell(S, 0, 0, w, d, 1, 12, wallc, M.Limestone, skin, { F = { win(-36, 7, "boarded"), win(-22, 7), gap(0, 9, 9.5), win(20, 7, "broken"), win(36, 7) }, B = { door(-10, { health = 200, material = M.Metal }), win(3, 5), win(30, 5, "boarded") }, L = { win(-16), win(12) }, R = { win(-14, 6, "boarded") } })
 	local ic = rgb(146, 148, 140)
 	S:wall(-46, -4, 46, -4, 1, 12, ic, M.Plaster, { door(14), gap(46, 8), door(78) }, nil, 0.7)
 	S:wall(-18, -29, -18, -4, 1, 12, ic, M.Plaster, { gap(16, 7) }, nil, 0.7)
@@ -537,7 +537,7 @@ do
 	S:put(FF .. "Tables|Desks/Furniture_FilingCabinet", 42, -24, 180, { solid = 0.95, container = { "Office", "Arquivo" } })
 	for i = 0, 3 do -- cells
 		local x = -42 + i * 8.5
-		if i > 0 then S:box(x - 4, 7, 22, 0.5, 12, 14, rgb(112, 112, 106), M.Concrete) end
+		if i > 0 then S:box(x - 4, 7, 22, 1.1, 12, 14, rgb(112, 112, 106), M.Concrete) end
 		for b = -3, 3 do if not (i == 1 and math.abs(b) < 2) then S:box(x + b * 1.1, 7, 15, 0.25, 12, 0.25, rgb(70, 74, 74), M.Metal, { shadow = false, ghost = b % 3 ~= 0 }) end end
 		S:put("Bed", x, 24, 0, { scale = 0.62, solid = 0.8, solidY = 0.5, each = function(p) p.Color = p.Color:Lerp(rgb(92, 88, 78), 0.7) end })
 	end
@@ -580,8 +580,8 @@ do
 	S:box(0, 0.5, 0, w + 1, 1, d + 1, rgb(150, 154, 148), M.CeramicTiles)
 	S:box(0, 13.3, 0, w, 0.6, d, rgb(160, 160, 152), M.Plaster)
 	shell(S, 0, 0, w, d, 1, 12, white, M.Plaster, { side = 1, color = ic }, {
-		F = { win(-48, 8), win(-32, 8, "broken"), { 0, 20, 0, 10, "open" }, win(30, 8, "boarded"), win(48, 8) }, B = { win(-46), door(-20, { material = M.Metal }), win(10), win(44) },
-		L = { win(-22), win(20, 6, "broken") }, R = { win(-20), door(6, { material = M.Metal }), win(26) } })
+		F = { win(-48, 8), win(-32, 8, "broken"), { 0, 20, 0, 10, "open" }, win(30, 8, "boarded"), win(48, 8) }, B = { win(-46), door(-26.3, { material = M.Metal }), win(10), win(44) },
+		L = { win(-22), win(20, 6, "broken") }, R = { win(-20), door(-1, { material = M.Metal }), win(26) } })
 	S:wall(-60, -8, 60, -8, 1, 12, ic, M.Plaster, { door(16), gap(60, 12), door(100) }, nil, 0.7)
 	S:wall(-60, 6, 60, 6, 1, 12, ic, M.Plaster, { door(14), door(44), gap(74, 6), door(104) }, nil, 0.7)
 	S:wall(-22, -38, -22, -8, 1, 12, ic, M.Plaster, { gap(20, 7) }, nil, 0.7)
@@ -816,7 +816,7 @@ do
 			F = { win(-36), win(-20), if f == 0 then gap(0, 9, 9) else win(0), win(20), win(36) }, B = { win(-36), win(-18), if f == 0 then door(0) else win(0, 5), win(20), win(38) }, L = { win(-16), win(16) }, R = { win(-16) } })
 		-- central hall runs front to back; a flat on each side, split in two rooms
 		S:wall(-8, -28, -8, 28, y + 1, 11.4, ic, M.Plaster, { door(14), door(42) }, nil, 0.7)
-		S:wall(10, 28, 10, -28, y + 1, 11.4, ic, M.Plaster, { door(14), door(42) }, nil, 0.7)
+		S:wall(10, 28, 10, -28, y + 1, 11.4, ic, M.Plaster, { door(14), door(52) }, nil, 0.7)
 		S:wall(-48, 0, -8, 0, y + 1, 11.4, ic, M.Plaster, { door(30) }, nil, 0.6)
 		S:wall(10, 0, 48, 0, y + 1, 11.4, ic, M.Plaster, { gap(10, 7) }, nil, 0.6)
 		bedroom(S, -40, -14, 0, f == 1)
