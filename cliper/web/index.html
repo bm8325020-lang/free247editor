@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIPER</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>CLIPER</h1>
+  <nav>
+    <button data-tab="library" class="active">Acervo</button>
+    <button data-tab="scenes">Cenas</button>
+    <button data-tab="edit">Montagem</button>
+    <button data-tab="queue">Fila <span id="qbadge"></span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- ACERVO -->
+  <section id="tab-library" class="tab active">
+    <div class="bar">
+      <button id="btn-scan" class="primary">Escanear acervo</button>
+      <label class="file">Enviar vídeo <input type="file" id="up-video" accept="video/*,.mkv"></label>
+      <label class="file">Enviar música <input type="file" id="up-music" accept="audio/*"></label>
+      <span id="lib-paths" class="muted"></span>
+    </div>
+    <h2>Vídeos</h2>
+    <table id="tbl-sources"><thead><tr><th>Título</th><th>Série</th><th>Ep</th><th>Duração</th><th>Cenas</th><th>Falas</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+    <h2>Músicas</h2>
+    <table id="tbl-tracks"><thead><tr><th>Título</th><th>Duração</th><th>BPM</th><th>Batidas</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <!-- CENAS -->
+  <section id="tab-scenes" class="tab">
+    <div class="bar">
+      <select id="f-source"><option value="">Todos os vídeos</option></select>
+      <label>Movimento ≥ <input type="range" id="f-motion" min="0" max="1" step="0.05" value="0"> <span id="f-motion-v">0</span></label>
+      <label>Duração ≥ <input type="number" id="f-dur" value="0" step="0.1" min="0" style="width:5em">s</label>
+      <input id="f-tag" placeholder="tag">
+      <input id="f-q" placeholder="buscar fala (ex.: Akaza)">
+      <select id="f-order"><option value="time">Ordem: tempo</option><option value="motion">Ordem: movimento</option><option value="rating">Ordem: nota</option></select>
+      <button id="btn-filter">Filtrar</button>
+      <span id="scene-count" class="muted"></span>
+    </div>
+    <div id="grid" class="grid"></div>
+    <button id="btn-more" class="hidden">Carregar mais</button>
+  </section>
+
+  <!-- MONTAGEM -->
+  <section id="tab-edit" class="tab">
+    <div class="bar">
+      <select id="p-select"></select>
+      <button id="btn-new">Novo projeto</button>
+      <input id="p-name" placeholder="nome do projeto">
+      <button id="btn-save" class="primary">Salvar</button>
+      <button id="btn-plan">Ver plano</button>
+      <button id="btn-render" class="primary">Renderizar</button>
+      <button id="btn-del" class="danger">Excluir</button>
+    </div>
+    <div class="edit-layout">
+      <form id="p-settings" class="settings" onsubmit="return false">
+        <label>Modo <select name="mode"><option value="manual">Manual (itens na ordem)</option><option value="auto">Automático (catálogo)</option></select></label>
+        <label>Música <select name="track_id" id="p-track"><option value="">— sem música —</option></select></label>
+        <label>Início na música <input name="music_start" placeholder="auto"></label>
+        <label>Duração (s) <input name="duration" type="number" step="0.5" placeholder="automática"></label>
+        <label>Ritmo (batidas/corte) <select name="pace"><option value="auto">auto (energia)</option><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+        <label>FPS <select name="fps"><option>30</option><option>60</option><option value="24000/1001">23.976</option><option>24</option></select></label>
+        <label>Reframe 9:16 <select name="reframe"><option value="smart">inteligente</option><option value="center">centro</option><option value="blur">fundo desfocado</option></select></label>
+        <label>Legendas <select name="subtitles"><option value="none">nenhuma</option><option value="track">letra da música</option><option value="source">falas do anime</option><option value="custom">personalizada</option></select></label>
+        <label>Legenda personalizada <textarea name="custom_subs" rows="3" placeholder="0.5 | 2.8 | texto"></textarea></label>
+        <label>Volume música <input name="music_gain" type="number" step="0.1" value="1"></label>
+        <label>Volume áudio original <input name="source_gain" type="number" step="0.1" value="0"></label>
+        <fieldset><legend>Saídas</legend>
+          <label class="inline"><input type="checkbox" name="aspect" value="9:16" checked> 9:16</label>
+          <label class="inline"><input type="checkbox" name="aspect" value="16:9" checked> 16:9</label>
+        </fieldset>
+        <fieldset class="auto-only"><legend>Automático</legend>
+          <label>Busca nas falas <input name="query" placeholder="ex.: Akaza"></label>
+          <label>Tags <input name="tags" placeholder="luta,akaza"></label>
+          <label>Movimento mín. <input name="min_motion" type="number" step="0.05" min="0" max="1" value="0"></label>
+          <label>Semente <input name="seed" type="number" value="1"></label>
+        </fieldset>
+      </form>
+      <div class="timeline-wrap">
+        <canvas id="plan-canvas" height="110"></canvas>
+        <div id="plan-info" class="muted"></div>
+        <ol id="items" class="items"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- FILA -->
+  <section id="tab-queue" class="tab">
+    <h2>Fila</h2>
+    <table id="tbl-jobs"><thead><tr><th>#</th><th>Tipo</th><th>Alvo</th><th>Status</th><th>Progresso</th><th></th></tr></thead><tbody></tbody></table>
+    <h2>Renders</h2>
+    <div id="renders" class="renders"></div>
+  </section>
+</main>
+
+<!-- PLAYER / MARCAÇÃO -->
+<dialog id="player">
+  <div class="player-head">
+    <strong id="pl-title"></strong>
+    <button id="pl-close">✕</button>
+  </div>
+  <video id="pl-video" preload="auto" playsinline></video>
+  <div class="pl-controls">
+    <button id="pl-play">▶︎/❚❚ (espaço)</button>
+    <button data-step="-1">◀ quadro (←)</button>
+    <button data-step="1">quadro ▶ (→)</button>
+    <button id="pl-in">Entrada (I)</button>
+    <button id="pl-out">Saída (O)</button>
+    <span id="pl-time" class="mono"></span>
+    <span id="pl-range" class="mono"></span>
+  </div>
+  <div class="pl-controls">
+    <input id="pl-label" placeholder="rótulo da marcação">
+    <button id="pl-mark">Salvar marcação</button>
+    <button id="pl-add" class="primary">Adicionar à montagem (A)</button>
+    <input id="pl-tags" placeholder="tags da cena">
+    <select id="pl-rating"><option value="0">nota</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option value="-1">descartar</option></select>
+    <button id="pl-save-scene">Salvar cena</button>
+  </div>
+  <div id="pl-marks" class="muted"></div>
+</dialog>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
